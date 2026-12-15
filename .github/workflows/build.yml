@@ -1,13 +1,14 @@
-name: Moment Journal V82 APK
+name: Moment Journal V83 APK
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview = 独立测试 / original = 原签名覆盖升级'
+        description: 'preview = 独立测试 / original = 原签名覆盖升级 / lab = 独立指纹测试（仅测试数据）'
         type: choice
         options:
           - preview
           - original
+          - lab
         default: preview
         required: true
 permissions:
@@ -23,13 +24,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Verify and extract unchanged V82 source
+      - name: Verify and extract unchanged V83 source
         shell: bash
         run: |
           set -euo pipefail
-          echo '26d93bfb2c8b528bb027cbe282ff615bc786429e4b45324ad2160d0d02b120de  MomentJournal_V82_Source.zip' | sha256sum -c -
-          unzip -q MomentJournal_V82_Source.zip -d "$RUNNER_TEMP/mj-source"
-          test -f "$RUNNER_TEMP/mj-source/MomentJournal_V82/android/gradlew"
+          echo '31b2aeba40534af2da2d65bc0b81f5b4572c230b7f2de50df68ac6566f2331a5  MomentJournal_V83_Source.zip' | sha256sum -c -
+          unzip -q MomentJournal_V83_Source.zip -d "$RUNNER_TEMP/mj-source"
+          test -f "$RUNNER_TEMP/mj-source/MomentJournal_V83/android/gradlew"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -50,7 +51,7 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
       - name: Install dependencies, test and prepare Android
-        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V82
+        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V83
         shell: bash
         run: |
           set -euo pipefail
@@ -60,7 +61,7 @@ jobs:
           npx --no-install cap sync android
       - name: Configure independent preview package
         if: inputs.mode == 'preview'
-        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V82
+        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V83
         shell: bash
         run: |
           set -euo pipefail
@@ -79,6 +80,22 @@ jobs:
               s=s.replace(old,f'<string name="{key}">时记·云测试</string>')
           p.write_text(s.replace('com.qneruck.momentjournal','com.qneruck.momentjournal.cloudtest'))
           PY
+      - name: Label isolated fingerprint lab
+        if: inputs.mode == 'lab'
+        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V83
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/res/values/strings.xml')
+          s=p.read_text()
+          for key in ('app_name','title_activity_main'):
+              old=f'<string name="{key}">时记</string>'
+              assert s.count(old)==1
+              s=s.replace(old,f'<string name="{key}">时记·指纹测试</string>')
+          p.write_text(s.replace('com.qneruck.momentjournal','com.qneruck.momentjournal.authlab'))
+          PY
       - name: Restore original debug signing key (original mode only)
         if: inputs.mode == 'original'
         shell: bash
@@ -94,15 +111,19 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/mj-cert.der" | cut -d' ' -f1)" = "$ORIGINAL_CERT" || { echo 'Original certificate mismatch'; exit 1; }
           echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
       - name: Compile Android APK
-        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V82/android
+        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V83/android
         shell: bash
         run: |
           set -euo pipefail
           # Windows archive uses CRLF; normalize only the runner copy.
           sed -i 's/\r$//' gradlew
-          bash gradlew --no-daemon assembleDebug -PmjVaultLab=false
+          if [ "$MODE" = lab ]; then
+            bash gradlew --no-daemon assembleDebug -PmjVaultLab=false -PmjVaultAuthLab=true
+          else
+            bash gradlew --no-daemon assembleDebug -PmjVaultLab=false -PmjVaultAuthLab=false
+          fi
       - name: Verify package, version and signature
-        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V82
+        working-directory: ${{ runner.temp }}/mj-source/MomentJournal_V83
         shell: bash
         run: |
           set -euo pipefail
@@ -111,21 +132,45 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           "$bt/apksigner" verify --verbose --print-certs "$apk" | tee "$GITHUB_WORKSPACE/dist/APK_SIGNER.txt"
           "$bt/aapt2" dump badging "$apk" | tee "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
-          grep -F "versionCode='82'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
-          grep -F "versionName='1.26.0-alpha.7.fix.28-trial07-b28'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
+          grep -F "versionCode='83'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
+          if [ "$MODE" = lab ]; then
+            grep -F "versionName='1.26.0-alpha.7.fix.29-trial07-b29-authlab'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
+          else
+            grep -F "versionName='1.26.0-alpha.7.fix.29-trial07-b29'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
+          fi
           if [ "$MODE" = original ]; then
             grep -F "name='com.qneruck.momentjournal'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
             grep -iF "certificate SHA-256 digest: $ORIGINAL_CERT" "$GITHUB_WORKSPACE/dist/APK_SIGNER.txt"
+          elif [ "$MODE" = lab ]; then
+            grep -F "name='com.qneruck.momentjournal.authlab'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
           else
             grep -F "name='com.qneruck.momentjournal.cloudtest'" "$GITHUB_WORKSPACE/dist/APK_INFO.txt"
           fi
-          cp "$apk" "$GITHUB_WORKSPACE/dist/MomentJournal-V82-${MODE}.apk"
+          # Inspect class definitions, not only JS bridge strings.
+          python3 - "$apk" "$bt/dexdump" "$MODE" <<'PY'
+          import re,sys,zipfile,tempfile,subprocess,pathlib
+          apk,dexdump,mode=sys.argv[1:]
+          names=set()
+          with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as d:
+              for n in z.namelist():
+                  if re.fullmatch(r'classes[0-9]*\.dex', n):
+                      path=pathlib.Path(d)/n
+                      path.write_bytes(z.read(n))
+                      out=subprocess.check_output([dexdump,str(path)],text=True,errors='replace')
+                      names.update(re.findall(r"Class descriptor\s*:\s*'([^']+)'",out))
+          def has(n):return 'Lcom/qneruck/momentjournal/'+n+';' in names
+          assert has('MainActivity'), 'DEX inspection failed'
+          assert has('Vault72Plugin') == (mode=='lab'), 'Unexpected vault exposure'
+          assert not has('Periodic72') and not has('Portable72Plugin'), 'Unexpected background vault classes'
+          print('DEX class isolation passed:',mode)
+          PY
+          cp "$apk" "$GITHUB_WORKSPACE/dist/MomentJournal-V83-${MODE}.apk"
           cd "$GITHUB_WORKSPACE/dist"
           sha256sum ./*.apk > SHA256SUMS.txt
       - name: Upload verified APK
         uses: actions/upload-artifact@v6
         with:
-          name: MomentJournal-V82-${{ inputs.mode }}
+          name: MomentJournal-V83-${{ inputs.mode }}
           path: dist/
           if-no-files-found: error
           retention-days: 7
