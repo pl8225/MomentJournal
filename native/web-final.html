@@ -674,7 +674,7 @@ function lineText(e){return e.body.split('\n').map(t=>t.replace(/\u2028/g,'\n'))
 function miniVitals(v){let title=vitalTime(v)+(v.note?' · '+v.note:''),parts=[];const chip=(ic,value,unit,label)=>`<button type="button" class="mini-vital vital-unit36 ${ic==='drop'?'spo-chip-b3':''}" data-act="metric38:${esc(v.id)}:${({heart:"hr",drop:"spo2",pressure36:"bp",temp36:"temp"})[ic]}" title="${esc(tr(label)+' · '+title)}" aria-label="${esc(tr(label)+' '+value+' '+unit)}"><span>${icon(ic)}<b>${esc(value)}</b><small>${unit}</small></span></button>`;if(v.hrLow!=null)parts.push(chip('heart',hrText(v),'bpm','心率'));if(hasSpoB2(v))parts.push(chip('drop',spoTextB2(v),'%','血氧'));if(v.sbp!=null||v.dbp!=null)parts.push(chip('pressure36',`${v.sbp??'—'}/${v.dbp??'—'}`,'mmHg','血压'));if(v.temp!=null)parts.push(chip('temp36',Number(v.temp).toFixed(1),'°C','体温'));return parts.join('')}
 
 // Ephemeral buckets for this render only. Single-row refresh still reads live data.
-function editorRows705(e,lines){
+function linkedRows103(e,lines){
  function byLine(list){
   const result=new Map();
   for(const item of list){
@@ -685,7 +685,10 @@ function editorRows705(e,lines){
   }
   return result;
  }
- const linked={vitals:byLine(e.vitals),usages:byLine(e.usages||[])};
+ return {vitals:byLine(e.vitals),usages:byLine(e.usages||[])};
+}
+function editorRows705(e,lines){
+ const linked=linkedRows103(e,lines);
  return lines.map((t,i)=>rowHtml(e,t,i,linked)).join('');
 }
 function rowHtml(e,t,i,linked){
@@ -1266,7 +1269,7 @@ const lang22={'卡片拖拽阻尼':['Reorder resistance','卡片拖曳阻尼','�
 function selectedLine23(){return Math.max(0,Math.min(Number.isInteger(activeLine)?activeLine:0,lineText(current()).length-1))}
 function unlinkedItem23(x,kind){return `<span class="unlinked-item23">${kind==='vital'?miniVitals(x):usageChip(x)}<button type="button" class="relink23" data-act="relink23:${kind}:${esc(x.id)}" title="关联当前行" aria-label="关联当前行"><span>${esc(tr('关联当前行'))}</span></button><button type="button" class="delete-unlinked24" data-act="deleteunlinked24:${kind}:${esc(x.id)}" title="删除" aria-label="删除">${icon('trash')}</button></span>`}
 function refreshUnlinked23(e){app.querySelectorAll('.unlinked').forEach(n=>n.remove());let n=lineText(e).length,footer=app.querySelector('.editorfooter');if(!footer)return;for(let [key,kind,label,cls] of [['usages','usage','未关联正文的物质记录','usage-chips'],['vitals','vital','未关联正文的测量','line-chips']]){let list=(e[key]||[]).filter(x=>x.line===null||x.line>=n);if(list.length)footer.insertAdjacentHTML('beforebegin',`<div class="unlinked"><small>${esc(tr(label))}</small><div class="${cls}">${list.map(x=>unlinkedItem23(x,kind)).join('')}</div></div>`)}}
-function refreshRows23(e){let texts=lineText(e);app.querySelectorAll('.journal-line').forEach((r,i)=>{let tmp=document.createElement('div');tmp.innerHTML=rowHtml(e,texts[i],i);let nr=tmp.firstElementChild,b=r.querySelector('.line-input'),nb=nr.querySelector('.line-input');r.className=nr.className;r.dataset.line=i;if(b&&nb){b.dataset.index=i;b.setAttribute('aria-label',nb.getAttribute('aria-label'));b.placeholder=nb.placeholder;if(b.value!==texts[i])b.value=texts[i];for(let child of [...r.children])if(!child.contains(b))child.remove();for(let child of [...nr.children])if(!child.contains(nb))r.append(child);resizeLine(b)}else r.replaceWith(nr)})}
+function refreshRows23(e){let texts=lineText(e),linked=linkedRows103(e,texts);app.querySelectorAll('.journal-line').forEach((r,i)=>{let tmp=document.createElement('div');tmp.innerHTML=rowHtml(e,texts[i],i,linked);let nr=tmp.firstElementChild,b=r.querySelector('.line-input'),nb=nr.querySelector('.line-input');r.className=nr.className;r.dataset.line=i;if(b&&nb){b.dataset.index=i;b.setAttribute('aria-label',nb.getAttribute('aria-label'));b.placeholder=nb.placeholder;if(b.value!==texts[i])b.value=texts[i];for(let child of [...r.children])if(!child.contains(b))child.remove();for(let child of [...nr.children])if(!child.contains(nb))r.append(child);resizeLine(b)}else r.replaceWith(nr)})}
 const extra23base=extraActions;extraActions=function(a){if(a.startsWith('relink23:')){let e=current();if(!e)return true;let [,kind,...parts]=a.split(':'),key=kind==='vital'?'vitals':kind==='usage'?'usages':null;if(!key)return true;let xid=parts.join(':'),target=selectedLine23(),list=e[key]||[];if(!list.some(x=>x.id===xid))return true;updateField(key,list.map(x=>x.id===xid?{...x,line:target}:x));refreshRows23(e);refreshUnlinked23(e);localize(app);toast(tr('已关联当前行'));return true}return extra23base(a)};
 function clearDrag23(row){row.style.removeProperty('transform');row.style.removeProperty('transition');row.style.removeProperty('will-change')}
 function stableRect23(n){let r=n.getBoundingClientRect(),t=getComputedStyle(n).transform;if(t&&t!=='none'){try{let m=new DOMMatrixReadOnly(t),z=(state.settings.uiZoom||100)/100;return {left:r.left-m.m41*z,right:r.right-m.m41*z,top:r.top-m.m42*z,bottom:r.bottom-m.m42*z,width:r.width,height:r.height}}catch{}}return r}
@@ -1391,7 +1394,7 @@ function visualRange29(el){let sel=window.getSelection();if(!sel?.rangeCount)ret
 function restoreVisual29(el,v){let nodes=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())nodes.push(n);let loc=(pos,forward)=>{for(let x of nodes){if(pos<x.length||pos===x.length&&!forward)return [x,pos];pos-=x.length}return nodes.length?[nodes.at(-1),nodes.at(-1).length]:[el,0]};try{let r=document.createRange();r.setStart(...loc(v.a,v.a!==v.b));r.setEnd(...loc(v.b,false));let sel=window.getSelection();sel.removeAllRanges();sel.addRange(r)}catch{}}
 const markBase29=markLine;markLine=function(i,a,b){markBase29(i,a,b);if(!applyingFormat29&&current()&&formatEntry29===current().id&&app.querySelector('.inline-format29'))captureFormat29()};
 const applyBase29=applyFormat27;applyFormat27=function(kind){applyingFormat29=true;try{return applyBase29(kind)}finally{applyingFormat29=false}};
-const refreshBase29=refreshRows23;refreshRows23=function(e){let texts=lineText(e),fields=[];app.querySelectorAll('.journal-line').forEach((r,i)=>{let tmp=document.createElement('div');tmp.innerHTML=rowHtml(e,texts[i]||'',i);let nr=tmp.firstElementChild,b=r.querySelector('.line-input'),nb=nr.querySelector('.line-input');if(b&&nb){r.className=nr.className;r.dataset.line=i;b.dataset.index=i;b.setAttribute('aria-label',nb.getAttribute('aria-label'));b.placeholder=nb.placeholder;if(b.value!==texts[i])b.value=texts[i];let main=b.closest('.line-main');for(let child of [...r.children])if(child!==main)child.remove();for(let child of [...nr.children]){if(child.contains(nb))continue;if(child.classList.contains('row-side29'))main.before(child);else r.append(child)}fields.push(b)}else r.replaceWith(nr)});sizeEditorFields(fields)};
+const refreshBase29=refreshRows23;refreshRows23=function(e){let texts=lineText(e),fields=[],linked=linkedRows103(e,texts);app.querySelectorAll('.journal-line').forEach((r,i)=>{let tmp=document.createElement('div');tmp.innerHTML=rowHtml(e,texts[i]||'',i,linked);let nr=tmp.firstElementChild,b=r.querySelector('.line-input'),nb=nr.querySelector('.line-input');if(b&&nb){r.className=nr.className;r.dataset.line=i;b.dataset.index=i;b.setAttribute('aria-label',nb.getAttribute('aria-label'));b.placeholder=nb.placeholder;if(b.value!==texts[i])b.value=texts[i];let main=b.closest('.line-main');for(let child of [...r.children])if(child!==main)child.remove();for(let child of [...nr.children]){if(child.contains(nb))continue;if(child.classList.contains('row-side29'))main.before(child);else r.append(child)}fields.push(b)}else r.replaceWith(nr)});sizeEditorFields(fields)};
 const editorBase29=editor;editor=function(){editorBase29();if(current()&&formatEntry29===current().id){captureFormat29();mountFormat29()}else{formatEntry29=null;fmtSession27=null}};
 const openBase29=openEntry;openEntry=function(eid){formatEntry29=null;fmtSession27=null;return openBase29(eid)};
 const goBase29=go;go=function(v){if(v!=='editor'){formatEntry29=null;fmtSession27=null}return goBase29(v)};
@@ -1503,15 +1506,17 @@ function finish32(){
   op.pendingAtExit=writePending58;op.characters=e.body.length;
  }
  const historyChanged=state.settings.history32&&changed&&recordVersion32(e,lastSnapshot32.data);
+ let positionChanged103=false;const pendingBefore103=writePending58;
  if(state.settings.restorePos32){
   const position={i:activeLine,a:activeRange.start,y:window.scrollY};
   const previous=e.pos32;
   if(previous?.i!==position.i||previous?.a!==position.a||previous?.y!==position.y){
    e.pos32=position;
-   writePending58=true;
+   positionChanged103=true;writePending58=true;
   }
  }
  if(historyChanged)writePending58=true;
+ if(diagOn57&&diagActive57&&enabled885('save'))diagActive57.r.saveReason103={pendingBefore:!!pendingBefore103,positionChanged:positionChanged103,historySnapshot:!!historyChanged,pendingBeforeFlush:!!writePending58};
  lastSnapshot32=null;
  const saved=flushWrite58();
  if(diagOn57&&diagActive57&&enabled885('save'))diagActive57.r.saveConfirmed=!!saved&&!writePending58&&!saved58Dirty;
@@ -3417,7 +3422,7 @@ function addReset58(only=null){
   };
  }
 }
-function filterModified58(){if(!sh55||view!=='settings')return;markPrefs49();addReset58();sh55.querySelectorAll('.modified-hide58').forEach(x=>x.classList.remove('modified-hide58'));sh55.querySelectorAll('.no-modified58').forEach(x=>x.remove());if(!modified58)return;let rows=[...sh55.querySelectorAll('.pref32,.setting,.tool-setting')];for(let r of rows)if(!r.hasAttribute('data-dirty49')&&!r.querySelector('[data-dirty49]'))r.classList.add('modified-hide58');let g=groups55.find(x=>x.id===detail55);if(g&&!g.p.querySelector('[data-dirty49]')){let p=document.createElement('p');p.className='no-modified58';p.textContent=tr('没有已修改的设置');g.p.append(p)}}
+function filterModified58(){if(!sh55||view!=='settings')return;markPrefs49();addReset58();sh55.querySelectorAll('.modified-hide58').forEach(x=>x.classList.remove('modified-hide58'));sh55.querySelectorAll('.no-modified58').forEach(x=>x.remove());if(!modified58)return;let rows=[...sh55.querySelectorAll('.pref32,.setting,.tool-setting')];for(let r of rows)if(!r.hasAttribute('data-dirty49')&&!r.querySelector('[data-dirty49]'))r.classList.add('modified-hide58');let g=groups55.find(x=>x.id===detail55);if(g?.id==='renderMode101'&&state.settings.virtualMode100===defaults().settings.virtualMode100)for(const n of g.nodes)n.classList.add('modified-hide58');if(g&&!g.p.querySelector('[data-dirty49]')){let p=document.createElement('p');p.className='no-modified58';p.textContent=tr('没有已修改的设置');g.p.append(p)}}
 const show58base=showSettings55;showSettings55=function(){show58base();if(sh55){sh55.classList.toggle('searching58',!!field55?.value.trim());syncClear58(field55);filterModified58()}};
 const settings58base=renderSettings;renderSettings=function(){settings58base();mountFilter63()};
 function mountFilter63(){if(!sh55)return;syncClear58(field55);let l=document.createElement('label');l.className='settings-filter58';let b=document.createElement('input');b.type='checkbox';b.checked=modified58;l.append(b,document.createTextNode(tr('仅显示已修改项')));sh55.querySelector('.settings-mode56')?.after(l);b.onchange=()=>{modified58=b.checked;if(isIndex63()){hydrateSettings63();return}filterModified58();if(field55.value.trim())search55()};sh55.addEventListener('change',()=>queueMicrotask(filterModified58));filterModified58()};

@@ -148,13 +148,14 @@ function controls885(p){
  for(const [el,key] of [[privacy,'仅在本次运行中采样；关闭后保留数字报告，锁定应用或退出时清空。'],[monitorHint,'帧回调估计（开启监视器会增加少量开销）'],[reportHint,'报告不包含日记内容、标识或密码。帧回调不是实际屏幕显示时间。']])el.dataset.perfText89=key;
  for(const [k,key] of [['operations','已采集操作'],['longtasks','长任务'],['avg','点击中位数'],['p95','P95响应']])p.querySelector('[data-perf-stat='+k+']').previousElementSibling.dataset.perfText89=key;
  for(const [k,key] of [['refresh','刷新采样统计'],['records','查看采样记录'],['export','导出性能采样'],['clear','清空采样记录']])p.querySelector('[data-perf-action='+k+']').dataset.perfText89=key;
+ let frameCache103=null;
  function paint(){
   for(const el of p.querySelectorAll('[data-perf-text89]')){const t=tr(el.dataset.perfText89);if(el.textContent!==t)el.textContent=t}
   for(const [sel,key] of [['[data-perf-toggle=monitor] span','悬浮性能监视器'],['[data-perf-toggle=next-launch] span','下次启动自动采样'],['[data-perf-toggle=next-launch]+small','一次性采样：退出后重新打开应用；如启用应用锁，则解锁后开始。']]){const el=p.querySelector(sel);if(el&&el.textContent!==tr(key))el.textContent=tr(key)}
   stateLabel.textContent=tr(diagOn57?'正在采样':sample885.segments.data.length?'已停止采样':'未开始采样');startText.textContent=tr(diagOn57?'停止采样':'开始采样');
   modes.firstChild.textContent=tr(diagOn57?'停止采样后可切换模式':'采样模式');hint.textContent=tr(perfModeHelp89[mode885]);scopes.hidden=mode885!=='target';scopes.firstChild.textContent=tr('专项采样')+' · '+tr('已选专项')+' '+scopesOn885.size+'/8';
   for(const b of p.querySelectorAll('[data-title885]')){const k=b.dataset.p885;const label=b.querySelector('.perf-choice-label90');if(label.textContent!==tr(b.dataset.title885))label.textContent=tr(b.dataset.title885);b.disabled=diagOn57&&(modes.contains(b)||scopes.contains(b));b.setAttribute('aria-pressed',String(scopes.contains(b)?scopesOn885.has(k):modes.contains(b)?k===mode885:k===label885))}
-  const f=frames885(sample885.frames.data.map(x=>x.interval)),rows=diagRows57.filter(x=>x.cache.some(c=>c.layer==='page-shell:home'));
+  const data=sample885.frames.data,last=data.at(-1),prev=frameCache103;const f=prev&&prev.data===data&&prev.last===last&&prev.length===data.length?prev.stats:frames885(data.map(x=>x.interval));frameCache103={data,last,length:data.length,stats:f};const rows=diagRows57.filter(x=>x.cache.some(c=>c.layer==='page-shell:home'));
   const drop=diagDropped57+diagTasksDropped57+diagWorkDropped58+diag88Dropped+['frames','details','segments','gestures'].reduce((n,k)=>n+sample885[k].dropped,0)+diagRows57.reduce((n,r)=>n+r.omittedSpans+(r.omittedCache||0)+(r.omittedCss||0),0);
   live.textContent=tr('慢回调')+' (>24 ms) '+(f.n?perfPct89(f.slowRatio):'—')+' · '+tr('外壳命中')+' '+rows.filter(x=>x.cache.some(c=>c.layer==='page-shell'&&c.result==='mounted')).length+'/'+rows.length+' · '+tr('丢弃或截断')+' '+drop;
  }

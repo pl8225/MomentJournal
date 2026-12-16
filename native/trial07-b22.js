@@ -25,6 +25,8 @@ const ui76=document.createElement('style');ui76.id='trial07-b22';ui76.textConten
 .reader-meta76{display:grid;gap:5px;margin:8px 0 18px;color:var(--muted);font-size:.86em;border-bottom:1px solid var(--border);padding-bottom:14px}
 .reader-meta76:empty{display:none}
 .reader-body76{line-height:1.65;color:var(--fg);overflow-wrap:anywhere}
+.reader-body76.reader-isolation103>.reader-row76{content-visibility:auto;contain-intrinsic-size:auto 44px}
+.reader-body76.reader-isolation103>.reader-row76:focus-within{content-visibility:visible}
 .reader-body76 .reader-row76{margin:0 0 .6em;min-height:.6em;scroll-margin:12px;min-width:0}
 .reader-body76 .line-preview{padding:0!important;min-height:0!important;outline:0!important;border:0!important;background:none!important;white-space:pre-wrap;overflow-wrap:anywhere}
 .reader-body76 .reader-caps76{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px;align-items:center}
@@ -213,7 +215,7 @@ read75=function(e=current(),list=null){
   const lines=lineText(entry),v=new Map(),u=new Map();for(const [items,map] of [[entry.vitals||[],v],[entry.usages||[],u]])for(const x of items){const key=Number.isInteger(x.line)&&x.line>=0&&x.line<lines.length?x.line:-1;if(!map.has(key))map.set(key,[]);map.get(key).push(x)}
   const caps=i=>read76Caps((v.get(i)||[]).map(miniVitals).join('')+(u.get(i)||[]).map(usageChip).join(''));
   article.innerHTML='<h1 class="reader-title76" data-user-text>'+esc(entry.title||tr('未命名记录'))+'</h1><div class="reader-meta76">'+readerMeta77(entry)+'</div><div class="reader-body76" style="font-size:'+Number(state.settings.font||16)+'px">'+lines.map((t,i)=>{const chips=caps(i);return '<section class="reader-row76" data-readrow76="'+i+'"><div class="line-preview" data-user-text>'+richHtml28(t)+'</div>'+(chips?'<div class="reader-caps76">'+chips+'</div>':'')+'</section>'}).join('')+(caps(-1)?'<div class="reader-caps76">'+caps(-1)+'</div>':'')+'</div>';
-  styleTitle50(article.querySelector('.reader-title76'),entry);localize(article);syncBold76(article.querySelector('.reader-body76'));syncReaderColors81(article);
+  article.querySelector('.reader-body76').classList.toggle('reader-isolation103',lines.length>=120);styleTitle50(article.querySelector('.reader-title76'),entry);localize(article);syncBold76(article.querySelector('.reader-body76'));syncReaderColors81(article);
   const flow=article.querySelector('.reader-meta-flow79[data-style79=c]');if(flow){syncReaderSeparators79(flow);if(window.ResizeObserver){metaObserver79=new ResizeObserver(()=>syncReaderSeparators79(flow));metaObserver79.observe(flow)}}
   const heads=[...article.querySelectorAll('.reader-body76 .line-preview :is(h1,h2,h3,h4,h5,h6)')];toc.replaceChildren();for(const h of heads){const b=document.createElement('button');b.type='button';b.className='menuitem toc75';b.style.setProperty('--indent',Number(h.tagName[1])-1);b.textContent=h.textContent;b.onclick=()=>{toc.hidden=true;clear();reveal(h)};toc.append(b)}
   modal.querySelector('#readerToc76').hidden=!heads.length;modal.querySelector('#prev75').disabled=index===0;modal.querySelector('#next75').disabled=index===ids.length-1;modal.querySelector('.reader-foot76 small').textContent=(index+1)+' / '+ids.length;
@@ -222,8 +224,8 @@ read75=function(e=current(),list=null){
  }
  modal.querySelector('#readerClose76').onclick=()=>closeModal();
  modal.querySelector('#readerEdit76').onclick=()=>{if(!valid()||!shown)return;const entry=shown;const first=[...article.querySelectorAll('.reader-row76')].find(x=>x.getBoundingClientRect().bottom>box.getBoundingClientRect().top+10);const i=first?.dataset.readrow76;closeModal();if(entry!==current())openEntry(entry.id);if(i!=null)requestAnimationFrame(()=>{if(current()===entry&&view==='editor')field75(i)?.scrollIntoView({block:'start',behavior:'instant'})})};
- modal.querySelector('#readerFind76').onclick=()=>{form.hidden=!form.hidden;toc.hidden=true;if(!form.hidden){input.focus();schedule()}else{composing=false;input.blur();clear()}};
- modal.querySelector('#readerToc76').onclick=()=>{toc.hidden=!toc.hidden;form.hidden=true;composing=false;input.blur();clear()};
+ modal.querySelector('#readerFind76').onclick=()=>{article.querySelector('.reader-body76')?.classList.remove('reader-isolation103');form.hidden=!form.hidden;toc.hidden=true;if(!form.hidden){input.focus();schedule()}else{composing=false;input.blur();clear()}};
+ modal.querySelector('#readerToc76').onclick=()=>{article.querySelector('.reader-body76')?.classList.remove('reader-isolation103');toc.hidden=!toc.hidden;form.hidden=true;composing=false;input.blur();clear()};
  form.onsubmit=ev=>{ev.preventDefault();if(!composing){input.blur();search()}};form.querySelectorAll('[data-step76]').forEach(b=>b.onclick=()=>step(+b.dataset.step76));
  for(const [id,d] of [['prev75',-1],['next75',1]])modal.querySelector('#'+id).onclick=()=>{if(valid()&&index+d>=0&&index+d<ids.length){index+=d;show()}};
  show();

@@ -20,11 +20,11 @@ actual=$(keytool -exportcert -keystore "$key" -storepass android -alias androidd
 [[ "$actual" == "$expected" ]] || { echo 'Original signing certificate mismatch' >&2; exit 1; }
 (cd android && bash gradlew --no-daemon assembleDebug -PmjVaultLab=false -PmjVaultAuthLab=false)
 bt="$ANDROID_HOME/build-tools/36.0.0"
-"$bt/apksigner" verify --verbose --print-certs "$apk" > "$out/SIGNER_V102.txt"
-grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$out/SIGNER_V102.txt"
-[[ $(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$out/SIGNER_V102.txt") == 1 ]]
-"$bt/aapt2" dump badging "$apk" > "$out/APK_INFO_V102.txt"
-grep -F "name='com.qneruck.momentjournal' versionCode='102' versionName='1.26.0-alpha.8.fix.3-trial08-b03-v102'" "$out/APK_INFO_V102.txt"
-node scripts/verify-build-88.mjs verify "$out/BUILD_INPUTS_V102.json" "$apk" "$out/BUILD_GATE_V102.json"
-cp "$apk" "$out/MomentJournal-Trial08-B03-v102.apk"
-(cd "$out" && sha256sum MomentJournal-Trial08-B03-v102.apk > SHA256SUMS.txt)
+"$bt/apksigner" verify --verbose --print-certs "$apk" > "$out/SIGNER_V103.txt"
+grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$out/SIGNER_V103.txt"
+[[ $(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$out/SIGNER_V103.txt") == 1 ]]
+"$bt/aapt2" dump badging "$apk" > "$out/APK_INFO_V103.txt"
+grep -F "name='com.qneruck.momentjournal' versionCode='103' versionName='1.26.0-alpha.8.fix.4-trial08-b04-v103'" "$out/APK_INFO_V103.txt"
+node scripts/verify-build-88.mjs verify "$out/BUILD_INPUTS_V103.json" "$apk" "$out/BUILD_GATE_V103.json"
+cp "$apk" "$out/MomentJournal-Trial08-B04-v103.apk"
+(cd "$out" && sha256sum MomentJournal-Trial08-B04-v103.apk > SHA256SUMS.txt)

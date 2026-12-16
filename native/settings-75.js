@@ -57,7 +57,7 @@ function searchRows75(){
   add(g,tr(g.title),(g.id==='settingsnav'?'设置显示方式 '+tr('设置显示方式'):'')+(g.id==='selection87'?' 勾选 多选 复选框 选中样式 选中标记 checkbox check selection indicator':''));
   const selector='.setting,.pref32,.tool-setting,.field,.menuitem,.module-row56';
   for(const n of g.nodes)for(const r of [n,...n.querySelectorAll(selector)]){
-   if(!r.matches(selector)||r.closest('.a6-preview-body,.workspace-preview49')||r.querySelector('[data-bool32=backup32],[data-pref49=folderAutoA2]'))continue;
+   if(!r.matches(selector)||r.closest('.a6-preview-body,.workspace-preview49,.render-hidden103')||r.querySelector('[data-bool32=backup32],[data-pref49=folderAutoA2]'))continue;
    const fields=[...r.querySelectorAll('input,select,textarea')];
    const title=(r.dataset.fullLabelA6||r.querySelector(':scope>span,:scope>label,:scope>div>strong')?.textContent||fields[0]?.getAttribute('aria-label')||r.textContent).trim().replace(/\s+/g,' ').slice(0,85);
    add(r,title,fields.map(x=>[prefKey49(x),x.getAttribute('aria-label'),...[...x.querySelectorAll('option')].map(o=>o.textContent)].join(' ')).join(' '));

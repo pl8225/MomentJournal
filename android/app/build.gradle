@@ -17,8 +17,8 @@ android {
         applicationId "com.qneruck.momentjournal"
         minSdkVersion ((vaultAuthLab83 || vaultLab72) ? 30 : rootProject.ext.minSdkVersion)
         targetSdkVersion rootProject.ext.targetSdkVersion
- versionCode 102
- versionName "1.26.0-alpha.8.fix.3"
+ versionCode 103
+ versionName "1.26.0-alpha.8.fix.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -42,7 +42,7 @@ android {
         debug {
             // Keep the existing debug signing configuration for upgrade-compatible APKs.
             debuggable false
- versionNameSuffix vaultAuthLab83 ? "-trial08-b03-authlab" : (vaultLab72 ? "-trial08-b03-lab" : (project.hasProperty("mjPerfTest") ? "-codex-perf46-local" : "-trial08-b03-v102"))
+ versionNameSuffix vaultAuthLab83 ? "-trial08-b04-authlab" : (vaultLab72 ? "-trial08-b04-lab" : (project.hasProperty("mjPerfTest") ? "-codex-perf46-local" : "-trial08-b04-v103"))
         }
         release {
             minifyEnabled false
