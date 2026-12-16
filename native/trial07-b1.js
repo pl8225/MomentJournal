@@ -36,6 +36,7 @@ lockStartup39=function(...a){cancelDataT7();return lockBeforeT7(...a)};
    waterfall, fixed-height remeasurement, pin/group disclosure contents or fresh list. */
 const styleT7=document.createElement('style');styleT7.id='trial07-archive-cache';styleT7.textContent=`
 :root #app .home56:not(.multi-home57) #entries.t7-flat-cache>.entry[data-t7-block],
+:root #app .home56 #entries.t7-flat-cache[data-isolation94]>.entry[data-t7-block],
 :root #app .home56:not(.multi-home57) #entries.t7-flat-cache>.grid-section-trial01[data-height-trial01=row]>.entry[data-t7-block]{content-visibility:auto;contain-intrinsic-block-size:var(--t7-block)}
 `;document.head.append(styleT7);
 function clearFlatT7(list){if(!list?.classList.contains('t7-flat-cache'))return;list.classList.remove('t7-flat-cache');delete list._themeT7;for(const c of list.querySelectorAll('.entry[data-t7-block]')){c.removeAttribute('data-t7-block');c.style.removeProperty('--t7-block')}}

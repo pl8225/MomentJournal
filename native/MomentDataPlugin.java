@@ -392,6 +392,13 @@ public class MomentDataPlugin extends Plugin {
         // Isolated one-shot diagnostic preference. No diary data or report is persisted.
         @JavascriptInterface public synchronized String setNextDiagnosticT7B6(boolean on){try{return ctx.getSharedPreferences("mj-diagnostics",Context.MODE_PRIVATE).edit().putBoolean("nextLaunch",on).commit()?ok(true):fail();}catch(Exception e){return fail();}}
         @JavascriptInterface public synchronized String takeNextDiagnosticT7B6(){try{android.content.SharedPreferences p=ctx.getSharedPreferences("mj-diagnostics",Context.MODE_PRIVATE);boolean on=p.getBoolean("nextLaunch",false);if(on&&!p.edit().remove("nextLaunch").commit())return fail();return ok(on);}catch(Exception e){return fail();}}
+        @JavascriptInterface public synchronized String getDiagnosticConfig94(){try{return ok(ctx.getSharedPreferences("mj-diagnostics",Context.MODE_PRIVATE).getString("config94",""));}catch(Exception e){return fail();}}
+        @JavascriptInterface public synchronized String setDiagnosticConfig94(String raw){try{
+            if(raw==null||raw.length()>512)return fail();JSONObject j=new JSONObject(raw);if(j.length()!=5)return fail();
+            String mode=j.getString("mode"),label=j.getString("label");if(!java.util.Arrays.asList("standard","deep","target").contains(mode)||!java.util.Arrays.asList("auto","A","B").contains(label)||!(j.get("trace") instanceof Boolean)||!(j.get("monitor") instanceof Boolean))return fail();
+            JSONArray a=j.getJSONArray("scopes");if(a.length()<1||a.length()>8)return fail();java.util.HashSet<String> seen=new java.util.HashSet<>();for(int i=0;i<a.length();i++){String k=a.getString(i);if(!java.util.Arrays.asList("touch","routes","cache","editor","layout","save","heart","frames").contains(k)||!seen.add(k))return fail();}
+            return ctx.getSharedPreferences("mj-diagnostics",Context.MODE_PRIVATE).edit().putString("config94",j.toString()).commit()?ok(true):fail();
+        }catch(Exception e){return fail();}}
         @JavascriptInterface public synchronized String getItem(String k){try{check(k);open();if(!migrated())return fail();return ok(get(k));}catch(Exception e){return fail();}}
         @JavascriptInterface public synchronized String setItem(String k,String v){try{check(k);open();if(!migrated())return fail();validate(k,v);put(k,v);return ok(true);}catch(Exception e){return fail();}}
         // Both the asynchronous typing path and a synchronous navigation/lock
