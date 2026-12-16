@@ -42,7 +42,7 @@ const styleT7=document.createElement('style');styleT7.id='trial07-archive-cache'
 `;document.head.append(styleT7);
 function clearFlatT7(list){if(!list?.classList.contains('t7-flat-cache'))return;list.classList.remove('t7-flat-cache');delete list._themeT7;for(const c of list.querySelectorAll('.entry[data-t7-block]')){if(c.hasAttribute('aria-pressed'))c.classList.add('multi32');c.removeAttribute('data-t7-block');c.removeAttribute('data-skipped95');c.style.removeProperty('--t7-block')}}
 function geometryThemeT7(){return JSON.stringify([state.settings,uiLocale(),railScope885?.light??matchMedia('(prefers-color-scheme: light)').matches,railScope885?.size[2]??devicePixelRatio])}
-function invalidateFlatT7(){clearFlatT7(app.querySelector('#entries.t7-flat-cache,.calendar-records32>.list.t7-flat-cache'));if(archiveReturn){clearFlatT7(archiveReturn.list);delete archiveReturn.flatT7}}
+function invalidateFlatT7(){const live=app.querySelector('#entries.t7-flat-cache,.calendar-records32>.list.t7-flat-cache');if(!favoriteScope99||favoriteScope99.list!==live)clearFlatT7(live);if(archiveReturn){clearFlatT7(archiveReturn.list);delete archiveReturn.flatT7}}
 const rememberFlatBeforeT7=rememberArchiveList;
 rememberArchiveList=function(opened){const r=rememberFlatBeforeT7(opened),old=archiveReturn;if(!old||(opened!==null&&state.settings.cardView!=='normal')||Number(state.settings.uiZoom)!==100||groupMode||old.list.querySelector('.group-fold-b8')||!CSS.supports('content-visibility:auto')||!CSS.supports('contain-intrinsic-block-size:1px'))return r;
  const grid=state.settings.cardView==='grid';if(grid&&state.settings.gridHeightTrial01!=='row')return r;

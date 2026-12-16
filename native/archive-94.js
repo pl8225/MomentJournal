@@ -73,8 +73,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){archiveDis
 window.addEventListener('pagehide',()=>{archiveDisconnect94();clearCalendarSizes95()});
 window.addEventListener('languagechange',()=>{clearCalendarSizes95();if(view==='calendar'){clearFlatT7(recordList95());archiveSchedule94()}});
 document.fonts?.addEventListener?.('loadingdone',()=>{clearCalendarSizes95();archiveSchedule94()});
-const listSave95=save;save=function(...a){clearCalendarSizes95();return listSave95.apply(this,a)};
-const listWrite95=writeState58;writeState58=function(...a){clearCalendarSizes95();if(view==='calendar')clearFlatT7(recordList95());return listWrite95.apply(this,a)};
+function invalidateListWrite99(){if(!favoriteScope99||favoriteScope99.list!==recordList95()){clearCalendarSizes95();return}calendarSizes95.clear();calendarKey95=null;listBuild97=null;listWitness97=null;let removed=0;for(const route of ['home','calendar']){const key=route+'|'+favoriteScope99.id,old=listSizes97.get(key);if(old){listBytes97-=old.bytes;listSizes97.delete(key);removed++}}if(diagOn57&&deep885('layout'))detail885('layout','favorite-cache99',{route:view,removed,retained:listSizes97.size,liveIsolated:favoriteScope99.list.classList.contains('t7-flat-cache')})}
+const listSave95=save;save=function(...a){invalidateListWrite99();return listSave95.apply(this,a)};
+const listWrite95=writeState58;writeState58=function(...a){invalidateListWrite99();if(view==='calendar'&&favoriteScope99?.list!==recordList95())clearFlatT7(recordList95());return listWrite95.apply(this,a)};
 // Structural counts only; no geometry read, IDs, content, or selectors in report.
 const archiveMetaBase94=diagMeta57;diagMeta57=function(){const m=archiveMetaBase94();if(recordSelectionView57()){const list=recordList95();const mounted=list?.querySelectorAll('.entry').length??0,isolated=list?.querySelectorAll('.entry[data-t7-block]').length??0,flat=!!list?.classList.contains('t7-flat-cache');m.listMountedCards95=mounted;m.listIsolatedCards95=isolated;m.listFlatCache95=flat;if(view==='home'){m.archiveMountedCards94=mounted;m.archiveIsolatedCards94=isolated;m.archiveFlatCache94=flat}else{m.calendarMountedCards95=mounted;m.calendarIsolatedCards95=isolated;m.calendarFlatCache95=flat}}return m};
 
