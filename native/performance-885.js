@@ -143,7 +143,7 @@ function range885(data,limit,dropped){
 }
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
- r.schema='moment-journal.performance.v2';r.build='V92-B39';r.clock='performance.now relative ms';
+ r.schema='moment-journal.performance.v2';r.build='V93-B40';r.clock='performance.now relative ms';
  r.capabilities.animationEnd='CSS shell events; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};
@@ -152,5 +152,9 @@ diagReport57=function(){
  }
  r.policy={moves:'count and optional maximum dispatch delay only',frames:'active windows only; >24ms fixed threshold, not display FPS',spanLimit:diagSpanLimit57,cacheLimit:32,analysis:'retained data only'};
  r.analysis=analyse885(r);
+ const intervals=r.frames.map(f=>f.interval).filter(x=>Number.isFinite(x)&&x>=4&&x<=50).sort((a,b)=>a-b);
+ const baseline=intervals.length>=20?intervals[Math.floor(intervals.length*.25)]:null;
+ r.analysis.callbackBudget93={baselineMs:baseline,method:'lower quartile of retained 4–50 ms callback intervals; not hardware refresh',sampleCount:intervals.length,aboveOneAndHalf:baseline===null?null:r.frames.filter(f=>f.interval>1.5*baseline).length,frameCount:r.frames.length};
+ r.analysis.completeness93={omittedSpans:r.operations.reduce((n,o)=>n+(o.omittedSpans||0),0),operationsWithOmissions:r.operations.filter(o=>o.omittedSpans).map(o=>o.id),bufferDrops:Object.fromEntries(Object.entries(r.buffers).map(([k,v])=>[k,v.dropped]))};
  return r;
 };

@@ -10,7 +10,7 @@ function diagPoint88(name){
  if(enabled885('touch'))event885(name,(sample885.down||sample885.last)?.id);
 }
 function diag88Measure(name,fn,self,args){if(!diagOn57||document.hidden||startupLocked39)return fn.apply(self,args);const scope=diag88Scope(),t=performance.now();try{return fn.apply(self,args)}finally{const key=scope+':'+name,v=performance.now()-t,b=diag88Buckets[key]||(diag88Buckets[key]={calls:0,totalMs:0,maxMs:0});b.calls++;b.totalMs+=v;b.maxMs=Math.max(b.maxMs,v);
- if(mode885!=='standard'&&name!=='swipe-paint')detail885(probeScope885(name),name,{durationMs:diagRound57(v)})}}
+ if(mode885!=='standard'&&name!=='swipe-paint')detail885(probeScope885(name),name,{durationMs:diagRound57(v),route:diagView57(),gesture:((g)=>g&&g.route===diagView57()&&now885()-(g.release??g.start)<650?g.id:null)(sample885.down||sample885.last)})}}
 function diag88Target(e){const el=e.target;if(!(el instanceof Element))return null;if(el.closest('[data-select-item87]'))return el.closest('.trash-list19')?'trash':'heart-archive';if(el.closest('.journal-line'))return 'row';if(el.closest(recordCards57))return 'record';if(el.closest('.nav'))return 'nav';return null}
 function diag88Attach(){if(diag88Undo.length)return;
  const wrap=(name,get,set)=>{if(!enabled885(probeScope885(name)))return;const old=get();const fn=function(...args){return diag88Measure(name,old,this,args)};set(fn);diag88Undo.push(()=>{if(get()===fn)set(old)})};

@@ -3155,7 +3155,7 @@ const calendar57base=renderCalendar;renderCalendar=function(){
   paintRecordSelection57();
   return out;
 };
-const go57base=go;go=function(v){if(view!==v){exitRecordSelection57();postSwipeTapTrial06=null}return go57base(v)};
+const go57base=go;go=function(v){if(view!==v){bottomSnapshot93=null;archiveGeometry93=null;exitRecordSelection57();postSwipeTapTrial06=null}return go57base(v)};
 const openEntry57base=openEntry;openEntry=function(k){exitRecordSelection57();postSwipeTapTrial06=null;return openEntry57base(k)};
 const filter57base=filterHome25;filterHome25=function(v){if(multi32){exitRecordSelection57();filter=v;renderHome();return}return filter57base(v)};
 app.addEventListener('input',e=>{if(view==='home'&&multi32&&e.target.id==='search'){exitRecordSelection57();let v=e.target.value;queueMicrotask(()=>{if(view==='home'){query=v;renderHome();let f=app.querySelector('#search');f?.focus();f?.setSelectionRange(v.length,v.length)}})}},true);
@@ -3282,6 +3282,7 @@ function endHome57(e){
     if(diagOn57)mark885('threshold',e);
     if(g.card.hasAttribute('data-select-item87'))toggleModalSelection87(g.card,true);
     else{
+      armArchiveGeometry93();
       toggleRecord57(g.card.dataset.open,{swipe:true});
       // Arm exactly one following touch after a committed record swipe, even
       // when selection remains active. Only explicit page controls are eligible.
@@ -3563,27 +3564,40 @@ function scheduleFloatingLayout20(){
 /* WebView's layout viewport can temporarily expand while a card is translated.
    Both bars use the visible viewport, with dimensions converted through CSS zoom once. */
 let bottomFrame329=0, observedNav329=null, bottomKey329='', bottomNav329=null, bottomBatch329=null;
+let bottomSnapshot93=null,archiveGeometry93=null;
+function finishArchiveGeometry93(){if(!archiveGeometry93)return;archiveGeometry93=null;scheduleBottom329();scheduleFloatingLayout20()}
+function invalidateArchiveGeometry93(){bottomSnapshot93=null;finishArchiveGeometry93();scheduleBottom329()}
+function armArchiveGeometry93(){
+ if(view!=='home'||!bottomSnapshot93||bottomSnapshot93.nav!==app.querySelector(':scope>.nav')||bottomSnapshot93.v.z!==(state.settings.uiZoom/100||1))return;
+ const hold={};archiveGeometry93=hold;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(archiveGeometry93===hold)finishArchiveGeometry93()}));
+}
+function useArchiveGeometry93(nav){return view==='home'&&archiveGeometry93&&bottomSnapshot93?.nav===nav&&bottomSnapshot93.v.z===(state.settings.uiZoom/100||1)&& (nav?.classList.contains('nav-hide57')||bottomSnapshot93.reserve!==null)?bottomSnapshot93:null}
+
 const bottomResize329=new ResizeObserver(()=>{diagPoint88("bottom-resize");scheduleBottom329()});
 function scheduleBottom329(){
   if(!bottomFrame329)bottomFrame329=requestAnimationFrame(syncBottomViewport329);
 }
 function syncBottomViewport329(){
   bottomFrame329=0;
-  const v=floatingViewport20(),z=v.z,nav=app.querySelector(':scope>.nav');
+  const nav=app.querySelector(':scope>.nav'),cached=useArchiveGeometry93(nav),v=cached?.v||floatingViewport20(),z=v.z;
   if(nav!==observedNav329){
     if(observedNav329)bottomResize329.unobserve(observedNav329);
     observedNav329=nav;
     if(nav)bottomResize329.observe(nav);
   }
   const batch=app.querySelector(':scope>.batch32.batch-fixed57');
-  const lift=Math.max(0,document.documentElement.clientHeight-v.bottom)/z;
-  const rect=nav?.getBoundingClientRect();
-  const reserve=rect?.height?Math.max(0,v.bottom-rect.top)/z:0;
+  const clientHeight=cached?.clientHeight??document.documentElement.clientHeight;
+  const lift=Math.max(0,clientHeight-v.bottom)/z;
+  const rect=cached?null:nav?.getBoundingClientRect();
+  const reserve=cached?(nav.classList.contains('nav-hide57')?0:cached.reserve):(rect?.height?Math.max(0,v.bottom-rect.top)/z:0);
+  if(!cached)bottomSnapshot93={nav,v,clientHeight,reserve:rect?.height?reserve:(bottomSnapshot93?.nav===nav?bottomSnapshot93.reserve:null)};
+  if(cached)detail885('layout','archive-bottom-cached93',{gesture:(sample885.down||sample885.last)?.id??null});
   // A ResizeObserver callback can be queued by the variables written below.
   // Re-writing identical values kept that feedback alive for the whole route
   // (and was most visible while the live heart capsule kept the home DOM
   // active). A new nav/batch node still forces one complete pass.
-  const key=[v.left,v.top,v.width,v.height,v.z,lift,reserve,document.documentElement.clientHeight].join('|');
+  const key=[v.left,v.top,v.width,v.height,v.z,lift,reserve,clientHeight].join('|');
   if(key===bottomKey329&&nav===bottomNav329&&batch===bottomBatch329)return;
   bottomKey329=key;bottomNav329=nav;bottomBatch329=batch;
   for(const el of [nav,batch]){
@@ -3598,9 +3612,10 @@ function syncBottomViewport329(){
   scheduleFloatingLayout20();
 }
 new MutationObserver(scheduleBottom329).observe(app,{childList:true});
-window.addEventListener('resize',scheduleBottom329,{passive:true});
-window.visualViewport?.addEventListener('resize',scheduleBottom329,{passive:true});
-window.visualViewport?.addEventListener('scroll',scheduleBottom329,{passive:true});
+window.addEventListener('resize',invalidateArchiveGeometry93,{passive:true});
+window.visualViewport?.addEventListener('resize',invalidateArchiveGeometry93,{passive:true});
+window.visualViewport?.addEventListener('scroll',invalidateArchiveGeometry93,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)invalidateArchiveGeometry93()});
 
 function floatingViewport20(){
   const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0;
@@ -3652,6 +3667,7 @@ function nearestFloatingPosition20(preferred,area,size,obstacles){
 }
 function layoutFloatingControls20(){
   floatingFrame20=0;
+  if(useArchiveGeometry93(app.querySelector(':scope>.nav'))){detail885('layout','archive-floating-deferred93');return;}
   const fab=app.querySelector(':scope>.home-fab20:not([hidden])');
   const heart=app.querySelector(':scope>#activeHrCapsule41[data-position=float]:not([hidden])');
   const scrollTop=app.querySelector(':scope>.scrolltop35');
@@ -4949,15 +4965,15 @@ function focusEditorTapTrial06(field,row,x,y){
 // non-destructive controls. Do not intercept ordinary taps or arbitrary buttons.
 function postSwipeButton90(target){
  if(!(target instanceof Element))return null;
- const b=target.closest('#app>.nav:not(.nav-hide57,.nav-preview41) button[data-act],#app button[data-fav],#app button.entry-more19[data-act^="entrymenu19:"],#app>.scrolltop35[data-act=scrolltop35],#app .calendar-records32 button[data-day],#app .calendar-records32 button[data-act],#app .shell button[data-act],#app .shell button[data-filter]');
- if(!b||b.disabled||b.hidden||b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-hidden')==='true')return null;
+ const b=target.closest('#app>.nav:not(.nav-hide57,.nav-preview41) button[data-act],#app button[data-fav],#app button.entry-more19[data-act^="entrymenu19:"],#app>.scrolltop35[data-act=scrolltop35],#app .calendar-records32 button[data-day],#app .calendar-records32 button[data-act],#app .shell button[data-act],#app .shell button[data-filter],#app .home56 .group-strip .select-shell:has(>select#groupFilter)>button.select-trigger,#app .home56 button.recent-toggle56,#app .home56 button.filter-menu56');
+ if(!b||b.disabled||b.hidden||b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-hidden')==='true'||b.closest('[hidden],[inert]'))return null;
  if(b.closest('.nav')&&!['home','calendar','settings'].includes(b.dataset.act))return null;
  if(b.matches('[data-fav],.entry-more19'))return !multi32&&b.closest(recordCards57)?b:null;
  if(b.closest(recordCards57))return null;
  if(b.closest('.nav'))return b;
  if(b.matches('.scrolltop35[data-act=scrolltop35]'))return b;
  if(view==='calendar'&&b.closest('.calendar-records32')&&(b.hasAttribute('data-day')||['prevmonth','nextmonth','choosemonth25','today','allmonth','calsort25','newday'].includes(b.dataset.act)))return b;
- if(view==='home'&&(b.hasAttribute('data-filter')||['new','sort','groupmode','groups'].includes(b.dataset.act)))return b;
+ if(view==='home'&&(b.hasAttribute('data-filter')||['new','sort','groupmode','groups','homeMenu33','togglePinTrial02','advclear32'].includes(b.dataset.act)||b.matches('.group-strip .select-shell:has(>select#groupFilter)>button.select-trigger,.recent-toggle56,.filter-menu56')))return b;
  return null;
 }
 function selectionTapTargetTrial06(target){
@@ -5000,6 +5016,7 @@ window.addEventListener('pointerdown',ev=>{
  }
  if(!ordinary){
   if(records?!multi32:modal?false:!rowMode34)return;
+  if(records&&ev.target.closest('button,a,summary,[data-act],[data-fav],[data-scope44],select,textarea,[contenteditable],input:not(.multi-check32)'))return;
   if(!records&&!modal&&ev.target.closest('button:not([data-rowselect34]),[data-grip32],input[type=range]'))return;
  }
  selectionTapTrial06={node,records,modal,ordinary,id:ev.pointerId,view,x:ev.clientX,y:ev.clientY,scrollX,scrollY,at:performance.now()};
