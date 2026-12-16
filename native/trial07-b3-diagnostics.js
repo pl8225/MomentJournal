@@ -3,7 +3,7 @@
    rAF and event timestamps are JS-side proxies, never display/presentation timestamps. */
 const diagLimit57=256,diagSpanLimit57=96,diagTaskLimit57=256;
 const diagRoutes57=new Set(['home','calendar','settings','editor']);
-const diagDetails57=new Set(['backup','theme','glass','interface','size','motion','security','editing','layout','cards','calendar','bottom','settingsnav','viewLayoutB9','config','perfT7B3']);
+const diagDetails57=new Set(['backup','theme','glass','interface','size','motion','security','editing','layout','cards','calendar','bottom','settingsnav','viewLayoutB9','config','perfT7B3','renderMode101']);
 const diagChoice57=(v,a)=>a.includes(v)?v:'other';
 const diagView57=()=>diagRoutes57.has(view)?view:'other';
 const diagRound57=v=>Math.round(v*100)/100;
@@ -16,7 +16,7 @@ function diagPush57(arr,value,max,which){if(arr.length>=max){arr.shift();if(whic
 function diagKind57(el){if(!(el instanceof Element)||!app.contains(el)||el.closest('.perf-panel57'))return null;
  const nav=el.closest('.nav [data-act]');if(nav&&['home','calendar','settings'].includes(nav.dataset.act))return 'nav:'+nav.dataset.act;
  const act=el.closest('[data-act]')?.dataset.act;if(act==='back'&&view==='editor')return 'record:back';if(act==='preview'&&view==='editor')return 'record:mode';
- if(el.closest('[data-open]')&&!el.closest('[data-act],[data-fav]'))return 'record:open';
+ if(el.closest('[data-open]')&&!el.closest('[data-act],[data-fav]'))return multi32&&recordSelectionView57()?'record:select':'record:open';
  if(view==='settings'&&el.closest('.settings-list55 button,.quick-grid56 button,.directory56 button,.settings-hit38,.settings-nav button,.settings-detail55 button,.settings-return56 button'))return 'settings:detail';
  return null;
 }
@@ -49,7 +49,7 @@ function sampleWindow70(r){
 }
 function diagFinish57(op,status){if(diagActive57!==op)return;diagActive57=null;cancelAnimationFrame(op.frame);clearTimeout(op.timer);let r=op.r;r.status=status;r.to=diagView57();r.detail=r.to==='settings'?(diagDetails57.has(detail55)?detail55:detail55?'other':'root'):null;r.end=diagOffset57(diagNow57());
  if(deep885('layout'))sampleWindow70(r);
- if(r.to==='home'||r.to==='calendar'){r.renderedCards=app.querySelectorAll('.entry[data-open]').length;if(r.to==='home')r.archiveCards=app.querySelectorAll('#entries .entry[data-open]').length;const list=recordList95();r.destinationList95={cards:list?.querySelectorAll('.entry').length??0,marked:list?.querySelectorAll('.entry[data-t7-block]').length??0,cache:!!list?.classList.contains('t7-flat-cache')};const p=virtualActive98;if(p?.list===list&&list?.isConnected)r.destinationVirtual99={active:true,logical:p.rows.length+p.pins,mounted:list.querySelectorAll('.entry').length,estimateHits:p.estimateHits99};else r.destinationVirtual99={active:false,enabled:virtualEnabled98,reason:virtualReason100};}
+ if(r.to==='home'||r.to==='calendar'){r.renderedCards=app.querySelectorAll('.entry[data-open]').length;if(r.to==='home')r.archiveCards=app.querySelectorAll('#entries .entry[data-open]').length;const list=recordList95();r.destinationList95={cards:list?.querySelectorAll('.entry').length??0,marked:list?.querySelectorAll('.entry[data-t7-block]').length??0,cache:!!list?.classList.contains('t7-flat-cache')};const p=virtualActive98;if(p?.list===list&&list?.isConnected)r.destinationVirtual99={active:true,logical:virtualLogical101(p),mounted:list.querySelectorAll('.entry').length,estimateHits:p.estimateHits99};else r.destinationVirtual99={active:false,enabled:virtualEnabled98,reason:virtualReason100};}
  r.startToFirstRafMs=r.firstRaf==null?null:diagRound57(r.firstRaf-r.start);r.clickToFirstRafMs=r.firstRaf==null||r.input?.click==null?null:diagRound57(r.firstRaf-r.input.click);r.downToFirstRafMs=r.firstRaf==null||r.input?.down==null?null:diagRound57(r.firstRaf-r.input.down);r.releaseToFirstRafMs=r.firstRaf==null||r.input?.up==null?null:diagRound57(r.firstRaf-r.input.up);
  r.firstToSecondRafMs=r.secondRaf==null||r.firstRaf==null?null:diagRound57(r.secondRaf-r.firstRaf);
  // Exclusive time excludes nested measured children. Uninstrumented code is included in the parent.

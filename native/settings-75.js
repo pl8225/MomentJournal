@@ -1,7 +1,7 @@
 /* Stable page ids remain the routing, favourites and configuration keys. */
 const sections75=[
  ['appearance','外观与显示','主题、字体、玻璃、卡片与导航','settings','theme size glass interface cards bottom settingsnav editbar dialogs pickerA5 iconsA4'],
- ['home','档案与日历','首页、档案布局、网格与日历','book','home56 browse calendar recordGridTrial01 gridSpacingTrial06 cardHeightB6 viewLayoutB9'],
+ ['home','档案与日历','首页、档案布局、网格与日历','book','home56 browse renderMode101 calendar recordGridTrial01 gridSpacingTrial06 cardHeightB6 viewLayoutB9'],
  ['editor','记录与编辑','编辑、格式与资料卡片','file','basics editing rows layout pageA4 context contextA4 rowlayoutA3 format toolorder workspace editorAssistB4 highlightB3 timestamp timestampLook'],
  ['bluetooth','物质与测量','物质、胶囊、体征与蓝牙','heart','substances chips capsulesA3 capsuleDetailA4 ranges device hrcapsule'],
  ['motion','交互与动画','动画、多选、长按与快捷操作','list','motion homeMulti57 rowbarA3 rowDragB5 logoA3 scrolltopA6 deletion'],
@@ -37,6 +37,7 @@ function groupOptions75(g){
  }
 }
 const aliases75=[
+ '虚拟列表 性能 卡顿 渲染 rendering performance virtual list',
  '透明 不透明 透明度 opacity transparency','模糊 毛玻璃 磨砂 blur frost','玻璃 glass','吸顶 置顶 sticky','键盘 输入法 ime keyboard',
  '边框 框线 border','高光 反光 highlight','物质 资料 substance','导航 导航栏 navigation navbar','新建 新增 添加 create',
  '定位 跟随 光标 cursor','面容 人脸 指纹 生物识别 biometrics fingerprint','底栏 底部导航栏 bottom','趋势 心率 曲线 heart',

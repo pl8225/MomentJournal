@@ -18,6 +18,7 @@ const settingsIndex63=[
  ["editor", "layout", "记录布局"],
  ["editor", "editing", "编辑体验"],
  ["home", "browse", "快捷浏览"],
+ ["home", "renderMode101", "列表渲染模式"],
  ["editor", "format", "格式面板"],
  ["editor", "rows", "默认记录栏"],
  ["editor", "substances", "常用物质名称"],
@@ -156,9 +157,10 @@ function securityPanel63(g){
 const corePanelIds63=new Set(['motion','theme','glass','backup','security','iconsA4']);
 function buildPanel63(id){
  const group=groups55.find(g=>g.id===id),factory=factories63.get(id);
- if(!group||(!factory&&!corePanelIds63.has(id)))return false;
+ if(!group||(!factory&&!corePanelIds63.has(id)&&id!=='renderMode101'))return false;
  if(group.nodes.length)return true;
- if(id==='glass')glassPanel63(group);
+ if(id==='renderMode101')virtualModePanel101(group);
+ else if(id==='glass')glassPanel63(group);
  else if(id==='backup')backupPanel63(group);
  else if(id==='security')securityPanel63(group);
  else if(id==='iconsA4')Object.assign(group,makeIconGroup705());
