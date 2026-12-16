@@ -50,14 +50,14 @@ test('构建链在打包前同步权威 Java', () => {
 
 test('版本入口一致：package.json / Gradle / 构建脚本 / 可见版本', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.match(pkg.version, /^1\.26\.0-alpha\.7\.fix\.\d+$/);
+  assert.match(pkg.version, /^1\.26\.0-alpha\.8\.fix\.\d+$/);
   const ver = pkg.version;
   const gradle = read('android/app/build.gradle');
   assert.ok(gradle.includes('versionName "' + ver + '"'), 'Gradle versionName 应与 package.json 一致');
   assert.ok(Number((gradle.match(/versionCode (\d+)/) || [])[1]) >= 15);
-  assert.ok(read('Build_APK.bat').includes('MomentJournal_V' + ver + '-v99-debug.apk'), 'Build_APK 输出名应跟随版本');
-  assert.ok(gradle.includes('"-trial07-b46-v99"'));
-  assert.ok(read('native/trial07-b28.js').includes('V99'));
-  assert.ok(read('scripts/prepare-1260.mjs').includes('B46 / V99'));
+  assert.ok(read('Build_APK.bat').includes('MomentJournal_V' + ver + '-v100-debug.apk'), 'Build_APK 输出名应跟随版本');
+  assert.ok(gradle.includes('"-trial08-b01-v100"'));
+  assert.ok(read('native/trial07-b28.js').includes('V100'));
+  assert.ok(read('scripts/prepare-1260.mjs').includes('B01 / V100'));
   assert.match(read('scripts/prepare-1260.mjs'), /V1\.26\.0 Android Alpha 7 Fix \d/);
 });

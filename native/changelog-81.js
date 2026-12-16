@@ -1,5 +1,6 @@
 /* Condensed, source-grounded historical release notes; independent candidate line. */
 const changelog81=[
+ ["V100","Alpha 8 · Trial08 B01",{"zh-CN":["修复筛选后虚拟列表失效，完善列表渲染模式保存与解锁恢复。","减少滚动观察器计时器调度，细分工具栏响应采样。"],"zh-TW":["修復篩選後虛擬列表失效，完善渲染模式儲存與解鎖恢復。","減少滾動觀察器排程，細分工具列回應取樣。"],"en":["Restore virtual rendering after filtering; persist rendering mode and restore it after unlock.","Reduce scroll-observer timer churn and split toolbar response timing."],"ja":["絞り込み後の仮想描画を修正し、描画モードの保存とロック解除後の復元に対応。","スクロール監視のタイマー処理を削減し、ツールバーの計測を細分化。"]}],
  ["V99","Trial07 B46",{"zh-CN":["虚拟列表窗口与测量实验、收藏局部缓存、工具栏滑动调度及采样。"],"zh-TW":["虛擬列表視窗與測量實驗、收藏局部快取、工具列滑動及取樣。"],"en":["Virtual-window measurement experiment, local favorite cache, toolbar scheduling and diagnostics."],"ja":["仮想リスト計測、ツールバーと診断の改善。"]}],
  ["V98","Trial07 B45",{"zh-CN":["虚拟列表独立实验、日历收藏局部刷新及采样完善。"],"zh-TW":["虛擬列表獨立實驗、日曆收藏局部更新及取樣完善。"],"en":["Opt-in virtual list, local calendar favorite update and diagnostics."],"ja":["仮想リスト実験と計測改善。"]}],
  ["V97","Trial07 B44",{"zh-CN":["列表实测高度提前复用与采样完善。"],"zh-TW":["列表實測高度提前重用與取樣完善。"],"en":["Measured list height reuse and sampling improvements."],"ja":["リスト高さの再利用と計測改善。"]}],
