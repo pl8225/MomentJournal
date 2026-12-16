@@ -10,6 +10,7 @@ function traceTarget91(el){
  // Never classify by labels, title, value or unrestricted attributes.
  if(el.closest('input[type=password],.security21,.approval63'))return 'protected-control';
  if(el.closest('.home56 .group-strip .select-shell:has(>select#groupFilter)>button.select-trigger'))return 'archive.group-select';
+ if(el.closest('.select-pop .select-opt')&&popup?.trigger?.closest('.select-shell')?.querySelector('select#groupFilter'))return 'archive.group-option';
  if(el.closest('.home56 .recent-toggle56'))return 'archive.recent-toggle';
  if(el.closest('.home56 .filter-menu56'))return 'archive.filter-menu';
  if(el.closest('[data-fav]'))return 'record.favorite';

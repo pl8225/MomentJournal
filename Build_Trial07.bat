@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Trial07 B43 - V96 - versionCode 96
+echo Trial07 B44 - V97 - versionCode 97
 call scripts\env.bat || goto fail
 if not exist android\gradlew.bat goto fail
 if not exist node_modules\esbuild\package.json goto deps
@@ -17,10 +17,10 @@ node scripts\sync-native-java.mjs || goto fail
 call npm.cmd run build || goto fail
 call npx.cmd --no-install cap sync android || goto fail
 node scripts\sync-native-java.mjs || goto fail
-node scripts\verify-build-88.mjs stamp "output\trial07\BUILD_INPUTS_V96.json" || goto fail
+node scripts\verify-build-88.mjs stamp "output\trial07\BUILD_INPUTS_V97.json" || goto fail
 call npm.cmd test || goto fail
 call npm.cmd run build || goto fail
-node scripts\verify-build-88.mjs seal "output\trial07\BUILD_INPUTS_V96.json" || goto fail
+node scripts\verify-build-88.mjs seal "output\trial07\BUILD_INPUTS_V97.json" || goto fail
 call npx.cmd --no-install cap sync android || goto fail
 pushd android
 call gradlew.bat assembleDebug -PmjVaultLab=false -PmjVaultAuthLab=false
@@ -30,19 +30,19 @@ if not "%BUILD_RESULT%"=="0" goto fail
 set "APK=android\app\build\outputs\apk\debug\app-debug.apk"
 if not exist "%APK%" goto fail
 set "BT=%ANDROID_HOME%\build-tools\36.0.0"
-call "%BT%\apksigner.bat" verify --verbose --print-certs "%APK%" > "%TEMP%\mj_trial07_v96_signer.txt" || goto fail
-findstr /I /C:"d74868f7242a1fdb915eb672bd4fc196bbf9f73cd49ad73fdbfdeb57d90c6023" "%TEMP%\mj_trial07_v96_signer.txt" >nul || goto fail
-"%BT%\aapt2.exe" dump badging "%APK%" > "%TEMP%\mj_trial07_v96_badging.txt" || goto fail
-findstr /C:"versionCode='96'" "%TEMP%\mj_trial07_v96_badging.txt" >nul || goto fail
-findstr /C:"name='com.qneruck.momentjournal'" "%TEMP%\mj_trial07_v96_badging.txt" >nul || goto fail
-findstr /C:"versionName='1.26.0-alpha.7.fix.43-trial07-b43-v96'" "%TEMP%\mj_trial07_v96_badging.txt" >nul || goto fail
-node scripts\verify-build-88.mjs verify "output\trial07\BUILD_INPUTS_V96.json" "%APK%" "output\trial07\BUILD_GATE_V96.json" || goto fail
+call "%BT%\apksigner.bat" verify --verbose --print-certs "%APK%" > "%TEMP%\mj_trial07_v97_signer.txt" || goto fail
+findstr /I /C:"d74868f7242a1fdb915eb672bd4fc196bbf9f73cd49ad73fdbfdeb57d90c6023" "%TEMP%\mj_trial07_v97_signer.txt" >nul || goto fail
+"%BT%\aapt2.exe" dump badging "%APK%" > "%TEMP%\mj_trial07_v97_badging.txt" || goto fail
+findstr /C:"versionCode='97'" "%TEMP%\mj_trial07_v97_badging.txt" >nul || goto fail
+findstr /C:"name='com.qneruck.momentjournal'" "%TEMP%\mj_trial07_v97_badging.txt" >nul || goto fail
+findstr /C:"versionName='1.26.0-alpha.7.fix.44-trial07-b44-v97'" "%TEMP%\mj_trial07_v97_badging.txt" >nul || goto fail
+node scripts\verify-build-88.mjs verify "output\trial07\BUILD_INPUTS_V97.json" "%APK%" "output\trial07\BUILD_GATE_V97.json" || goto fail
 if not exist output\trial07 mkdir output\trial07
-copy /y "%APK%" "output\trial07\MomentJournal-Trial07-B43-v96.apk" >nul || goto fail
-copy /y "%TEMP%\mj_trial07_v96_badging.txt" "output\trial07\APK_INFO_V96.txt" >nul || goto fail
-certutil -hashfile "output\trial07\MomentJournal-Trial07-B43-v96.apk" SHA256
+copy /y "%APK%" "output\trial07\MomentJournal-Trial07-B44-v97.apk" >nul || goto fail
+copy /y "%TEMP%\mj_trial07_v97_badging.txt" "output\trial07\APK_INFO_V97.txt" >nul || goto fail
+certutil -hashfile "output\trial07\MomentJournal-Trial07-B44-v97.apk" SHA256
  echo.
-echo APK: %CD%\output\trial07\MomentJournal-Trial07-B43-v96.apk
+echo APK: %CD%\output\trial07\MomentJournal-Trial07-B44-v97.apk
 echo No device has been modified. Back up your data before installing.
 pause
 exit /b 0
