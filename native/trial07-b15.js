@@ -55,10 +55,10 @@ function cleanObsoletePositionControlsB15(){
  const remember=app.querySelector('#rememberSettings42');
  const label=remember?.closest('label');
  const text=label?.querySelector(':scope > span');
- if(text)text.textContent=tr('记住设置页上次位置（仅本次运行）');
+ if(text)text.textContent=tr('记住设置页上次位置');
 }
 for(const [zh,en,tw,ja] of [
- ['记住设置页上次位置（仅本次运行）','Remember settings position (this session only)','記住設定頁上次位置（僅本次執行）','設定ページの位置を記憶（今回の起動中のみ）']
+ ['记住设置页上次位置','Remember settings position','記住設定頁上次位置','設定ページの位置を記憶']
 ]){UI_STRINGS[zh]=[en,tw];JA20[zh]=ja}
 const renderSettingsBeforeB15=renderSettings;
 renderSettings=function(...args){const result=renderSettingsBeforeB15.apply(this,args);cleanObsoletePositionControlsB15();return result};

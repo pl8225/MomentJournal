@@ -115,8 +115,121 @@ const oldLocalA3=mj22LocalBackup;mj22LocalBackup=function(){let rows=[];for(let 
 // Use sections within the existing registered group, preserving original controls and their IDs.
 function splitSettingsA3(g,buckets){if(!g)return;let assigned=new Set(),sections=[];for(let [title,match] of buckets){let nodes=g.nodes.filter(n=>!assigned.has(n)&&match(n));if(!nodes.length)continue;let wrap=document.createElement('section');wrap.className='a3-subgroup';let h=document.createElement('h3');h.className='a3-group-title';h.textContent=tr(title);wrap.append(h);for(let n of nodes){assigned.add(n);n.removeAttribute('data-hide55');wrap.append(n)}sections.push(wrap)}let rest=g.nodes.filter(n=>!assigned.has(n));g.nodes=[...sections,...rest];for(let n of g.nodes){n.dataset.group55=g.id;g.p.append(n)}}
 const compactContextA3=compactContext;compactContext=function(e){let raw=compactContextA3(e);if(state.settings.ctxIconsA3)raw=raw.replace(/(data-act="contextedit58:(food|place|sleep)">)/g,(_,a,k)=>a+icon(k==='food'?'forkA3':k==='place'?'placeA3':'moon')+' ');return raw};
-// Avoid redundant full render on sliders and marker scans; stable viewport correction after IME settles.
-locateA2=function(force=false){clearTimeout(locateTimerA2);let el=document.activeElement;if(view!=='editor'||!el?.closest('.journal-line')||!el.matches('textarea,input,[contenteditable]'))return;locateFocusA2=el;locateTimerA2=setTimeout(()=>{if(el!==document.activeElement||!el.isConnected||view!=='editor')return;let s=state.settings,v=window.visualViewport,top=Math.max(v?.offsetTop||0,insetA2.top),bottom=(v?.offsetTop||0)+(v?.height||innerHeight);if(!v||v.height>=innerHeight-20)bottom-=insetA2.bottom;for(let q of app.querySelectorAll('.editbar,.dock46:not(.bottom46)')){let r=q.getBoundingClientRect();if(r.height&&r.top<top+180&&r.bottom>top)top=Math.max(top,r.bottom)}for(let q of app.querySelectorAll('.dock46.bottom46,.selection-bar34:not([hidden])')){let r=q.getBoundingClientRect();if(r.height&&r.bottom>=bottom-100)bottom=Math.min(bottom,r.top)}let r=el.getBoundingClientRect(),sel=getSelection();if(el.isContentEditable&&sel?.rangeCount&&el.contains(sel.focusNode)){let c=document.createRange();c.setStart(sel.focusNode,sel.focusOffset);c.collapse(true);let cr=c.getBoundingClientRect();if(cr.height)r=cr}let gap=s.editorGapA2*(s.uiZoom/100),a=top+gap,b=bottom-gap;if(force&&s.editorLocateA2==='smart'&&s.editorNeighborA6){let prev=el.closest('.journal-line')?.previousElementSibling;let reserve=Math.max(s.editorTopGapA6*(s.uiZoom/100),prev?.matches('.journal-line')?Math.min(prev.getBoundingClientRect().height,96):0);a=Math.min(top+reserve,b-Math.max(32,r.height+12))}if(b<=a+20)return;let mode=force?s.editorLocateA2:'smart',delta=0;if(mode==='top')delta=r.top-a;else if(mode==='center')delta=(r.top+r.bottom-a-b)/2;else if(mode==='bottom')delta=r.bottom-b;else if(r.top<a)delta=r.top-a;else if(r.bottom>b&&r.height<=b-a)delta=r.bottom-b;if(Math.abs(delta)>3)window.scrollBy({top:delta,behavior:force&&s.editorSmoothA2&&motion20()?'smooth':'instant'})},force?300:110)};
+// V104: all explicit editor positioning uses the same visual viewport and sticky geometry.
+// Do not move focus, rewrite a selection, or guess the textarea caret coordinate.
+let locateViewportHeight87=window.visualViewport?.height||innerHeight,locateClosing87=false;
+let locateGeneration104=0,locateVerify104=0,locateSmooth104=false,locateNewFrame104=0;
+function cancelLocate87(stop=true){
+ clearTimeout(locateTimerA2);clearTimeout(locateVerify104);cancelAnimationFrame(locateNewFrame104);
+ locateTimerA2=locateVerify104=locateNewFrame104=0;locateUntilA2=0;locateGeneration104++;
+ if(stop&&locateSmooth104)window.scrollTo({top:scrollY,behavior:'instant'});
+ locateSmooth104=false;
+}
+function locateField104(el){return el?.closest('.journal-line')&&el.matches('textarea,input,[contenteditable]')?el:null}
+function locateBounds104(row){
+ const v=window.visualViewport,z=state.settings.uiZoom/100||1,offset=v?.offsetTop||0;
+ const viewBottom=offset+(v?.height||innerHeight);
+ let top=Math.max(offset,insetA2.top),bottom=Math.min(innerHeight,viewBottom);
+ if(!v||v.height>=innerHeight-20)bottom-=insetA2.bottom;
+ const shell=row.closest('.editor-shell');if(!shell)return null;
+ const rr=row.getBoundingClientRect();
+ const intersects=r=>r.right>rr.left&&r.left<rr.right&&r.height>0;
+ for(const q of shell.querySelectorAll(':scope>.editbar,:scope>.dock46:not(.bottom46),:scope>.v12-toolbar.sticky-top,:scope>.format-stack43.top43,:scope>.compact-context[data-sticky-active-b4],:scope>.context-sticky-b4,:scope>.body-shield-b7:not([hidden])')){
+  const r=q.getBoundingClientRect(),cs=getComputedStyle(q);if(!intersects(r)||cs.visibility==='hidden'||cs.display==='none')continue;
+  const sticky=cs.position==='sticky',fixed=cs.position==='fixed';
+  if(sticky&&Number.isFinite(parseFloat(cs.top)))top=Math.max(top,parseFloat(cs.top)*z+r.height);
+  if((fixed||sticky)&&r.top<=top+12&&r.bottom>top)top=Math.max(top,r.bottom);
+ }
+ for(const q of app.querySelectorAll('.dock46.bottom46,.selection-bar34:not([hidden])')){
+  const r=q.getBoundingClientRect(),cs=getComputedStyle(q);if(!intersects(r)||cs.visibility==='hidden'||cs.display==='none')continue;
+  if(r.top<bottom&&r.bottom>=bottom-100)bottom=Math.min(bottom,r.top);
+  if((cs.position==='fixed'||cs.position==='sticky')&&Number.isFinite(parseFloat(cs.bottom)))bottom=Math.min(bottom,innerHeight-parseFloat(cs.bottom)*z-r.height);
+ }
+ if(bottom-top<24)return null;
+ // Reduce discretionary margins before sacrificing actual usable space.
+ const gap=Math.min(Math.max(0,state.settings.editorGapA2*z),Math.max(0,(bottom-top-48)/2));
+ return {top,bottom,a:top+gap,b:bottom-gap,z};
+}
+function locateCaret104(el){
+ if(!el.isContentEditable)return null;const sel=getSelection();
+ if(!sel?.rangeCount||!el.contains(sel.focusNode))return null;
+ const c=document.createRange();c.setStart(sel.focusNode,sel.focusOffset);c.collapse(true);
+ const r=c.getBoundingClientRect(),e=el.getBoundingClientRect();
+ return r.height>0&&r.top>=e.top-2&&r.bottom<=e.bottom+2?r:null;
+}
+function locateDelta104(rect,bounds,mode){
+ let {a,b,top,bottom}=bounds;
+ if(rect.height>b-a){a=top+2;b=bottom-2}
+ // For a row larger than the viewport, never center the whole row blindly.
+ if(rect.height>b-a){if(rect.bottom<=a)return rect.bottom-a-16;if(rect.top>=b)return rect.top-b+16;return 0}
+ if(mode==='top')return rect.top-a;
+ if(mode==='center')return (rect.top+rect.bottom-a-b)/2;
+ if(mode==='bottom')return rect.bottom-b;
+ if(rect.top<a)return rect.top-a;if(rect.bottom>b)return rect.bottom-b;return 0;
+}
+function locateMove104(delta,smooth=false){
+ if(!Number.isFinite(delta)||Math.abs(delta)<=2)return false;
+ const max=Math.max(0,document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight),target=Math.max(0,Math.min(max,scrollY+delta));
+ if(Math.abs(target-scrollY)<=1)return false;
+ locateSmooth104=smooth;window.scrollBy({top:target-scrollY,behavior:smooth?'smooth':'instant'});return true;
+}
+function locateRequest104(force=false){
+ clearTimeout(locateTimerA2);clearTimeout(locateVerify104);locateTimerA2=locateVerify104=0;
+ const el=locateField104(document.activeElement),mode=state.settings.editorLocateA2;
+ if(view!=='editor'||!el||mode==='off'||locateClosing87)return;
+ if(locateSmooth104){window.scrollTo({top:scrollY,behavior:'instant'});locateSmooth104=false}
+ locateFocusA2=el;const id=++locateGeneration104,entry=current()?.id;
+ const valid=()=>id===locateGeneration104&&view==='editor'&&current()?.id===entry&&el===document.activeElement&&el.isConnected&&state.settings.editorLocateA2!=='off'&&!locateClosing87;
+ function apply(correction=false){
+  if(!valid())return false;
+  const row=el.closest('.journal-line'),bounds=locateBounds104(row);if(!bounds)return false;
+  let rect=row.getBoundingClientRect(),which=correction||!force?'smart':state.settings.editorLocateA2;
+  if(rect.height>bounds.bottom-bounds.top-4){rect=locateCaret104(el)||el.getBoundingClientRect();if(rect.height>bounds.bottom-bounds.top-4)which='smart'}
+  if(which==='smart'&&force&&!correction&&state.settings.editorNeighborA6){
+   const prev=row.previousElementSibling,reserve=Math.max(state.settings.editorTopGapA6*bounds.z,prev?.matches('.journal-line')?Math.min(prev.getBoundingClientRect().height,96):0);
+   bounds.a=Math.max(bounds.a,Math.min(bounds.top+reserve,bounds.b-rect.height));
+  }
+  return locateMove104(locateDelta104(rect,bounds,which),!correction&&force&&state.settings.editorSmoothA2&&motion20());
+ }
+ locateTimerA2=setTimeout(()=>{locateTimerA2=0;if(!valid())return;apply();
+  // One bounded correction after scroll/IME settles. Never recenter a second time.
+  locateVerify104=setTimeout(()=>{locateVerify104=0;if(!valid())return;locateSmooth104=false;apply(true)},locateSmooth104?420:100);
+ },force?180:90);
+}
+app.addEventListener('focusin',e=>{if(locateField104(e.target)){locateClosing87=false;locateViewportHeight87=window.visualViewport?.height||innerHeight;locateUntilA2=Date.now()+1200;locateA2(true)}});
+app.addEventListener('focusout',e=>{if(e.target===locateFocusA2)cancelLocate87()});
+app.addEventListener('input',e=>{if(e.target===locateFocusA2&&!e.isComposing&&!locateClosing87)locateA2(false)});
+app.addEventListener('compositionend',e=>{if(e.target===locateFocusA2&&!locateClosing87)locateA2(false)});
+window.visualViewport?.addEventListener('resize',()=>{const h=window.visualViewport.height,old=locateViewportHeight87;locateViewportHeight87=h;if(view!=='editor')return;if(h>old+1){locateClosing87=true;cancelLocate87();return}if(h<old-1&&!locateClosing87&&Date.now()<locateUntilA2)locateA2(true)});
+app.addEventListener('touchmove',()=>cancelLocate87(),{passive:true});
+app.addEventListener('wheel',()=>cancelLocate87(),{passive:true});
+app.addEventListener('pointerdown',e=>{cancelLocate87();if(locateField104(e.target.closest('textarea,input,[contenteditable]'))){locateClosing87=false;locateUntilA2=Date.now()+1200}},true);
+// Clicking an already focused row does not emit focusin.
+app.addEventListener('click',e=>{const field=locateField104(e.target.closest('textarea,input,[contenteditable]'));if(field&&field===document.activeElement){locateClosing87=false;locateUntilA2=Date.now()+1200;locateA2(true)}},true);
+function newRowAnchor104(){
+ cancelLocate87();const button=app.querySelector('.add-line[data-act="newline"]');
+ return {entry:current()?.id,y:scrollY,buttonTop:button?.getBoundingClientRect().top};
+}
+function newRowLocate104(anchor,index){
+ if(!state.settings.scrollNew49||view!=='editor'||current()?.id!==anchor.entry)return;
+ const row=app.querySelector('.journal-line[data-line="'+index+'"]'),button=app.querySelector('.add-line[data-act="newline"]');
+ if(!row||!button)return;
+ const id=locateGeneration104;
+ function correct(first){
+  if(id!==locateGeneration104||view!=='editor'||current()?.id!==anchor.entry||!row.isConnected||!button.isConnected)return;
+  const bounds=locateBounds104(row);if(!bounds)return;const rr=row.getBoundingClientRect(),br=button.getBoundingClientRect();
+  const combined={top:rr.top,bottom:br.bottom,height:br.bottom-rr.top};
+  let delta=0;
+  if(combined.height<=bounds.bottom-bounds.top-4){
+   // If both fit, don't scroll just to recenter. Otherwise preserve the old button position when feasible.
+   if(combined.bottom>bounds.bottom-4||(first&&anchor.y>1&&Number.isFinite(anchor.buttonTop)&&anchor.buttonTop>=bounds.top&&anchor.buttonTop<bounds.bottom&&br.top>anchor.buttonTop+2)){delta=Number.isFinite(anchor.buttonTop)?Math.max(br.top-anchor.buttonTop,combined.bottom-bounds.bottom+4):combined.bottom-bounds.bottom+4;delta=Math.min(delta,combined.top-bounds.top-4)}
+   else if(combined.top<bounds.top+4)delta=combined.top-bounds.top-4;
+  }else delta=locateDelta104(rr,bounds,'smart');
+  locateMove104(delta,false);
+ }
+ // Synchronous compensation after rerender, before the next paint; one bounded check for sticky geometry.
+ correct(true);locateNewFrame104=requestAnimationFrame(()=>{locateNewFrame104=0;correct(false)});
+}
 
 const renderA3Final=renderSettings;renderSettings=function(){let r=renderA3Final();splitSecurity63();return r};
 function splitSecurity63(){let g=groups55.find(x=>x.id==='security');if(g){for(let n of [...g.p.children])if(n.matches('h3.security252-row')||(n.matches('h3')&&n.textContent.trim()===tr('安全密码'))){n.remove();g.nodes=g.nodes.filter(x=>x!==n)}splitSettingsA3(g,[['安全密码',n=>n.matches('h3')||n.matches('[data-act=setpass21]')||/尚未设置安全密码|已设置安全密码|^设置密码$|^修改密码$/.test(n.textContent.trim())],['应用访问保护',n=>!!n.querySelector('#appLock39,#bio252,#autoBio252,#bioSensitiveA6,#vaultId72,#bioOps63,#bioPreferA6,#background252,#delay252')||/生物识别安全等级|立即锁定|应用锁保护界面/.test(n.textContent)],['数据加密',n=>!!n.querySelector('#encrypt21')||/数据库|数据完整性|存储副本|JSON 加密|Web Crypto/.test(n.textContent)],['界面隐私保护',n=>!!n.querySelector('#privacy252,#screen252')],['危险操作',n=>/移除密码|移除安全密码/.test(n.textContent)]]);showSettings55();if(field55?.value.trim())search55();markPrefs49()}}
