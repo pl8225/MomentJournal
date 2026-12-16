@@ -1,0 +1,115 @@
+apply plugin: 'com.android.application'
+
+def vaultLab72 = project.findProperty('mjVaultLab') == 'true'
+def vaultAuthLab83 = project.findProperty('mjVaultAuthLab') == 'true'
+if(vaultLab72 && vaultAuthLab83) throw new GradleException('Choose only one isolated vault mode')
+def vaultEnabled = true // Fingerprint authorization is available in ordinary builds, opt-in at runtime.
+android {
+    sourceSets.main.java.srcDir(vaultAuthLab83 ? 'src/vaultAuthLab/java' : (vaultLab72 ? 'src/vaultLab/java' : 'src/standard72/java'))
+    if(vaultEnabled) {
+        sourceSets.main.java.srcDir('src/vaultCommon/java')
+        packaging.dex.useLegacyPackaging = true
+        if(vaultAuthLab83 || vaultLab72) defaultConfig.applicationIdSuffix(vaultAuthLab83 ? '.authlab' : '.vaultlab')
+    }
+    namespace = "com.qneruck.momentjournal"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.qneruck.momentjournal"
+        minSdkVersion ((vaultAuthLab83 || vaultLab72) ? 30 : rootProject.ext.minSdkVersion)
+        targetSdkVersion rootProject.ext.targetSdkVersion
+ versionCode 91
+ versionName "1.26.0-alpha.7.fix.38"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // CI only: use the explicitly supplied original debug keystore, never the runner default.
+    def ciDebugStore = System.getenv('MJ_CI_DEBUG_STORE')
+    if (ciDebugStore) {
+        signingConfigs {
+            debug {
+                storeFile file(ciDebugStore)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Keep the existing debug signing configuration for upgrade-compatible APKs.
+            debuggable false
+ versionNameSuffix vaultAuthLab83 ? "-trial07-b38-authlab" : (vaultLab72 ? "-trial07-b38-lab" : (project.hasProperty("mjPerfTest") ? "-codex-perf46-local" : "-trial07-b38-v91"))
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+// Keep the original digest implementation and public state API. Filter only this
+// pinned library, never the application, bridge, biometric or Worker entry points.
+configurations { vaultDigestInput { transitive = false } }
+def digestFile = layout.buildDirectory.file('vault72/bc-digest.jar')
+def bcClasses = tasks.register('vaultDigestClasses', Zip) {
+    archiveFileName = 'bc-classes.jar'
+    destinationDirectory = layout.buildDirectory.dir('vault72')
+    from({ zipTree(configurations.vaultDigestInput.singleFile) }) { include 'org/bouncycastle/**/*.class' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    doFirst {
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(configurations.vaultDigestInput.singleFile.bytes).encodeHex().toString()
+        if (hash != '0d81ecc3124536b539bce9aa3fe9621b7f84c9cee371b635a5b31c78b79ab1da') throw new GradleException('Unexpected bcprov artifact')
+    }
+}
+def shrinkDigest = tasks.register('vaultDigestJar', JavaExec) {
+    dependsOn bcClasses
+    def rules = file('vault-digest.pro')
+    inputs.files(rules,bcClasses.flatMap { it.archiveFile })
+    outputs.file digestFile
+    mainClass = 'com.android.tools.r8.R8'
+    classpath = files(new File(android.sdkDirectory,"build-tools/36.0.0/lib/d8.jar"))
+    args '--classfile','--release','--lib',System.getProperty('java.home'),'--pg-conf',rules,
+        '--output',digestFile.get().asFile,bcClasses.get().archiveFile.get().asFile
+}
+
+dependencies {
+    if(vaultEnabled) {
+        vaultDigestInput 'org.bouncycastle:bcprov-jdk18on:1.79'
+        implementation files(digestFile).builtBy(shrinkDigest)
+    }
+    implementation "androidx.work:work-runtime:2.9.1"
+
+    implementation "androidx.biometric:biometric:1.1.0"
+
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

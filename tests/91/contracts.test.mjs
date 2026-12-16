@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const src=fs.readFileSync(new URL('../../native/interaction-91.js',import.meta.url),'utf8');
+const code=src.slice(src.indexOf('function traceSummary91('),src.indexOf('diagReport57=function(){const r=traceReportBase91'));
+const summary=rows=>JSON.parse(JSON.stringify(vm.runInNewContext(code+'\ntraceSummary91(rows)',{rows})));
+const down=(id,target='calendar.date')=>({stage:'down',gesture:id,target,route:'calendar'});
+const up=(id,target='calendar.date')=>({stage:'up',gesture:id,target,holdMs:40,moves:0});
+test('V91 detects a completed eligible missing-click candidate, not the last open sequence',()=>{assert.deepEqual(summary([down(1),up(1),down(2),up(2)]).possibleMissingClick,[{gesture:1,route:'calendar',target:'calendar.date'}])});
+test('V91 observed app click or calendar action prevents missing-click false positive',()=>{for(const stage of ['click','app-click','calendar-date-start','calendar-date-rendered','action-start','recovery-execute'])assert.equal(summary([down(1),up(1),{stage,gesture:1},down(2)]).possibleMissingClick.length,0)});
+test('V91 cancellation, movement, or different hit target is not counted as missing click',()=>{for(const rows of [[down(1),up(1),{stage:'cancel',gesture:1}],[down(1),{...up(1),moves:1}],[down(1),up(1,'action.nextmonth')]])assert.equal(summary([...rows,down(2)]).possibleMissingClick.length,0)});
+test('V91 generic and unknown controls remain explicitly uncertain',()=>{const s=summary([down(1,'control.other'),up(1,'control.other'),down(2,'unknown'),up(2,'unknown'),down(3)]);assert.equal(s.known,1);assert.equal(s.unknown,2);assert.equal(s.possibleMissingClick.length,0)});
+test('V91 cloud workflow uses scoped original signing, manual or version tag trigger, and verified artifacts',()=>{const wf=fs.readFileSync(new URL('../../.github/workflows/android.yml',import.meta.url),'utf8');const sh=fs.readFileSync(new URL('../../scripts/build-gh-v91.sh',import.meta.url),'utf8');assert.match(wf,/workflow_dispatch:/);assert.match(wf,/secrets\.MJ_DEBUG_KEYSTORE_B64/);assert.doesNotMatch(wf,/pull_request:/);assert.match(sh,/Original signing certificate mismatch/);assert.match(sh,/apksigner.*verify/);assert.match(sh,/verify-build-88\.mjs verify/);assert.match(sh,/mjVaultLab=false -PmjVaultAuthLab=false/);assert.match(wf,/SIGNER_V91\.txt/)});

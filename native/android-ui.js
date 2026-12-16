@@ -1,0 +1,35 @@
+/* Native UI wiring for Alpha 1. The original web policy is retained. */
+const ND260=window.MJDataNative;
+let fileBusy260=false, pending260=null;
+const FILE_TIMEOUT_260=90000;
+function fileTimeout260(p){return new Promise((res,rej)=>{let t=setTimeout(()=>rej(Error(tr('文件选择超时，请重试'))),FILE_TIMEOUT_260);Promise.resolve(p).then(v=>{clearTimeout(t);res(v)},e=>{clearTimeout(t);rej(e)})})}
+async function fileCall260(method,args={}){if(fileBusy260)throw Error('file picker busy');fileBusy260=true;try{return await fileTimeout260(ND260[method](args))}finally{fileBusy260=false}}
+/* 进程被系统回收后 ActivityResult 回来时原生 call 已丢失：复位 busy 状态，避免文件功能永久不可用。 */
+try{ND260.addListener('pickerLost',()=>{fileBusy260=false;pending260=null;toast(tr('文件选择已中断，请重新操作'))})}catch(e){}
+function exportNative260(name,mime,content){const binary=content instanceof Uint8Array;return fileCall260('exportFile',{name,mime,content:binary?b6421(content):String(content),base64:binary}).then(r=>{if(!r?.cancelled)toast(tr('已保存文件'))}).catch(()=>toast(tr('文件保存失败')))}
+function processImport260(){if(!pending260||startupLocked39||document.hidden||document.body.classList.contains('mj-background252'))return;const {raw,name,kind}=pending260;pending260=null;if(!kind){mj22Receive(raw,name);return}const apply=info=>{if(info.config!==kind)throw Error('wrong config');mj22ConfigPreview(info,name)};if(raw?.format==='MomentJournalEncrypted'){backupPassword63('CONFIG_PREVIEW','解密备份',raw,apply)}else Promise.resolve(mj22Decode(raw)).then(apply).catch(mj22ImportError)}
+async function chooseNative260(kind=null){if(pending260){toast(tr('请先处理已选择的文件'));return}try{let r=await fileCall260('importFile');if(r?.cancelled)return;let file=new File([un6421(r.content)],r.name||'MomentJournal.json');let raw=await mj22ReadFile(file);pending260={raw,name:file.name,kind};pendingTimer63=setTimeout(retryImport63,500)}catch(e){mj22ImportError(e)}}
+// Retry only with a pending native file. No idle polling between imports.
+let pendingTimer63=0;
+function retryImport63(){
+ clearTimeout(pendingTimer63);pendingTimer63=0;
+ if(!pending260||document.hidden)return;
+ processImport260();if(pending260)pendingTimer63=setTimeout(retryImport63,750);
+}
+document.addEventListener('visibilitychange',retryImport63);
+window.addEventListener('pageshow',retryImport63);
+// The picker supplies actual bytes, so XLSX is never converted into UTF-8 text.
+mj22ChooseFile=()=>chooseNative260();mj23ConfigChoose=kind=>chooseNative260(kind);
+const nativeExportBase260=mj22Download;mj22Download=function(name,mime,content){if((content instanceof Uint8Array?content.byteLength:enc21.encode(String(content)).byteLength)>MJ22_MAX)throw Error('file too large');return exportNative260(name,mime,content)};
+function shareNative260(title,text){return fileCall260('shareText',{title,text}).catch(()=>toast(tr('无法打开分享面板，请尝试导出文件。')))}
+// The old SQLite snapshots remain on disk and are accessible separately, never auto-deleted.
+function legacySnapshots260(){try{const list=result253('listBackups');modal('旧版原生备份',`<p class="muted">${esc(tr('这些是 V1.25.3 的设备密钥加密快照。恢复后可重新创建完整便携备份。'))}</p>`+(list.length?list.map(x=>`<div class="mj22-local"><strong data-user-text>${esc(formatModified18(x.at))}</strong><div class="line wrap32"><button class="secondary compact" data-act="nativeold260:restore:${esc(x.id)}">${esc(tr('恢复备份'))}</button><button class="secondary compact" data-act="nativeold260:export:${esc(x.id)}">${esc(tr('导出'))}</button></div></div>`).join(''):`<p class="muted">${esc(tr('暂无本地备份'))}</p>`)+`<div class="modalrow"><button class="secondary" data-act="close">${esc(tr('关闭'))}</button></div>`)}catch(e){toast(tr('本地备份无法读取，原文件已保留'))}}
+const localList260=mj22LocalBackup;mj22LocalBackup=function(){localList260();let m=overlay.querySelector('.modal');if(!m)return;let b=document.createElement('button');b.className='menuitem';b.dataset.act='nativeold260:list';b.innerHTML=icon('history')+' '+esc(tr('旧版原生备份'));m.append(b)};
+const action260=extraActions;extraActions=function(a){if(a==='nativeold260:list'){legacySnapshots260();return true}if(a.startsWith('nativeold260:')){let [,op,id]=a.split(':');try{let data=result253('readBackup',id);let raw=JSON.parse(data);if(!Array.isArray(raw.entries))throw Error('invalid');if(op==='restore'){mj22Receive(raw,'V1.25.3');return true}if(op==='export'){mj23Transfer(security21.encrypted,p=>mj23WriteJSON('MomentJournal-legacy-'+id+'.json',data,p));return true}}catch(e){mj23Error(e)}return true}if(a==='nativecheck260'){try{result253('integrity');toast(tr('数据库与旧版快照检查通过'))}catch{toast(tr('数据检查失败，请勿清除应用数据。'))}return true}if(a==='nativeclean260'){let run=()=>{if(!confirm(tr('仅在核对记录并保存可恢复备份后，才清理旧 WebView 副本。继续？')))return;try{if(!flushWrite58())throw Error('save failed');result253('integrity');for(let i=legacyStorage253.length-1;i>=0;i--){let k=legacyStorage253.key(i);if(allowed260(k))legacyStorage253.removeItem(k)}toast(tr('已清理旧版存储副本'))}catch{toast(tr('保存失败'))}};if(security21.verifier)mj23Password('验证安全密码','执行此操作需要验证安全密码。',run);else run();return true}return action260(a)};
+const nativeSettings260=renderSettings;renderSettings=function(){let r=nativeSettings260();mountStoreInfo63();return r};
+function mountStoreInfo63(){let panel=app.querySelector('.security21');if(panel&&!panel.querySelector('[data-act="nativecheck260"]')){let p=document.createElement('p');p.className='muted';p.textContent=tr('当前 Android 数据库始终使用设备 Keystore 加密；应用锁尚未与数据库密钥绑定。');panel.append(p);for(let [a,t] of [['nativecheck260','检查数据完整性'],['nativeclean260','清理旧版存储副本']]){let b=document.createElement('button');b.className='menuitem';b.dataset.act=a;b.textContent=tr(t);panel.append(b)}let g=groups55.find(x=>x.id==='security');if(g){for(let n of [...panel.children].filter(n=>!n.dataset.group55)){n.dataset.group55=g.id;g.nodes.push(n)}showSettings55();if(field55?.value.trim())search55()}}}
+// Android print service, not direct PDF creation. Keep report in DOM while print preview is active.
+let printing260=false;
+function printNative260(){if(printing260)return;printing260=true;let left=false;const cleanup=()=>{document.getElementById('print32')?.remove();printing260=false;document.removeEventListener('visibilitychange',watch)};const watch=()=>{if(document.hidden)left=true;else if(left)setTimeout(cleanup,500)};document.addEventListener('visibilitychange',watch);ND260.printReport().catch(()=>{cleanup();toast(tr('无法打开系统打印服务'))})}
+const nativeLang260={
+'已保存文件':['File saved','已儲存檔案','ファイルを保存しました'], '文件保存失败':['File save failed','檔案儲存失敗','保存に失敗しました'], '旧版原生备份':['Legacy native backups','舊版原生備份','旧ネイティブバックアップ'], '生物识别验证':['Biometric verification','生物辨識驗證','生体認証'], '启动时自动验证生物识别':['Prompt for biometrics on startup','啟動時自動驗證生物辨識','起動時に自動認証'], '当前 Android 数据库始终使用设备 Keystore 加密；应用锁尚未与数据库密钥绑定。':['The Android database is encrypted with the device Keystore; the app lock is not yet bound to its key.','Android 資料庫始終使用裝置 Keystore 加密；應用鎖尚未與資料庫金鑰綁定。','Android データベースは端末の Keystore で暗号化されます。アプリロックは鍵に未連携です。']};for(let [k,v] of Object.entries(nativeLang260)){UI_STRINGS[k]=v.slice(0,2);JA20[k]=v[2]}

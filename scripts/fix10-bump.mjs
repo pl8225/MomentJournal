@@ -1,0 +1,12 @@
+import {readFileSync, writeFileSync} from 'node:fs';
+const j = JSON.parse(readFileSync('package.json', 'utf8'));
+j.version = '1.26.0-alpha.7.fix.10';
+writeFileSync('package.json', JSON.stringify(j, null, 2) + '\n');
+const g = 'android/app/build.gradle';
+let gr = readFileSync(g, 'utf8');
+gr = gr.replace('versionCode 20', 'versionCode 21').replace('versionName "1.26.0-alpha.7.fix.9"', 'versionName "1.26.0-alpha.7.fix.10"');
+writeFileSync(g, gr);
+for (const f of ['Build_APK.bat', 'artifacts/dev-adb.ps1']) writeFileSync(f, readFileSync(f, 'utf8').split('fix.9-debug.apk').join('fix.10-debug.apk'));
+writeFileSync('scripts/native-build-1260.mjs', readFileSync('scripts/native-build-1260.mjs', 'utf8').split('Fix 9 payload').join('Fix 10 payload'));
+writeFileSync('scripts/prepare-1260.mjs', readFileSync('scripts/prepare-1260.mjs', 'utf8').split('V1.26.0 Android Alpha 7 Fix 9</p>').join('V1.26.0 Android Alpha 7 Fix 10</p>'));
+console.log('bumped fix.10 / versionCode 21');

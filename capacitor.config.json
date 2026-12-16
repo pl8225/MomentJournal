@@ -1,0 +1,25 @@
+{
+  "appId": "com.qneruck.momentjournal",
+  "appName": "时记",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "contain",
+      "style": "DARK"
+    },
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "正在搜索…",
+        "cancel": "取消",
+        "availableDevices": "可用心率设备",
+        "noDeviceFound": "未找到设备"
+      }
+    }
+  },
+  "backgroundColor": "#151619",
+  "loggingBehavior": "none",
+  "android": {
+    "webContentsDebuggingEnabled": false
+  }
+}

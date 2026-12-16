@@ -1,0 +1,27 @@
+// Targeted source-contract + real JS function simulation, not Android runtime validation.
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const java=read('native/MomentSecurityPlugin.java');
+assert.doesNotMatch(java,/scheduleWindowRefresh|refreshWindow|requestApplyInsets/);
+const load=java.slice(java.indexOf('public void load()'),java.indexOf('@PluginMethod public void available'));
+assert.match(load,/addOnGlobalLayoutListener\(windowLayout\)/);
+assert.doesNotMatch(load,/paint\s*\(/);
+const observer=java.slice(java.indexOf('private final Runnable reportWindowInsets'),java.indexOf('private JSObject insetsResult'));
+assert.doesNotMatch(observer,/paint\s*\(|setAppearance|setBackground/);
+assert.match(observer,/insetReportPending/);
+assert.match(java,/if\(top!=lastTop\|\|bottom!=lastBottom\)/);
+assert.match(java,/if\(!appearanceApplied \|\| nextBg!=bg \|\| nextNav!=nav \|\| nextLight!=light\)/);
+assert.match(java,/removeOnGlobalLayoutListener\(windowLayout\)/);
+const a2=read('native/alpha2-ui.js'),a4=read('native/alpha4-ui.js');
+assert.doesNotMatch(a4,/refreshInsetsA6|safeInsets\s*\(/);
+const source=a2.slice(a2.indexOf('let insetA2='),a2.indexOf('const alpha2Theme='));
+let listener,resolveInitial,queries=0,writes=0,docks=0;
+const ctx=vm.createContext({document:{documentElement:{dataset:{}}},varsA2:()=>writes++,scheduleDock46:()=>docks++,window:{MJSecurityNative:{addListener:async(n,cb)=>{assert.equal(n,'safeInsets');listener=cb},safeInsets:()=>{queries++;return new Promise(resolve=>resolveInitial=resolve)}}}});
+vm.runInContext(source,ctx);await new Promise(setImmediate);
+assert.equal(queries,1);listener({top:24,bottom:16});resolveInitial({top:0,bottom:0});await new Promise(setImmediate);
+assert.equal(vm.runInContext('insetA2.top',ctx),24);assert.equal(vm.runInContext('insetA2.bottom',ctx),16);
+for(let i=0;i<100;i++)listener({top:24,bottom:16});assert.equal(writes,1);assert.equal(docks,1);
+listener({top:0,bottom:0});listener({top:24,bottom:16});assert.equal(writes,3);assert.equal(docks,3);assert.equal(queries,1);
+console.log('PASS: layout observers do not repaint/request insets (source contract); stale initial read rejected, duplicate events ignored, genuine geometry changes accepted (JS simulation).');

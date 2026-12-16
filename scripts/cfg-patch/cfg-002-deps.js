@@ -1,0 +1,13 @@
+/* CFG-002: one dependency registry. Hidden rows keep their values, persistence and search hits. */
+const CFG_DEP_RULES=[{key:'fab20',hide:'off',rows:['fabStyle20'],extra:['#settingsFabReset20']},{key:'glass41',hide:'off',rows:['glassOpacity41','glassBlur41']}];
+const cfgDepCSS=document.createElement('style');cfgDepCSS.id='cfg-deps';cfgDepCSS.textContent='.settings-shell [data-dep-key][hidden]{display:none!important}';document.head.append(cfgDepCSS);
+let cfgRevealDeps=false,cfgRevealTimer=0;
+function cfgDepKey(x){try{return prefKey49(x)||''}catch{return ''}}
+function cfgAnnotateDeps(sh){let map=new Map();for(let row of sh.querySelectorAll('.pref32,.setting,.tool-setting,.field')){let x=row.querySelector('input,select');if(!x)continue;let k=cfgDepKey(x);if(!k)continue;if(!map.has(k))map.set(k,[]);map.get(k).push(row)}for(let rule of CFG_DEP_RULES){for(let k of rule.rows)for(let row of map.get(k)||[]){row.dataset.depKey=rule.key;row.dataset.depHide=rule.hide;row.dataset.depFor=k}for(let sel of rule.extra||[]){let el=sh.querySelector(sel);if(el){el.dataset.depKey=rule.key;el.dataset.depHide=rule.hide;el.dataset.depFor=sel}}}}
+function syncDeps(){if(view!=='settings')return;let sh=app.querySelector('.settings-shell');if(!sh)return;cfgAnnotateDeps(sh);let f=sh.querySelector('#settingsSearch38'),q=((f?f.value:settingsQuery38)||'').trim(),reveal=!!q||cfgRevealDeps;for(let el of sh.querySelectorAll('[data-dep-key]')){let v=state.settings[el.dataset.depKey],hide;if(el.dataset.depHide==='on')hide=!!v;else if(el.dataset.depHide==='values')hide=!(el.dataset.depValues||'').split(',').includes(v);else hide=!(v!==false&&v!==null&&v!==undefined&&v!==0&&v!=='');el.hidden=reveal?false:hide}}
+function cfgRevealDepsForSearch(){cfgRevealDeps=true;clearTimeout(cfgRevealTimer);cfgRevealTimer=setTimeout(()=>{cfgRevealDeps=false;try{syncDeps()}catch{}},6000)}
+const renderSettingsCfgBase=renderSettings;renderSettings=function(){let r=renderSettingsCfgBase();try{syncDeps()}catch(e){console.warn('settings deps:',e?.message||e)}return r};
+const showSettingsCfgBase=showSettings55;showSettings55=function(){let r=showSettingsCfgBase();try{syncDeps()}catch(e){console.warn('settings deps:',e?.message||e)}return r};
+app.addEventListener('change',ev=>{if(view==='settings'&&ev.target.closest?.('.settings-shell'))requestAnimationFrame(()=>{try{syncDeps()}catch{}})});
+app.addEventListener('input',ev=>{if(ev.target.id==='settingsSearch38')requestAnimationFrame(()=>{try{syncDeps()}catch{}})});
+app.addEventListener('click',ev=>{if(view!=='settings'||!ev.target.closest?.('.settings-hit38'))return;cfgRevealDepsForSearch();try{syncDeps()}catch{}});

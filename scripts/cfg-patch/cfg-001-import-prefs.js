@@ -1,0 +1,1 @@
+function importPrefs49(){let f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{let file=f.files[0];if(!file||file.size>256000)throw Error('file');cfgImportDialog(JSON.parse(await file.text()),file.name)}catch{toast(tr('无效的设置文件'))}};f.click()}

@@ -1,0 +1,27 @@
+{
+  "name": "moment-journal",
+  "version": "1.26.0-alpha.7.fix.38",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/native-build-1260.mjs",
+    "prepare:web": "node scripts/prepare-1260.mjs",
+    "test": "node --test tests/native-ble.test.mjs tests/data-bootstrap-1260.test.mjs tests/alpha7-fix-upgrade.test.mjs tests/alpha7-fix-window.test.mjs tests/alpha7-upgrade.test.mjs tests/fix2-contracts.test.mjs tests/fix3-contracts.test.mjs tests/fix4-gate.test.mjs tests/fix11-contracts.test.mjs tests/fix14-behavior.test.mjs tests/fix18-group-profiles.test.mjs tests/trial07-b15-contracts.test.mjs tests/trial07-b30-security.test.mjs tests/b31/contracts.test.mjs tests/b34/contracts.test.mjs tests/b35/contracts.test.mjs tests/90/interaction.test.mjs tests/91/contracts.test.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test:v70-ui": "python tests/trial07-b15-ui.py evidence/b16/b15-v70",
+    "test:v69-ui": "python tests/trial07-b15-ui.py evidence/b15",
+    "test:b34-ui": "node tests/b34/ui.mjs",
+    "test:b34-perf": "node tests/b34/perf.mjs",
+    "test:b35-ui": "node tests/b34/ui.mjs",
+    "test:b35-heart-isolation": "node tests/b35/isolate-heart.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "8.4.0",
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "esbuild": "0.25.12",
+    "playwright-core": "^1.66.0"
+  }
+}

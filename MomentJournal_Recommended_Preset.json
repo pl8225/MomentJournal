@@ -1,0 +1,117 @@
+{
+  "format": "MomentJournalPrefs",
+  "version": 1,
+  "name": "Moment Journal · 推荐默认（Balanced Glass）",
+  "nameEn": "Moment Journal · Recommended (Balanced Glass)",
+  "author": "pl8225 / 视觉预设",
+  "appVersion": "1.26.0",
+  "note": "仅包含视觉与交互参数，不含记录、安全、密码、备份与设备相关设置。通过「设置 → 数据 → 导入设置」使用。",
+  "settings": {
+    "uiZoom": 100,
+    "uiSize": 15,
+    "radius32": 18,
+    "border32": true,
+    "animations": true,
+    "animationSpeed": 180,
+    "pageAnim32": true,
+    "settingsMotion56": true,
+
+    "glass41": true,
+    "glassOpacity41": 76,
+    "glassBlur41": 12,
+    "glassHighlight54": 22,
+    "glassShadow54": 16,
+
+    "pagePadA4": 14,
+    "pageGapA4": 14,
+    "titleSizeA4": 24,
+    "editbarMinA4": 46,
+
+    "homeHeader56": "compact",
+    "homeFilter56": "compact",
+    "homeDensity56": "standard",
+    "homeGap56": 12,
+    "homeSearch56": 46,
+
+    "cardRadius54": 18,
+    "cardPad54": 14,
+    "cardGap54": 12,
+    "cardStroke54": 1,
+    "cardEdge54": 80,
+    "cardAlpha54": 100,
+
+    "rowGapA3": 8,
+    "rowPaddingA3": 12,
+    "rowRadiusA4": 12,
+    "rowLineA4": 165,
+    "rowSelectOpacityA5": 8,
+
+    "gripSizeA6": 5,
+    "gripGapA6": 2,
+    "gripAlphaA6": 90,
+    "gripNumberGapA6": 8,
+
+    "dividerStyleA6": "inset",
+    "dividerInsetA6": 14,
+    "dividerAlphaA6": 10,
+    "dividerWidthA6": 1,
+    "dividerColorA7": "fg",
+
+    "navHeightA2": 56,
+    "navRoundA2": 28,
+    "navIconA2": 22,
+    "navOffsetA2": 10,
+    "navTextA2": 12,
+
+    "setNavSize43": 44,
+    "setNavGap43": 8,
+    "setNavRadius43": 14,
+
+    "rowBarHeightA3": 54,
+    "rowBarRadiusA3": 24,
+    "rowBarOffsetA3": 10,
+    "rowBarMarginA3": 14,
+    "rowBarAlphaA6": 96,
+
+    "topSizeA6": 46,
+    "topIconA6": 20,
+
+    "ctxPaddingA3": 14,
+    "ctxGapA3": 6,
+    "ctxRadiusA4": 16,
+    "ctxAlphaA5": 100,
+    "ctxNoteHeightA6": 34,
+    "ctxNoteFontA6": 13,
+    "ctxNoteIconA6": 16,
+
+    "vitalFontA4": 12,
+    "vitalRadiusA4": 20,
+    "vitalPadA4": 9,
+    "usageFontA4": 12,
+    "usageRadiusA4": 20,
+    "usagePadA4": 9,
+    "contextFontA4": 12,
+    "contextRadiusA4": 20,
+    "contextPadA4": 9,
+    "subinfoRadiusA4": 20,
+    "subinfoHeightA6": 30,
+    "noteinfoRadiusA4": 20,
+    "noteinfoHeightA6": 30,
+
+    "hrCapOpacity41": 92,
+    "hrCapRadius41": 22,
+    "hrCapSize41": "normal",
+
+    "dockRadius49": 20,
+    "dockAlpha49": 96,
+    "dockPad49": 5,
+    "dockGap49": 3,
+
+    "calendarRadius54": 14,
+    "calendarGap54": 5,
+    "compactCalendar58": true,
+
+    "modalRadius54": 24,
+    "menuStyle54": "sheet"
+  }
+}
