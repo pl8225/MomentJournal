@@ -923,13 +923,13 @@ window.addEventListener('blur',()=>{stopGesture17(true);blockNavClick17=0});
 // Horizontal bars: native touch scrolling on settings navigation; custom tool drag
 // preserves hold-to-pin/reorder, with a frame-coalesced inertial path.
 let railFrame86=0,railMomentum86=null;
-function stopRail86(){if(railMomentum86&&traceLive91())traceRailEnd91('stop');if(railFrame86)cancelAnimationFrame(railFrame86);railFrame86=0;railMomentum86=null}
+function stopRail86(){if(railMomentum86)lifeCoastEnd96('stopped');if(railMomentum86&&traceLive91())traceRailEnd91('stop');if(railFrame86)cancelAnimationFrame(railFrame86);railFrame86=0;railMomentum86=null}
 function queueRail86(g){if(railFrame86)return;railFrame86=requestAnimationFrame(()=>{railFrame86=0;if(gesture17===g&&g.bar.isConnected)g.bar.scrollLeft=g.target})}
 function coastRail86(g){
  if(!g.bar.isConnected||document.hidden||performance.now()-g.lastT>100||Math.abs(g.vel)<.06)return;
- const bar=g.bar,m={bar,v:Math.max(-3,Math.min(3,g.vel)),x:bar.scrollLeft,t:performance.now(),end:performance.now()+1600};railMomentum86=m;if(traceLive91())traceRailBegin91(m.v);
+ const bar=g.bar,m={bar,v:Math.max(-3,Math.min(3,g.vel)),x:bar.scrollLeft,t:performance.now(),end:performance.now()+1600};railMomentum86=m;lifeCoastBegin96(m.v);if(traceLive91())traceRailBegin91(m.v);
  const frame=now=>{railFrame86=0;if(railMomentum86!==m||!bar.isConnected||document.hidden||gesture17||startupLocked39||now>m.end){stopRail86();return}
-  const dt=Math.min(32,Math.max(1,now-m.t));if(traceLive91())traceRailFrame91(now-m.t);m.t=now;const max=Math.max(0,bar.scrollWidth-bar.clientWidth);m.x=Math.max(0,Math.min(max,m.x+m.v*dt));bar.scrollLeft=m.x;m.v*=Math.exp(-dt/235);
+  const dt=Math.min(32,Math.max(1,now-m.t));lifeCoastFrame96(now-m.t,m.v);if(traceLive91())traceRailFrame91(now-m.t);m.t=now;const max=Math.max(0,bar.scrollWidth-bar.clientWidth);m.x=Math.max(0,Math.min(max,m.x+m.v*dt));bar.scrollLeft=m.x;m.v*=Math.exp(-dt/235);
   if(Math.abs(m.v)<.025||m.x<=0||m.x>=max){stopRail86();return}railFrame86=requestAnimationFrame(frame)};
  railFrame86=requestAnimationFrame(frame)
 }
@@ -2054,7 +2054,7 @@ function syncSticky42(){
   const c=getComputedStyle(el),top=parseFloat(c.top)||0;
   // An unmounted settings strip reports top=0 even when the page is at rest.
   const box=c.position==='sticky'&&c.display!=='none'?el.getBoundingClientRect():null;
-  el.classList.toggle('stuck42',!!box&&box.height>0&&box.top<=top+1);
+  const was=el.classList.contains('stuck42'),stuck=!!box&&box.height>0&&box.top<=top+1;el.classList.toggle('stuck42',stuck);if(typeof lifeSticky96==='function')lifeSticky96(view==='editor'?'editor-header':'settings-nav',was,stuck,box?box.top-top:null);
  });
 }
 window.addEventListener('scroll',syncSticky42,{passive:true});window.addEventListener('resize',syncSticky42);const edit42base=editor;editor=function(){let r=edit42base();syncSticky42();return r};
@@ -3082,9 +3082,11 @@ function paintRecordSelection57(changedId){
   if(!multi32&&!wasMulti&&!shell.querySelector(':is('+recordCards57+'):is(.selected57,.multi32,[aria-pressed],:has(.multi-check32:checked,.multi-check32:not([hidden]),.recent-check57))')){
     app.querySelector('.batch32.batch-tools57')?.remove();scheduleBottom329();return;
   }
+  const observe96=diagOn57&&deep885('layout'),start96=observe96?performance.now():0;let scanned96=0,changed96=0;
   const selector=changedId===undefined?recordCards57:':is('+recordCards57+')[data-open="'+CSS.escape(changedId)+'"]';
   for(const card of shell.querySelectorAll(selector)){
     const selected=multi32&&chosen32.has(card.dataset.open);
+    if(observe96){scanned96++;if(card.classList.contains('selected57')!==selected||card.hasAttribute('aria-pressed')!==multi32)changed96++}
     card.classList.toggle('selected57',selected);
     // In an isolated flat list, the shell already carries selection mode.
     // Do not change every outer card's CSS class on entry/exit. ARIA and check state remain per-card.
@@ -3104,6 +3106,7 @@ function paintRecordSelection57(changedId){
       if(multi32)card.querySelector('.recent-check57')?.setAttribute('data-checked87',String(selected));
     }
   }
+  if(observe96)detail885('layout','selection-range96',{scanned:scanned96,changedStateCards:changed96,local:changedId!==undefined,modeChanged:wasMulti!==multi32,durationMs:diagRound57(performance.now()-start96),route:view});
   let batch=app.querySelector('.batch32.batch-tools57');
   if(!multi32){batch?.remove();scheduleBottom329();return}
   if(!batch){
@@ -4995,6 +4998,7 @@ function selectionTapTargetTrial06(target){
 window.addEventListener('pointerdown',ev=>{
  if(ev.isPrimary)selectionPointerSerial57++;
  if(traceLive91())traceEvent91(ev);
+ if(typeof lifePointerEvent96==='function')lifePointerEvent96(ev);
  if(ev.isPrimary)ordinaryRelease88=null;
  if(ev.isPrimary&&ev.button===0&&view==='editor'&&!rowMode34&&ev.target.closest?.('.journal-line'))suppressSingle55=0;
  const post=postSwipeTapTrial06;
@@ -5028,9 +5032,10 @@ window.addEventListener('pointermove',ev=>{
  const tap=selectionTapTrial06;
  if(tap&&tap.id===ev.pointerId&&Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y)>8){traceMark91('recovery-moved');selectionTapTrial06=null;}
 },{capture:true,passive:true});
-window.addEventListener('pointercancel',ev=>{if(selectionTapTrial06?.id===ev.pointerId)selectionTapTrial06=null},true);
+window.addEventListener('pointercancel',ev=>{if(typeof lifePointerEvent96==='function')lifePointerEvent96(ev);if(selectionTapTrial06?.id===ev.pointerId)selectionTapTrial06=null},true);
 window.addEventListener('blur',()=>{selectionTapTrial06=null;postSwipeTapTrial06=null;ordinaryRelease88=null});
 window.addEventListener('pointerup',ev=>{
+ if(typeof lifePointerEvent96==='function')lifePointerEvent96(ev);
  const tap=selectionTapTrial06;
  if(!tap||tap.id!==ev.pointerId)return;
  selectionTapTrial06=null;
@@ -5049,7 +5054,7 @@ window.addEventListener('pointerup',ev=>{
  traceMark91(tap.ordinary?'recovery-execute':'selection-execute');diagPoint88(tap.ordinary?'fresh-ordinary-tap':'fresh-selection-tap');
  // A committed tap can replace the DOM before its compatibility click. Guard
  // the same pointer serial even if the click is retargeted to the new page.
- if(tap.ordinary)ordinaryRelease88={serial:selectionPointerSerial57,until:performance.now()+450};
+ if(tap.ordinary)ordinaryRelease88={serial:selectionPointerSerial57,release:diagStamp57(ev),pointerId:ev.pointerId};
  if(tap.ordinary){
   if(tap.ordinary.kind==='button'){diagPoint88('fresh-ordinary-button90');tap.node.click()}
   else if(tap.ordinary.kind==='record')openEntry(tap.node.dataset.open);
@@ -5058,17 +5063,20 @@ window.addEventListener('pointerup',ev=>{
  else if(tap.records)toggleRecord57(tap.node.dataset.open);
  else toggleRow34(+tap.node.dataset.line);
 },true);
+// Same physical touch, even if the main thread stalls before dispatching its click.
+function ordinaryClickMatches96(g,e,serial){if(!g||g.serial!==serial||!e.isTrusted||e.detail===0)return false;const t=Number(e.timeStamp);if(!Number.isFinite(t)||t<g.release-8||t>g.release+1000)return false;if(e.pointerType&&e.pointerType!=='touch')return false;if(e.pointerType==='touch'&&Number.isFinite(e.pointerId)&&e.pointerId>0&&e.pointerId!==g.pointerId)return false;return true}
 function selectionReleaseBlocked88(node){const g=selectionTapReleaseTrial06.get(node);return !!g&&g.serial===selectionPointerSerial57&&performance.now()<g.until}
 window.addEventListener('click',ev=>{
- if(ev.detail!==0&&ordinaryRelease88?.serial===selectionPointerSerial57&&performance.now()<ordinaryRelease88.until){ordinaryRelease88=null;traceMark91('same-ordinary-click-block');diagPoint88('same-ordinary-click-block');ev.preventDefault();ev.stopImmediatePropagation();return}
+ if(ordinaryClickMatches96(ordinaryRelease88,ev,selectionPointerSerial57)){ordinaryRelease88=null;lifeBlocked96(ev);traceMark91('same-ordinary-click-block');diagPoint88('same-ordinary-click-block');ev.preventDefault();ev.stopImmediatePropagation();return}
  const direct=ev.target.closest?ev.target.closest(recordCards57+',.journal-line,[data-select-item87]'):null;
  if(direct&&ev.detail!==0&&selectionReleaseBlocked88(direct)){
   traceMark91('direct-click-block');diagPoint88('direct-click-block');selectionTapReleaseTrial06.delete(direct);ev.preventDefault();ev.stopImmediatePropagation();return;
  }
  const node=selectionTapTargetTrial06(ev.target);
  if(node&&ev.detail!==0&&selectionReleaseBlocked88(node)){
-  traceMark91('selection-click-block');diagPoint88('selection-click-block');selectionTapReleaseTrial06.delete(node);ev.preventDefault();ev.stopImmediatePropagation();
+  traceMark91('selection-click-block');diagPoint88('selection-click-block');selectionTapReleaseTrial06.delete(node);ev.preventDefault();ev.stopImmediatePropagation();return;
  }
+ if(typeof lifeClick96==='function')lifeClick96(ev);
 },true);
 Object.assign(paths,{paletteB4:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="10" cy="6.7" r=".8"/><circle cx="15" cy="7" r=".8"/>',layersB4:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',typeB4:'<path d="M4 5h16M12 5v14M8 19h8"/>',moveB4:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/>',sortB4:'<path d="M4 7h16M4 12h11M4 17h6"/>'});
 const styleB4=document.createElement('style');styleB4.id='trial02-b4';styleB4.textContent=`

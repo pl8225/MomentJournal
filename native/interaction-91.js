@@ -2,7 +2,7 @@
    No event/element references in reports, no text, raw IDs, input values or coordinates.
    Do not synthesize input or change guards. Unknown controls stay unknown. */
 var traceEnabled91=false,traceAttached91=false,traceSeq91=0,traceActive91=null,traceLast91=null,traceRows91=[],traceDropped91=0,traceHead92=0,traceCost93={calls:0,totalMs:0,maxMs:0};
-const traceLimit91=2048;
+const traceLimit91=4096;
 const traceActions91=new Set(['home','calendar','settings','prevmonth','nextmonth','choosemonth25','today','allmonth','calsort25','newday','new','back','close','preview','scrolltop35','entryinfo19','entryinfosave19','entryshare19','entryexport19','entrymenu19','history33','history32','version32','snap32','multi32','selectall32','batchmove32','batchexport32','groupLevelBack19','sort','groupmode','groups','homeMenu33','togglePinTrial02','advclear32','homebatch57','adv32','filters75','stats75']);
 function traceAct91(a){const k=typeof a==='string'?a.split(':',1)[0]:'';return traceActions91.has(k)?k:'other-action'}
 function traceTarget91(el){

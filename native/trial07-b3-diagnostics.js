@@ -42,7 +42,7 @@ function sampleWindow70(r){
  const epoch=foreground63,seq=diagSeq57;
  window.MJSecurityNative?.safeInsets?.().then(value=>{
   if(!diagOn57||epoch!==foreground63||seq!==diagSeq57||document.hidden||startupLocked39)return;
-  for(const key of ['top','bottom','webY','decorY','barsTop','statusTop','cutoutTop','density','statusArgb','focus','ime']){
+  for(const key of ['top','bottom','webY','decorY','barsTop','statusTop','cutoutTop','density','statusArgb','focus','ime','refreshRateHz']){
    if(Number.isFinite(value?.[key])||typeof value?.[key]==='boolean')sample[key]=value[key];
   }
  }).catch(()=>{});

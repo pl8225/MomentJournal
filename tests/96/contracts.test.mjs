@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const s=read('native/web-final.html'), fn=vm.runInNewContext(s.slice(s.indexOf('function ordinaryClickMatches96'),s.indexOf('function selectionReleaseBlocked88'))+';ordinaryClickMatches96');
+const guard={serial:7,release:100,pointerId:4},click={timeStamp:100,isTrusted:true,detail:1,pointerType:'touch',pointerId:4};
+test('same gesture late click uses original event timestamp not handler clock',()=>{assert.equal(fn(guard,click,7),true);assert.equal(fn(guard,{...click,timeStamp:950},7),true)});
+test('next gesture, synthetic, keyboard, mouse, foreign pointer and stale event not swallowed',()=>{assert.equal(fn(guard,click,8),false);for(const e of [{isTrusted:false},{detail:0},{pointerType:'mouse'},{pointerId:5},{timeStamp:0},{timeStamp:1200}])assert.equal(fn(guard,{...click,...e},7),false)});
+test('lifecycle exports keep legacy report, bounded storage and excludes protected inputs',()=>{const s=read('native/lifecycle-96.js');assert.match(s,/lifeLimit96=2048,lifeSlowLimit96=256/);assert.match(s,/lifeReportBase96\(\)/);assert.match(s,/input\[type=password\]/);assert.match(s,/lifeObserver96\?\.disconnect\(\)/);assert.match(s,/lifeMenus96\.clear\(\)/);assert.doesNotMatch(s,/\.textContent|\.innerHTML|(?:e\.target|input|el)\.value\b/)});
+test('startup timing opt-in and auth result not changed',()=>{const s=read('native/lifecycle-96.js');assert.match(s,/if\(!nextDiagPendingT7B6&&!diagOn57\)return/);assert.match(s,/lifeUnlockBase96\.apply\(this,arguments\)/);assert.match(s,/JS bridge completion is not the native success instant/)});

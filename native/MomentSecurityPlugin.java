@@ -132,6 +132,7 @@ public class MomentSecurityPlugin extends Plugin {
         act.runOnUiThread(()->{
             try{
                 JSObject r=insetsResult();
+                if(r!=null){android.view.Display d=act.getWindowManager().getDefaultDisplay();if(d!=null)r.put("refreshRateHz",(double)d.getRefreshRate());}
                 call.resolve(r==null?cachedInsets():r);
             }catch(Exception e){call.resolve(cachedInsets());}
         });
@@ -178,6 +179,9 @@ public class MomentSecurityPlugin extends Plugin {
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE,key); return cipher;
     }
     @PluginMethod public void authenticate(PluginCall call) {
+        final boolean timing96=Boolean.TRUE.equals(call.getBoolean("diagnosticTiming96",false)) && !Boolean.TRUE.equals(call.getBoolean("sensitive",false));
+        final long request96=timing96?SystemClock.elapsedRealtimeNanos():0;
+        final long[] prompt96={0};
         getActivity().runOnUiThread(() -> {
             if (pending != null) { call.reject("Authentication already running", "BUSY"); return; }
             final boolean sensitive=Boolean.TRUE.equals(call.getBoolean("sensitive",false));
@@ -195,6 +199,7 @@ public class MomentSecurityPlugin extends Plugin {
                 final Cipher expected = sensitive ? sensitiveCipher(enroll) : null;
                 prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()), new BiometricPrompt.AuthenticationCallback() {
                     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        final long callback96=timing96?SystemClock.elapsedRealtimeNanos():0;
                         if (pending!=call) return;
                         PluginCall c = pending; pending = null; prompt=null;
                         if (c != null) {
@@ -212,7 +217,15 @@ public class MomentSecurityPlugin extends Plugin {
                                         out.put("purpose",purpose.name());
                                     }
                                 }
-                                out.put("verified", true);out.put("sensitive",sensitive);c.resolve(out);
+                                out.put("verified", true);out.put("sensitive",sensitive);
+                                if(timing96 && prompt96[0]>0){
+                                    JSObject timings96=new JSObject();
+                                    timings96.put("requestToPromptMs",(prompt96[0]-request96)/1e6);
+                                    timings96.put("promptToCallbackMs",(callback96-prompt96[0])/1e6);
+                                    timings96.put("callbackWorkMs",(SystemClock.elapsedRealtimeNanos()-callback96)/1e6);
+                                    out.put("diagnosticTiming96",timings96);
+                                }
+                                c.resolve(out);
                             }catch(Exception ex){c.reject("Approval key unavailable; use password", "KEY_UNAVAILABLE", ex);}
                         }
                     }
@@ -228,6 +241,7 @@ public class MomentSecurityPlugin extends Plugin {
                     .setAllowedAuthenticators(auth)
                     .setNegativeButtonText(call.getString("cancel", "使用应用密码"))
                     .build();
+                if(timing96)prompt96[0]=SystemClock.elapsedRealtimeNanos();
                 if(sensitive)prompt.authenticate(info,new BiometricPrompt.CryptoObject(expected));else prompt.authenticate(info);
             } catch (Exception e) {
                 pending=null; prompt=null; approvals.clear();

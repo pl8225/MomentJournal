@@ -55,9 +55,9 @@ test('版本入口一致：package.json / Gradle / 构建脚本 / 可见版本',
   const gradle = read('android/app/build.gradle');
   assert.ok(gradle.includes('versionName "' + ver + '"'), 'Gradle versionName 应与 package.json 一致');
   assert.ok(Number((gradle.match(/versionCode (\d+)/) || [])[1]) >= 15);
-  assert.ok(read('Build_APK.bat').includes('MomentJournal_V' + ver + '-v95-debug.apk'), 'Build_APK 输出名应跟随版本');
-  assert.ok(gradle.includes('"-trial07-b42-v95"'));
-  assert.ok(read('native/trial07-b28.js').includes('V95'));
-  assert.ok(read('scripts/prepare-1260.mjs').includes('B42 / V95'));
+  assert.ok(read('Build_APK.bat').includes('MomentJournal_V' + ver + '-v96-debug.apk'), 'Build_APK 输出名应跟随版本');
+  assert.ok(gradle.includes('"-trial07-b43-v96"'));
+  assert.ok(read('native/trial07-b28.js').includes('V96'));
+  assert.ok(read('scripts/prepare-1260.mjs').includes('B43 / V96'));
   assert.match(read('scripts/prepare-1260.mjs'), /V1\.26\.0 Android Alpha 7 Fix \d/);
 });
