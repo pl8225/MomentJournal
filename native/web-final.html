@@ -4395,7 +4395,7 @@ function layoutGridTrial01(){gridFrameTrial01=0;let list=app.querySelector('.lis
  let sections=[...list.querySelectorAll('.grid-section-trial01')].filter(s=>!s.closest('[hidden]')),fixed=sections.filter(s=>s.dataset.heightTrial01==='fixed');
  for(let s of fixed)s.style.removeProperty('--grid-fixed-trial01');
  if(fixed.length){let max=0;for(let s of fixed)for(let c of s.children)max=Math.max(max,c.offsetHeight);if(max)for(let s of fixed)s.style.setProperty('--grid-fixed-trial01',max+'px')}
- for(let s of sections.filter(s=>s.dataset.heightTrial01==='waterfall')){
+ for(let s of sections.filter(s=>s.dataset.heightTrial01==='waterfall'&&!s.hasAttribute('data-virtual-masonry102'))){
   let cards=[...s.children],gap=parseFloat(getComputedStyle(s).rowGap)||0,ends=[0,0];
   s.removeAttribute('data-ready-trial01');
   // Measure in a normal two-column grid before taking cards out of flow. offsetHeight is in unzoomed CSS px.
