@@ -1,9 +1,9 @@
 /* V91: optional, passive, numeric/allowlisted interaction observations.
    No event/element references in reports, no text, raw IDs, input values or coordinates.
    Do not synthesize input or change guards. Unknown controls stay unknown. */
-var traceEnabled91=false,traceAttached91=false,traceSeq91=0,traceActive91=null,traceLast91=null,traceRows91=[],traceDropped91=0;
+var traceEnabled91=false,traceAttached91=false,traceSeq91=0,traceActive91=null,traceLast91=null,traceRows91=[],traceDropped91=0,traceHead92=0;
 const traceLimit91=2048;
-const traceActions91=new Set(['home','calendar','settings','prevmonth','nextmonth','choosemonth25','today','allmonth','calsort25','newday','new','back','close','preview','scrolltop35','entryinfo19','entryinfosave19','entryshare19','entryexport19','entrymenu19','history33','history32','version32','snap32','multi32','selectall32','batchmove32','batchexport32','groupLevelBack19']);
+const traceActions91=new Set(['home','calendar','settings','prevmonth','nextmonth','choosemonth25','today','allmonth','calsort25','newday','new','back','close','preview','scrolltop35','entryinfo19','entryinfosave19','entryshare19','entryexport19','entrymenu19','history33','history32','version32','snap32','multi32','selectall32','batchmove32','batchexport32','groupLevelBack19','sort','groupmode','groups']);
 function traceAct91(a){const k=typeof a==='string'?a.split(':',1)[0]:'';return traceActions91.has(k)?k:'other-action'}
 function traceTarget91(el){
  if(!(el instanceof Element))return 'unknown';
@@ -12,6 +12,7 @@ function traceTarget91(el){
  if(el.closest('[data-fav]'))return 'record.favorite';
  if(el.closest('.entry-more19'))return 'record.more';
  if(el.closest('[data-day]'))return 'calendar.date';
+ if(el.closest('button[data-filter]'))return 'archive.filter';
  const a=el.closest('[data-act]');if(a){const k=traceAct91(a.dataset.act);if(k!=='other-action')return 'action.'+k}
  if(el.closest('.v12-toolbar'))return 'editor.toolbar';
  if(el.closest('.settings-nav'))return 'settings.navigation';
@@ -25,21 +26,22 @@ function traceTarget91(el){
  return 'unknown';
 }
 function traceLive91(){return traceEnabled91&&diagOn57&&!document.hidden&&!startupLocked39}
-function tracePush91(row){if(traceRows91.length===traceLimit91){traceRows91.shift();traceDropped91++}traceRows91.push(row)}
-function traceMark91(stage,target=null,extra=null){if(!traceLive91())return;try{const g=traceActive91||(traceLast91&&now885()-traceLast91.release<=1000?traceLast91:null);tracePush91({at:now885(),stage,target:target??g?.target??'unknown',gesture:g?.id??null,route:diagView57(),selecting:!!multi32,serial:selectionPointerSerial57,...(extra||{})})}catch{}}
+function tracePush91(row){if(traceRows91.length<traceLimit91){traceRows91.push(row);return}traceRows91[traceHead92]=row;traceHead92=(traceHead92+1)%traceLimit91;traceDropped91++}
+function traceOrdered92(){return traceHead92?traceRows91.slice(traceHead92).concat(traceRows91.slice(0,traceHead92)):traceRows91.slice()}
+function traceMark91(stage,target=null,extra=null){if(!traceLive91())return;try{const at=now885(),g=traceActive91||(traceLast91&&at-traceLast91.release<=1000?traceLast91:null);tracePush91({at,stage,target:target??g?.target??'unknown',gesture:g?.id??null,route:diagView57(),selecting:!!multi32,serial:selectionPointerSerial57,...(extra||{})})}catch{}}
 function traceEvent91(e){if(!traceLive91()||e.isPrimary===false)return;try{
- const t=now885(),kind=e.type;
+ const kind=e.type;if(kind==='pointermove'&&!traceActive91)return;const t=now885();
  if(kind==='pointerdown'){
   if(!e.isTrusted||e.button!==0)return;
   if(traceActive91?.pid===e.pointerId&&traceActive91?.stamp===e.timeStamp)return;
   if(traceActive91)traceMark91('interrupted');
-  traceLast91=null;traceActive91={id:++traceSeq91,pid:e.pointerId,stamp:e.timeStamp,target:traceTarget91(e.target),start:t,moves:0,last:t,maxGap:0};
+  traceLast91=null;traceActive91={id:++traceSeq91,pid:e.pointerId,stamp:e.timeStamp,target:traceTarget91(e.target),start:t,moves:0,last:t,maxGap:0,x:e.clientX,y:e.clientY,moved:false};
   traceMark91('down',traceActive91.target,{dispatchMs:diagRound57(Math.max(0,performance.now()-diagStamp57(e)))});return;
  }
- if(kind==='pointermove'){const g=traceActive91;if(g&&g.pid===e.pointerId){g.moves++;g.maxGap=Math.max(g.maxGap,t-g.last);g.last=t}return}
+ if(kind==='pointermove'){const g=traceActive91;if(g&&g.pid===e.pointerId){g.moves++;if(!g.moved){const dx=e.clientX-g.x,dy=e.clientY-g.y;g.moved=dx*dx+dy*dy>64}g.maxGap=Math.max(g.maxGap,t-g.last);g.last=t}return}
  if(kind==='pointerup'||kind==='pointercancel'){
   const g=traceActive91;if(!g||g.pid!==e.pointerId)return;
-  traceMark91(kind==='pointerup'?'up':'cancel',traceTarget91(e.target),{holdMs:diagRound57(t-g.start),moves:g.moves,maxMoveGapMs:diagRound57(g.maxGap)});
+  traceMark91(kind==='pointerup'?'up':'cancel',traceTarget91(e.target),{holdMs:diagRound57(t-g.start),moves:g.moves,movedBeyondTap:g.moved||((e.clientX-g.x)**2+(e.clientY-g.y)**2>64),maxMoveGapMs:diagRound57(g.maxGap)});
   traceLast91={id:g.id,target:g.target,release:t};traceActive91=null;return;
  }
  if(kind==='click'){
@@ -48,17 +50,18 @@ function traceEvent91(e){if(!traceLive91()||e.isPrimary===false)return;try{
  }
  traceMark91(kind,traceTarget91(e.target));
  }catch{}}
-const traceEvents91=['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','click'];
+// pointerdown already observed in serial-advancing window listener.
+const traceEvents91=['pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','click'];
 function traceAttach91(on){if(on===traceAttached91)return;traceAttached91=on;for(const type of traceEvents91)window[on?'addEventListener':'removeEventListener'](type,traceEvent91,{capture:true,passive:true});if(!on){traceActive91=traceLast91=null;traceRailStats91=null}}
 const traceSetBase91=diagSet57,traceClearBase91=diagClear57,traceReportBase91=diagReport57;
 diagSet57=function(on){if(!on)traceAttach91(false);const r=traceSetBase91(on);if(traceLive91())traceAttach91(true);return r};
-diagClear57=function(){const r=traceClearBase91();traceRows91=[];traceDropped91=traceSeq91=0;traceActive91=traceLast91=null;traceRailStats91=null;return r};
+diagClear57=function(){const r=traceClearBase91();traceRows91=[];traceDropped91=traceSeq91=traceHead92=0;traceActive91=traceLast91=null;traceRailStats91=null;return r};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)traceAttach91(false);else if(traceLive91())traceAttach91(true)});
 // Action observation only; synchronous return is NOT proof of asynchronous success.
 const traceActionBase91=actions;
 actions=function(a){if(!traceLive91())return traceActionBase91.apply(this,arguments);const target='action.'+traceAct91(a),from=diagView57();traceMark91('action-start',target);let ok=false;try{const r=traceActionBase91.apply(this,arguments);ok=true;return r}finally{traceMark91(ok?'action-return':'action-throw',target,{routeChanged:from!==diagView57()})}};
-function traceSummary91(rows){const targets={},stages={},groups=new Map();for(const r of rows){stages[r.stage]=(stages[r.stage]||0)+1;if(r.stage==='down')targets[r.target]=(targets[r.target]||0)+1;if(r.gesture!=null){const g=groups.get(r.gesture)||[];g.push(r);groups.set(r.gesture,g)}}const latestDown=rows.reduce((n,r)=>r.stage==='down'?Math.max(n,r.gesture||0):n,0),candidates=[];for(const [id,g] of groups){const d=g.find(x=>x.stage==='down'),u=g.find(x=>x.stage==='up');if(d&&u&&(d.target.startsWith('action.')||['calendar.date','record.card','record.favorite','record.more'].includes(d.target))&&d.target===u.target&&u.moves===0&&u.holdMs<=450&&!g.some(x=>['click','app-click','cancel','action-start','calendar-date-start','calendar-date-rendered','recovery-execute','same-ordinary-click-block','direct-click-block','selection-click-block'].includes(x.stage))&&latestDown>id)candidates.push({gesture:id,route:d.route,target:d.target});}return {targets,stages,possibleMissingClick:candidates,unknown:Object.entries(targets).filter(([k])=>['unknown','control.other','action.other-action','navigation.other','input.control','modal.control','settings.control'].includes(k)).reduce((n,[,v])=>n+v,0),known:Object.entries(targets).filter(([k])=>!['unknown','control.other','action.other-action','navigation.other','input.control','modal.control','settings.control'].includes(k)).reduce((n,[,v])=>n+v,0)}}
-diagReport57=function(){const r=traceReportBase91();r.interaction91={schema:1,enabled:traceEnabled91,capacity:traceLimit91,dropped:traceDropped91,rows:traceRows91.slice(),summary:{...traceSummary91(traceRows91),incomplete:traceDropped91>0},notes:'Passive WebView observations only; no native input or async success guarantee. Unknown/missing events are clues only.'};r.analysis.operationOutcome91=r.operations.filter(o=>o.kind==='record:open').map(o=>({op:o.id,outcome:o.to==='editor'&&o.from!=='editor'?'editor-route-observed':'no-editor-transition'}));return r};
+function traceSummary91(rows){const targets={},stages={},groups=new Map();for(const r of rows){stages[r.stage]=(stages[r.stage]||0)+1;if(r.stage==='down')targets[r.target]=(targets[r.target]||0)+1;if(r.gesture!=null){const g=groups.get(r.gesture)||[];g.push(r);groups.set(r.gesture,g)}}const latestDown=rows.reduce((n,r)=>r.stage==='down'?Math.max(n,r.gesture||0):n,0),candidates=[];for(const [id,g] of groups){const d=g.find(x=>x.stage==='down'),u=g.find(x=>x.stage==='up');if(d&&u&&((d.target.startsWith('action.')&&d.target!=='action.other-action')||['calendar.date','record.card','record.favorite','record.more','archive.filter'].includes(d.target))&&d.target===u.target&&(u.movedBeyondTap===false||(u.movedBeyondTap==null&&u.moves===0))&&u.holdMs<=450&&!g.some(x=>['click','app-click','cancel','action-start','calendar-date-start','calendar-date-rendered','recovery-execute','selection-execute','interrupted','recovery-moved','same-ordinary-click-block','direct-click-block','selection-click-block'].includes(x.stage))&&latestDown>id)candidates.push({gesture:id,route:d.route,target:d.target});}return {targets,stages,possibleMissingClick:candidates,unknown:Object.entries(targets).filter(([k])=>['unknown','control.other','action.other-action','navigation.other','input.control','modal.control','settings.control'].includes(k)).reduce((n,[,v])=>n+v,0),known:Object.entries(targets).filter(([k])=>!['unknown','control.other','action.other-action','navigation.other','input.control','modal.control','settings.control'].includes(k)).reduce((n,[,v])=>n+v,0)}}
+diagReport57=function(){const r=traceReportBase91(),rows=traceOrdered92();r.interaction91={schema:1,enabled:traceEnabled91,capacity:traceLimit91,dropped:traceDropped91,rows,summary:{...traceSummary91(rows),incomplete:traceDropped91>0},notes:'Passive WebView observations only; no native input or async success guarantee. Unknown/missing events are clues only.'};r.analysis.operationOutcome91=r.operations.filter(o=>o.kind==='record:open').map(o=>({op:o.id,outcome:o.to==='editor'&&o.from!=='editor'?'editor-route-observed':'no-editor-transition'}));return r};
 
 let traceRailStats91=null;
 function traceRailBegin91(speed){if(!traceLive91())return;traceRailStats91={n:0,maxMs:0,totalMs:0,slow:0};traceMark91('rail-coast-start','editor.toolbar',{speed:diagRound57(Math.abs(speed))})}

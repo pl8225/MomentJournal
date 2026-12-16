@@ -1,6 +1,6 @@
 {
   "name": "moment-journal",
-  "version": "1.26.0-alpha.7.fix.38",
+  "version": "1.26.0-alpha.7.fix.39",
   "private": true,
   "scripts": {
     "build": "node scripts/native-build-1260.mjs",

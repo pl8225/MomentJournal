@@ -3283,9 +3283,9 @@ function endHome57(e){
     if(g.card.hasAttribute('data-select-item87'))toggleModalSelection87(g.card,true);
     else{
       toggleRecord57(g.card.dataset.open,{swipe:true});
-      // Cancel-last exits selection mode. Arm exactly one following touch for
-      // the same ordinary card action when WebView drops its compatibility click.
-      if(!multi32)armPostSwipeTapTrial06('record');
+      // Arm exactly one following touch after a committed record swipe, even
+      // when selection remains active. Only explicit page controls are eligible.
+      armPostSwipeTapTrial06('record');
     }
     if(diagOn57)mark885('commit');
   }
@@ -4949,11 +4949,16 @@ function focusEditorTapTrial06(field,row,x,y){
 // non-destructive controls. Do not intercept ordinary taps or arbitrary buttons.
 function postSwipeButton90(target){
  if(!(target instanceof Element))return null;
- const b=target.closest('#app>.nav:not(.nav-hide57,.nav-preview41) button[data-act],#app button[data-fav],#app button.entry-more19[data-act^="entrymenu19:"],#app>.scrolltop35[data-act=scrolltop35]');
+ const b=target.closest('#app>.nav:not(.nav-hide57,.nav-preview41) button[data-act],#app button[data-fav],#app button.entry-more19[data-act^="entrymenu19:"],#app>.scrolltop35[data-act=scrolltop35],#app .calendar-records32 button[data-day],#app .calendar-records32 button[data-act],#app .shell button[data-act],#app .shell button[data-filter]');
  if(!b||b.disabled||b.hidden||b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-hidden')==='true')return null;
  if(b.closest('.nav')&&!['home','calendar','settings'].includes(b.dataset.act))return null;
- if(b.matches('[data-fav],.entry-more19')&&!b.closest(recordCards57))return null;
- return b;
+ if(b.matches('[data-fav],.entry-more19'))return !multi32&&b.closest(recordCards57)?b:null;
+ if(b.closest(recordCards57))return null;
+ if(b.closest('.nav'))return b;
+ if(b.matches('.scrolltop35[data-act=scrolltop35]'))return b;
+ if(view==='calendar'&&b.closest('.calendar-records32')&&(b.hasAttribute('data-day')||['prevmonth','nextmonth','choosemonth25','today','allmonth','calsort25','newday'].includes(b.dataset.act)))return b;
+ if(view==='home'&&(b.hasAttribute('data-filter')||['new','sort','groupmode','groups'].includes(b.dataset.act)))return b;
+ return null;
 }
 function selectionTapTargetTrial06(target){
  if(!(target instanceof Element))return null;
@@ -4975,7 +4980,7 @@ window.addEventListener('pointerdown',ev=>{
  if(ev.isPrimary&&ev.button===0&&view==='editor'&&!rowMode34&&ev.target.closest?.('.journal-line'))suppressSingle55=0;
  const post=postSwipeTapTrial06;
  if(ev.isPrimary&&ev.button===0)postSwipeTapTrial06=null;
- const button=post?.kind==='record'&&post.view===view&&recordSelectionView57()&&!multi32&&!rowMode34&&!overlay.children.length&&!popup&&!startupLocked39?postSwipeButton90(ev.target):null;
+ const button=post?.kind==='record'&&post.view===view&&recordSelectionView57()&&!rowMode34&&!overlay.children.length&&!popup&&!startupLocked39?postSwipeButton90(ev.target):null;
  const node=button||selectionTapTargetTrial06(ev.target);
  if(post&&ev.isPrimary&&ev.button===0&&traceLive91())traceMark91(button?'recovery-button-match':node?'recovery-card-candidate':'recovery-no-target',traceTarget91(ev.target));
  if(node)selectionTapReleaseTrial06.delete(node);
@@ -4985,9 +4990,9 @@ window.addEventListener('pointerdown',ev=>{
  if(overlay.children.length&&!modal)return;
  const records=!modal&&recordSelectionView57();
  let ordinary=null;
- if(post&&post.view===view&&!multi32&&!rowMode34&&!overlay.children.length){
+ if(post&&post.view===view&&!rowMode34&&!overlay.children.length){
   if(button)ordinary={kind:'button',node};
-  else if(post.kind==='record'&&records&&!ev.target.closest('input,button,a,summary,[data-act],[data-fav],.star'))ordinary={kind:'record',node};
+  else if(!multi32&&post.kind==='record'&&records&&!ev.target.closest('input,button,a,summary,[data-act],[data-fav],.star'))ordinary={kind:'record',node};
   else if(post.kind==='row'&&view==='editor'&&!records&&!modal){
    const field=ev.target.closest('.line-input,.rich-edit28');
    if(field&&node.contains(field))ordinary={kind:'row',node,field};
@@ -5014,7 +5019,7 @@ window.addEventListener('pointerup',ev=>{
  const hit=document.elementFromPoint(ev.clientX,ev.clientY);
  if((tap.ordinary?.kind==='button'?postSwipeButton90(hit):selectionTapTargetTrial06(hit))!==tap.node){traceMark91('recovery-reject-hit');return;}
  if(tap.ordinary){
-  if(tap.ordinary.kind==='button'){if(view!==tap.view||multi32||startupLocked39||postSwipeButton90(tap.node)!==tap.node)return}
+  if(tap.ordinary.kind==='button'){if(view!==tap.view||startupLocked39||postSwipeButton90(tap.node)!==tap.node)return}
   else if(tap.ordinary.kind==='record'){if(view!==tap.view||multi32)return}
   else if(view!=='editor'||rowMode34||!tap.ordinary.field.isConnected||!tap.node.contains(tap.ordinary.field))return;
  }else if(tap.modal){
