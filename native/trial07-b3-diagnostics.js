@@ -49,7 +49,7 @@ function sampleWindow70(r){
 }
 function diagFinish57(op,status){if(diagActive57!==op)return;diagActive57=null;cancelAnimationFrame(op.frame);clearTimeout(op.timer);let r=op.r;r.status=status;r.to=diagView57();r.detail=r.to==='settings'?(diagDetails57.has(detail55)?detail55:detail55?'other':'root'):null;r.end=diagOffset57(diagNow57());
  if(deep885('layout'))sampleWindow70(r);
- if(r.to==='home'||r.to==='calendar'){r.renderedCards=app.querySelectorAll('.entry[data-open]').length;if(r.to==='home')r.archiveCards=app.querySelectorAll('#entries .entry[data-open]').length;}
+ if(r.to==='home'||r.to==='calendar'){r.renderedCards=app.querySelectorAll('.entry[data-open]').length;if(r.to==='home')r.archiveCards=app.querySelectorAll('#entries .entry[data-open]').length;const list=recordList95();r.destinationList95={cards:list?.querySelectorAll('.entry').length??0,marked:list?.querySelectorAll('.entry[data-t7-block]').length??0,cache:!!list?.classList.contains('t7-flat-cache')};}
  r.startToFirstRafMs=r.firstRaf==null?null:diagRound57(r.firstRaf-r.start);r.clickToFirstRafMs=r.firstRaf==null||r.input?.click==null?null:diagRound57(r.firstRaf-r.input.click);r.downToFirstRafMs=r.firstRaf==null||r.input?.down==null?null:diagRound57(r.firstRaf-r.input.down);r.releaseToFirstRafMs=r.firstRaf==null||r.input?.up==null?null:diagRound57(r.firstRaf-r.input.up);
  r.firstToSecondRafMs=r.secondRaf==null||r.firstRaf==null?null:diagRound57(r.secondRaf-r.firstRaf);
  // Exclusive time excludes nested measured children. Uninstrumented code is included in the parent.
@@ -62,7 +62,7 @@ function diagCache57(layer,result){const r=diagActive57?.r;if(!diagOn57||!enable
 // Capture a fixed label, never function arguments or exceptions. Hooks attach only during sampling.
 function diagWrap57(name,old,rootKind=null,after=null){return function(...args){if(!diagOn57||document.hidden||startupLocked39)return old.apply(this,args);let op=diagActive57;if(!op&&rootKind){const kind=rootKind(args);if(kind)op=diagStartOp57(kind,'programmatic')}
  if(!op||!enabled885(probeScope885(name)))return old.apply(this,args);const r=op.r,t=diagNow57(),parent=op.stack.at(-1),s={name,start:diagOffset57(t),durationMs:0,childMs:0,depth:op.stack.length,parent:parent?.index??null,index:r.spans.length};let kept=r.spans.length<diagSpanLimit57;if(kept)r.spans.push(s);else r.omittedSpans++;op.stack.push(s);let value;
- try{value=old.apply(this,args);return value}finally{let elapsed=diagNow57()-t;s.durationMs=diagRound57(elapsed);op.stack.pop();if(parent)parent.childMs+=elapsed;if(after&&diagActive57===op){try{after(value,r,args)}catch{}}}
+ try{value=old.apply(this,args);return value}finally{let elapsed=diagNow57()-t;s.durationMs=diagRound57(elapsed);op.stack.pop();if(parent)parent.childMs+=elapsed;if(elapsed>=24&&deep885(probeScope885(name)))sample885.slowSpans95.add({at:s.start,op:r.id,segment:r.segment,scope:probeScope885(name),name,durationMs:s.durationMs,selfMs:diagRound57(Math.max(0,elapsed-s.childMs)),depth:s.depth,parentName:parent?.name??null,omitted:!kept});if(after&&diagActive57===op){try{after(value,r,args)}catch{}}}
  }}
 function diagHook57(name,get,set,rootKind=null,after=null){if(!rootKind&&!enabled885(probeScope885(name)))return;const old=get(),wrapped=diagWrap57(name,old,rootKind,after);set(wrapped);diagHooks57.push(()=>{if(get()===wrapped)set(old)})}
 // Independent bounded synchronous spans also when no navigation is active.

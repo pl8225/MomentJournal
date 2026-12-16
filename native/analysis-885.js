@@ -13,7 +13,7 @@ function analyse885(report){
  const intervals=(a,b)=>frames.filter(f=>f.at>a&&f.at<=b).map(f=>f.interval);
  const overlap=(a,b)=>longTasks.filter(t=>t.start<b&&t.start+t.durationMs>a);
  const flag=(name,id)=>{(rules[name]??=[]).push(id)};
- const samples=[],cuts=Object.values(buffers).reduce((n,b)=>n+b.dropped,0);
+ const samples=[],cuts=Object.entries(buffers).filter(([k])=>!k.startsWith('slow')).reduce((n,[,b])=>n+b.dropped,0);
  let omitted=0;
  for(const x of [...operations,...gestures]){
   const gesture=x.target!=null,segment=segments.find(s=>s.id===x.segment),m=x.meta;
@@ -105,4 +105,13 @@ function interactionAnalysis90(report){
  }
  for(const o of ops){if(o.source!=='synthetic-click')continue;const e=events.find(e=>e.op===o.id&&e.event.startsWith('click:'));const g=e&&gestures.find(g=>g.id===e.gesture&&g.trusted&&g.segment===o.segment);if(g)syntheticLinks.push({operation:o.id,gesture:g.id,evidence:'captured-click'});else {const mark=events.find(e=>e.event==='fresh-ordinary-button90'&&e.segment===o.segment&&e.at<=o.start&&o.start-e.at<50);const g2=mark&&gestures.find(g=>g.id===mark.gesture&&g.trusted);if(g2)syntheticLinks.push({operation:o.id,gesture:g2.id,evidence:'explicit-recovery'})}}
  return {missingClick,cancelledReturn,unknownReturn,syntheticLinks,retainedOnly:true,incomplete:!!(report.buffers?.events?.dropped||report.buffers?.gestures?.dropped)};
+}
+
+// Counts are recorded at pointerdown, not database size. Compare only matching route/visual settings.
+function listScale95(report){
+ const groups=new Map();
+ for(const g of report.gestures){const m=g.meta||{},n=m.listMountedCards95??m.archiveMountedCards94;if(!['home','calendar'].includes(g.route)||g.target!=='record'||!Number.isInteger(n)||g.commit==null||!Number.isFinite(g.returnStart)||!Number.isFinite(g.returnRaf)||!Number.isFinite(g.end)||g.end<g.returnStart||g.returnRaf>g.end)continue;
+  const seg=report.segments.find(x=>x.id===g.segment),hasFrames=!!seg?.scopes.includes('frames'),hasTasks=!!report.capabilities.longTasks;const key={route:g.route,cards:n,marked:m.listIsolatedCards95??m.archiveIsolatedCards94??null,cache:m.listFlatCache95??m.archiveFlatCache94??null,layout:m.layout,glass:m.glass,motion:[m.animations,m.motion62,m.mainAnimation],zoom:m.uiZoom,viewport:m.viewport,monitor:g.monitor,mode:g.mode,segment:g.segment,hasFrames,hasTasks};const k=JSON.stringify(key);if(!groups.has(k))groups.set(k,{key,ids:[],starts:[],frames:new Set(),tasks:new Set(),outcomes:{}});const c=groups.get(k);c.ids.push(g.id);const outcome=['finished','cancelled','detached','timeout'].includes(g.animation)?g.animation:'other';c.outcomes[outcome]=(c.outcomes[outcome]||0)+1;c.starts.push(g.returnRaf-g.returnStart);if(hasFrames)for(let i=0;i<report.frames.length;i++){const f=report.frames[i];if(f.segment===g.segment&&f.at>g.returnStart&&f.at<=g.end)c.frames.add(i)}if(hasTasks)for(let i=0;i<report.longTasks.length;i++){const t=report.longTasks[i];if(t.start>=g.returnStart&&t.start<g.end)c.tasks.add(i)}
+ }
+ return [...groups.values()].map(c=>({key:c.key,ids:c.ids,outcomes:c.outcomes,returnStartToRaf:stats885(c.starts),returnFrames:frames885([...c.frames].map(i=>report.frames[i].interval)),longTasksStarted:c.key.hasTasks?c.tasks.size:null,retainedFramesIncomplete:(report.buffers.frames?.dropped??0)>0,retainedTasksIncomplete:(report.buffers.longTasks?.dropped??0)>0}));
 }

@@ -1,37 +1,59 @@
-/* V94: measured flat-list isolation. No estimated heights, no virtualized DOM.
+/* V94/V95: shared measured flat-list isolation. No estimated heights, no virtualized DOM.
  * Existing swipe-paint64 override keeps moving card live; grid/group/zoom use old paths. */
 let archiveIdle94=0,archiveObserver94=null,archiveList94=null,archiveInteraction94=0;
+function recordList95(){return view==='home'?app.querySelector('#entries'):view==='calendar'?app.querySelector('.calendar-records32>.list'):null}
+// Calendar-only height reuse across date/month/sort rebuilds. Numeric heights and internal IDs only,
+// no record text, bounded to current data/theme; cleared on writes and security/viewport boundaries.
+let calendarSizes95=new Map(),calendarKey95=null;
+function clearCalendarSizes95(){calendarSizes95.clear();calendarKey95=null}
+function calendarSizeKey95(){const size=railScope885?.size??[innerWidth,innerHeight,devicePixelRatio];return JSON.stringify([geometryThemeT7(),...size,day()])}
+function rememberCalendarSizes95(cards,sizes){if(view!=='calendar')return;const k=calendarSizeKey95();if(k!==calendarKey95){clearCalendarSizes95();calendarKey95=k}for(let i=0;i<cards.length;i++){const id=cards[i].dataset.open;if(!id)continue;if(calendarSizes95.size>=1500&&!calendarSizes95.has(id))calendarSizes95.delete(calendarSizes95.keys().next().value);calendarSizes95.set(id,sizes[i])}}
+function reuseCalendarSizes95(list,key){if(view!=='calendar'||!archiveEligible94(list)||list.classList.contains('t7-flat-cache')||calendarKey95===null||calendarKey95!==key)return false;const cards=[...list.querySelectorAll(':scope>.entry')];if(cards.length<30||cards.length>1000||cards.length!==list.querySelectorAll('.entry').length)return false;const sizes=cards.map(c=>calendarSizes95.get(c.dataset.open));if(sizes.some(n=>!Number.isFinite(n)||n<=0))return false;applyListSizes95(list,cards,sizes);if(diagOn57)detail885('layout','calendar-isolation-reuse95',{cards:cards.length,route:view});return true}
+function applyListSizes95(list,cards,sizes){const sig=geometryThemeT7();cards.forEach((c,i)=>{c.dataset.t7Block='';c.style.setProperty('--t7-block',sizes[i]+'px')});list._themeT7=sig;list.setAttribute('data-isolation94','');list.classList.add('t7-flat-cache')}
+
 function archiveCancel94(){if(archiveIdle94){clearTimeout(archiveIdle94);archiveIdle94=0}}
 function archiveDisconnect94(){archiveCancel94();archiveObserver94?.disconnect();archiveObserver94=null;archiveList94=null}
-function archiveScope94(list){return !!list&&list.isConnected&&view==='home'&&!document.hidden&&!startupLocked39&&!groupMode&&!scope44&&!query.trim()&&!Object.values(adv32).some(Boolean)&&state.settings.cardView==='normal'&&Number(state.settings.uiZoom)===100&&CSS.supports('content-visibility:auto')&&CSS.supports('contain-intrinsic-block-size:1px')&&!list.querySelector('.group-fold-b8,.grid-section-trial01')}
+function archiveScope94(list){return !!list&&list.isConnected&&recordSelectionView57()&&!document.hidden&&!startupLocked39&&(view==='calendar'||!groupMode&&!scope44&&!query.trim()&&!Object.values(adv32).some(Boolean))&&state.settings.cardView==='normal'&&Number(state.settings.uiZoom)===100&&CSS.supports('content-visibility:auto')&&CSS.supports('contain-intrinsic-block-size:1px')&&!list.querySelector('.group-fold-b8,.grid-section-trial01')}
 function archiveEligible94(list){return archiveScope94(list)&&!multi32&&!homeGesture57}
 function archiveMeasure94(list){
  if(!archiveEligible94(list)||list.classList.contains('t7-flat-cache'))return false;
  const cards=[...list.querySelectorAll(':scope>.entry')];
- if(cards.length<30||cards.length>750||cards.length+list.querySelectorAll('.pin-wrap-trial02 .entry').length!==list.querySelectorAll('.entry').length)return false;
+ if(cards.length<30||cards.length>1000||cards.length+list.querySelectorAll('.pin-wrap-trial02 .entry').length!==list.querySelectorAll('.entry').length)return false;
  const start=performance.now();
  const sizes=cards.map(c=>{const s=getComputedStyle(c),h=parseFloat(s.height),subtract=s.boxSizing==='border-box'?['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((a,k)=>a+(parseFloat(s[k])||0),0):0;return Math.round((h-subtract)*64)/64+0.0001});
  if(sizes.some(n=>!Number.isFinite(n)||n<=0))return false;
- const sig=geometryThemeT7();cards.forEach((c,i)=>{c.dataset.t7Block='';c.style.setProperty('--t7-block',sizes[i]+'px')});list._themeT7=sig;list.setAttribute('data-isolation94','');list.classList.add('t7-flat-cache');if(diagOn57)detail885('layout','archive-isolation-prime94',{cards:cards.length,durationMs:diagRound57(performance.now()-start)});return true;
+ applyListSizes95(list,cards,sizes);rememberCalendarSizes95(cards,sizes);if(diagOn57)detail885('layout',view==='home'?'archive-isolation-prime94':'calendar-isolation-prime95',{cards:cards.length,route:view,durationMs:diagRound57(performance.now()-start)});return true;
 }
 function archiveSchedule94(){
- archiveCancel94();const list=archiveList94;if(view!=='home'||!list?.isConnected||list.classList.contains('t7-flat-cache'))return;
- archiveIdle94=setTimeout(()=>{archiveIdle94=0;if(performance.now()-archiveInteraction94<500){archiveSchedule94();return}if(list!==app.querySelector('#entries'))return;archiveMeasure94(list)},650);
+ archiveCancel94();const list=archiveList94;if(!recordSelectionView57()||!list?.isConnected||list.classList.contains('t7-flat-cache'))return;
+ archiveIdle94=setTimeout(()=>{archiveIdle94=0;if(performance.now()-archiveInteraction94<500){archiveSchedule94();return}if(list!==recordList95())return;archiveMeasure94(list)},650);
 }
-function archiveObserve94(){
- archiveDisconnect94();const list=app.querySelector('#entries');if(!list||view!=='home'||startupLocked39||document.hidden)return;
+function archiveObserve94(calendarKey=null){
+ archiveDisconnect94();const list=recordList95();if(!list||startupLocked39||document.hidden)return;
  list.toggleAttribute('data-isolation94',archiveScope94(list));archiveList94=list;
- archiveObserver94=new MutationObserver(rs=>{if(!list.isConnected||view!=='home'){archiveDisconnect94();return}if(rs.some(x=>x.type==='childList'&&[...x.addedNodes,...x.removedNodes].some(n=>n.nodeType===1&&n.matches('.entry,.grid-section-trial01,.pin-wrap-trial02,.group-fold-b8')))){clearFlatT7(list);list.toggleAttribute('data-isolation94',archiveScope94(list));archiveSchedule94()}});
- archiveObserver94.observe(list,{childList:true});archiveSchedule94();
+ archiveObserver94=new MutationObserver(rs=>{if(!list.isConnected||list!==recordList95()){archiveDisconnect94();return}if(rs.some(x=>x.type==='childList'&&[...x.addedNodes,...x.removedNodes].some(n=>n.nodeType===1&&n.matches('.entry,.grid-section-trial01,.pin-wrap-trial02,.group-fold-b8')))){clearFlatT7(list);list.toggleAttribute('data-isolation94',archiveScope94(list));archiveSchedule94()}});
+ archiveObserver94.observe(list,{childList:true});reuseCalendarSizes95(list,calendarKey);archiveSchedule94();
 }
 const archiveRenderBase94=renderHome;renderHome=function(...a){archiveDisconnect94();const r=archiveRenderBase94.apply(this,a);archiveObserve94();return r};
-const archiveRouteBase94=go;go=function(v,...a){if(v!=='home')archiveDisconnect94();return archiveRouteBase94.call(this,v,...a)};
+const calendarRenderBase95=renderCalendar;renderCalendar=function(...a){archiveDisconnect94();const key=calendarSizes95.size?calendarSizeKey95():null;const r=calendarRenderBase95.apply(this,a);archiveObserve94(key);return r};
+const archiveRouteBase94=go;go=function(v,...a){if(v!==view||!['home','calendar'].includes(v))archiveDisconnect94();return archiveRouteBase94.call(this,v,...a)};
 const archiveOpenBase94=openEntry;openEntry=function(...a){archiveDisconnect94();return archiveOpenBase94.apply(this,a)};
-const archiveLockBase94=lockStartup39;lockStartup39=function(...a){archiveDisconnect94();return archiveLockBase94.apply(this,a)};
+const archiveLockBase94=lockStartup39;lockStartup39=function(...a){archiveDisconnect94();clearCalendarSizes95();return archiveLockBase94.apply(this,a)};
 // A user input cancels pending measurement; re-arm after gesture/scroll/return settles.
-for(const k of ['pointerdown','pointerup','pointercancel','scroll'])window.addEventListener(k,()=>{if(view!=='home'||!archiveList94)return;archiveInteraction94=performance.now();archiveCancel94();if(k!=='pointerdown')archiveSchedule94()},{passive:true,capture:true});
-window.addEventListener('resize',()=>{archiveCancel94();archiveSchedule94()},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)archiveDisconnect94();else if(view==='home')archiveObserve94()});
-window.addEventListener('pagehide',archiveDisconnect94);
+for(const k of ['pointerdown','pointerup','pointercancel','scroll'])window.addEventListener(k,()=>{if(!recordSelectionView57()||!archiveList94)return;archiveInteraction94=performance.now();archiveCancel94();if(k!=='pointerdown')archiveSchedule94()},{passive:true,capture:true});
+window.addEventListener('resize',()=>{clearCalendarSizes95();archiveCancel94();archiveSchedule94()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){archiveDisconnect94();clearCalendarSizes95()}else if(recordSelectionView57())archiveObserve94()});
+window.addEventListener('pagehide',()=>{archiveDisconnect94();clearCalendarSizes95()});
+window.addEventListener('languagechange',()=>{clearCalendarSizes95();if(view==='calendar'){clearFlatT7(recordList95());archiveSchedule94()}});
+document.fonts?.addEventListener?.('loadingdone',()=>{clearCalendarSizes95();archiveSchedule94()});
+const listSave95=save;save=function(...a){clearCalendarSizes95();return listSave95.apply(this,a)};
+const listWrite95=writeState58;writeState58=function(...a){clearCalendarSizes95();if(view==='calendar')clearFlatT7(recordList95());return listWrite95.apply(this,a)};
 // Structural counts only; no geometry read, IDs, content, or selectors in report.
-const archiveMetaBase94=diagMeta57;diagMeta57=function(){const m=archiveMetaBase94();if(view==='home'){const list=app.querySelector('#entries');m.archiveMountedCards94=list?.querySelectorAll('.entry').length??0;m.archiveIsolatedCards94=list?.querySelectorAll('.entry[data-t7-block]').length??0;m.archiveFlatCache94=!!list?.classList.contains('t7-flat-cache')}return m};
+const archiveMetaBase94=diagMeta57;diagMeta57=function(){const m=archiveMetaBase94();if(recordSelectionView57()){const list=recordList95();const mounted=list?.querySelectorAll('.entry').length??0,isolated=list?.querySelectorAll('.entry[data-t7-block]').length??0,flat=!!list?.classList.contains('t7-flat-cache');m.listMountedCards95=mounted;m.listIsolatedCards95=isolated;m.listFlatCache95=flat;if(view==='home'){m.archiveMountedCards94=mounted;m.archiveIsolatedCards94=isolated;m.archiveFlatCache94=flat}else{m.calendarMountedCards95=mounted;m.calendarIsolatedCards95=isolated;m.calendarFlatCache95=flat}}return m};
+
+// Skip only animations on cards whose content the browser reports as skipped. Keep all DOM,
+// selection ARIA, hit targets, and visible animation intact. Clear when visible/invalidated.
+const listMotion95=document.createElement('style');listMotion95.id='mj-list-motion95';listMotion95.textContent=`
+:root[data-motion=on] #app .calendar-records32 .entry[data-t7-block][data-skipped95]:not(.swipe-paint64) .multi-check32{animation:none!important}
+`;document.head.append(listMotion95);
+app.addEventListener('contentvisibilityautostatechange',e=>{const c=e.target;if(view==='calendar'&&c instanceof Element&&c.matches('.calendar-records32 .entry[data-t7-block]'))c.toggleAttribute('data-skipped95',!!e.skipped)},true);

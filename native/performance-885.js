@@ -8,8 +8,10 @@ const live885=()=>diagOn57&&!document.hidden&&!startupLocked39;
 function channel885(limit){
  return {limit,data:[],dropped:0,add(x){if(this.data.length===limit){this.data.shift();this.dropped++}this.data.push(x)}};
 }
+// O(1) overwrite for large diagnostic channels; materialize ordered rows only on read/export.
+function ring95(limit){const rows=[];let cursor=0;return {limit,dropped:0,get data(){return cursor?rows.slice(cursor).concat(rows.slice(0,cursor)):rows},add(x){if(rows.length<limit){rows.push(x);return}rows[cursor]=x;cursor=(cursor+1)%limit;this.dropped++}}}
 function session885(){
- return {gestures:channel885(512),details:channel885(2048),segments:channel885(128),frames:channel885(12288),
+ return {gestures:channel885(512),details:ring95(4096),slowDetails95:ring95(256),slowSpans95:ring95(256),segments:channel885(128),frames:ring95(12288),
   visits:new Set(),seq:0,segment:null,down:null,last:null,watched:new Set(),frame:0,until:0,prev:null,end:null};
 }
 let sample885=session885();
@@ -25,7 +27,7 @@ function segment885(reason){
 }
 function detail885(scope,name,extra={}){
  if(!live885()||!deep885(scope))return;
- sample885.details.add({at:now885(),scope,name,op:diagActive57?.r.id??null,segment:sample885.segment?.id,...extra});
+ const row={at:now885(),scope,name,op:diagActive57?.r.id??null,segment:sample885.segment?.id,...extra};sample885.details.add(row);if(Number.isFinite(row.durationMs)&&row.durationMs>=24)sample885.slowDetails95.add(row);
 }
 function probeScope885(n){
  if(/backup|write|save|flush|finishRecord/i.test(n))return 'save';
@@ -143,15 +145,15 @@ function range885(data,limit,dropped){
 }
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
- r.schema='moment-journal.performance.v2';r.build='V94-B41';r.clock='performance.now relative ms';
+ r.schema='moment-journal.performance.v2';r.build='V95-B42';r.clock='performance.now relative ms';
  r.capabilities.animationEnd='CSS shell events; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};
- for(const k of ['gestures','segments','frames','details']){
-  const c=s[k];r[k]=c.data.slice();r.buffers[k]=range885(c.data,c.limit,c.dropped);
+ for(const k of ['gestures','segments','frames','details','slowDetails95','slowSpans95']){
+  const c=s[k],data=c.data.slice();if(k==='slowSpans95')data.sort((a,b)=>a.at-b.at);r[k]=data;r.buffers[k]=range885(data,c.limit,c.dropped);
  }
- r.policy={moves:'count and optional maximum dispatch delay only',frames:'active windows only; >24ms fixed threshold, not display FPS',spanLimit:diagSpanLimit57,cacheLimit:32,analysis:'retained data only'};
- r.analysis=analyse885(r);
+ r.policy={slowRetention95:'Independent rings; duplicates of slow probes/spans >=24ms, includes omitted slow spans. Not a complete call tree.',moves:'count and optional maximum dispatch delay only',frames:'active windows only; >24ms fixed threshold, not display FPS',spanLimit:diagSpanLimit57,cacheLimit:32,analysis:'retained data only'};
+ r.analysis=analyse885(r);r.analysis.listScale95=listScale95(r);
  const intervals=r.frames.map(f=>f.interval).filter(x=>Number.isFinite(x)&&x>=4&&x<=50).sort((a,b)=>a-b);
  const baseline=intervals.length>=20?intervals[Math.floor(intervals.length*.25)]:null;
  r.analysis.callbackBudget93={baselineMs:baseline,method:'lower quartile of retained 4–50 ms callback intervals; not hardware refresh',sampleCount:intervals.length,aboveOneAndHalf:baseline===null?null:r.frames.filter(f=>f.interval>1.5*baseline).length,frameCount:r.frames.length};

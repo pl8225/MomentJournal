@@ -224,7 +224,7 @@ html[data-motion="on"] .tool-setting.dragging,html[data-motion="on"] .v12-toolba
 :root[data-nav32=compact] .nav button{flex-direction:row;justify-content:center;min-height:42px;padding:5px;gap:8px}:root[data-nav32=compact] .nav button svg{width:18px;height:18px}
 :root[data-page-anim32=off] .mj-enter{animation:none!important}:root[data-drag-anim32=off] .drag32{transition:none!important}:root[data-expand-anim32=off] details,:root[data-expand-anim32=off] .context-detail{animation:none!important;transition:none!important}
 .timestamp32{color:var(--stamp-color32);font-size:var(--stamp-size32);font-weight:var(--stamp-weight32)}.mini-vital,.mini-vital span{color:var(--vital-color32)}
-.archive-controls19{flex-wrap:wrap}.pinmark32{color:var(--accent);font-size:.65em}.pinned32{border-color:var(--soft)}.multi32 .entryhead{align-items:flex-start;justify-content:flex-start}.multi32 .entryhead>div{flex:1;min-width:0}.multi-check32{flex:none;margin-top:5px;accent-color:var(--accent)}.batch32,.editor-extra32{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}.batch32{padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}.match32{background:var(--soft);color:var(--accent);border-radius:3px}.search-fields32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.search-fields32 label{display:grid;gap:4px;min-width:0;font-size:.85em;color:var(--muted)}.search-fields32 input{width:100%;min-width:0;padding:9px}.mini32{font-size:.8em;margin:9px 0;line-height:1.55}.rev32{margin-top:8px;overflow-wrap:anywhere}.preview32{padding:12px;max-height:45vh;overflow:auto;overflow-wrap:anywhere;background:var(--surface2);border-radius:10px}
+.archive-controls19{flex-wrap:wrap}.pinmark32{color:var(--accent);font-size:.65em}.pinned32{border-color:var(--soft)}.multi32 .entryhead,.calendar-records32.multi-home57 :where(.t7-flat-cache[data-isolation94]>.entry[data-t7-block]) .entryhead{align-items:flex-start;justify-content:flex-start}.multi32 .entryhead>div,.calendar-records32.multi-home57 :where(.t7-flat-cache[data-isolation94]>.entry[data-t7-block]) .entryhead>div{flex:1;min-width:0}.multi-check32{flex:none;margin-top:5px;accent-color:var(--accent)}.batch32,.editor-extra32{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}.batch32{padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}.match32{background:var(--soft);color:var(--accent);border-radius:3px}.search-fields32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.search-fields32 label{display:grid;gap:4px;min-width:0;font-size:.85em;color:var(--muted)}.search-fields32 input{width:100%;min-width:0;padding:9px}.mini32{font-size:.8em;margin:9px 0;line-height:1.55}.rev32{margin-top:8px;overflow-wrap:anywhere}.preview32{padding:12px;max-height:45vh;overflow:auto;overflow-wrap:anywhere;background:var(--surface2);border-radius:10px}
 .journal-line{position:relative}.row-head32{display:flex;align-items:center;gap:5px;min-height:22px;color:var(--muted);margin-bottom:2px}.row-head32 button{display:grid;place-items:center;color:var(--muted);height:25px;min-width:28px;padding:0 5px;border-radius:6px}.row-head32 button:hover{background:var(--soft);color:var(--accent)}.row-head32 svg{width:16px;height:16px}.grip32{touch-action:none;cursor:grab;font-size:20px;line-height:1;user-select:none}.row-menu32{margin-left:auto}.row-head32 small{font-size:10px}.journal-line.drag32{z-index:10;position:relative;box-shadow:0 6px 20px #0004;border-color:var(--accent);background:var(--surface2);transition:none}.journal-line.target32{box-shadow:inset 0 2px var(--accent)}.journal-line[data-fold32=true] .line-main,.journal-line[data-fold32=true] .row-meta30,.journal-line[data-fold32=true] .row-side29{display:none!important}.journal-line[data-fold32=true] .row-head32::after{content:'…';font-size:14px;color:var(--muted)}
 .focus32 .compact-context,.focus32 .tagline,.focus32 .datebar,.focus32 .titleinput{display:none!important}.fmt-key27.active32{background:var(--soft);color:var(--accent)}
 .attachments32{margin:12px 0;padding:0 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface)}.attachment32{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--border)}.attachment32 img{width:38px;height:38px;object-fit:cover;border-radius:7px}.attachname32{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.85em}.attachname32 small{display:block;font-size:.8em}.attachment32 .iconbtn{width:32px;height:32px;font-size:0;flex:none}.attachment32 .iconbtn svg{width:17px;height:17px}
@@ -3086,7 +3086,10 @@ function paintRecordSelection57(changedId){
   for(const card of shell.querySelectorAll(selector)){
     const selected=multi32&&chosen32.has(card.dataset.open);
     card.classList.toggle('selected57',selected);
-    card.classList.toggle('multi32',multi32);
+    // In an isolated flat list, the shell already carries selection mode.
+    // Do not change every outer card's CSS class on entry/exit. ARIA and check state remain per-card.
+    const isolated95=view==='calendar'&&card.hasAttribute('data-t7-block')&&card.parentElement?.matches('.t7-flat-cache[data-isolation94]');
+    if(!isolated95)card.classList.toggle('multi32',multi32);else if(card.classList.contains('multi32'))card.classList.remove('multi32');
     if(multi32){const pressed=String(selected);if(card.getAttribute('aria-pressed')!==pressed)card.setAttribute('aria-pressed',pressed);}
     else card.removeAttribute('aria-pressed');
     const check=card.querySelector('.multi-check32');
@@ -3568,11 +3571,11 @@ let bottomSnapshot93=null,archiveGeometry93=null;
 function finishArchiveGeometry93(){if(!archiveGeometry93)return;archiveGeometry93=null;scheduleBottom329();scheduleFloatingLayout20()}
 function invalidateArchiveGeometry93(){bottomSnapshot93=null;finishArchiveGeometry93();scheduleBottom329()}
 function armArchiveGeometry93(){
- if(view!=='home'||!bottomSnapshot93||bottomSnapshot93.nav!==app.querySelector(':scope>.nav')||bottomSnapshot93.v.z!==(state.settings.uiZoom/100||1))return;
+ if(!recordSelectionView57()||!bottomSnapshot93||bottomSnapshot93.nav!==app.querySelector(':scope>.nav')||bottomSnapshot93.v.z!==(state.settings.uiZoom/100||1))return;
  const hold={};archiveGeometry93=hold;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(archiveGeometry93===hold)finishArchiveGeometry93()}));
 }
-function useArchiveGeometry93(nav){return view==='home'&&archiveGeometry93&&bottomSnapshot93?.nav===nav&&bottomSnapshot93.v.z===(state.settings.uiZoom/100||1)&& (nav?.classList.contains('nav-hide57')||bottomSnapshot93.reserve!==null)?bottomSnapshot93:null}
+function useArchiveGeometry93(nav){return recordSelectionView57()&&archiveGeometry93&&bottomSnapshot93?.nav===nav&&bottomSnapshot93.v.z===(state.settings.uiZoom/100||1)&& (nav?.classList.contains('nav-hide57')||bottomSnapshot93.reserve!==null)?bottomSnapshot93:null}
 
 const bottomResize329=new ResizeObserver(()=>{diagPoint88("bottom-resize");scheduleBottom329()});
 function scheduleBottom329(){
@@ -4574,8 +4577,8 @@ const styleB2=document.createElement('style');styleB2.id='trial02-b2';styleB2.te
 :root[data-motion=on][data-expand-anim32=on] #app :is(.recent-wrap57,.pin-wrap-trial02).fold-b2{transition:grid-template-rows var(--motion-ms,180ms) cubic-bezier(.2,.7,.3,1),margin-block-start var(--motion-ms,180ms) cubic-bezier(.2,.7,.3,1)}
 :root #app :is(.home56,.calendar-records32) .entry .entryhead{position:relative}
 :root #app :is(.home56,.calendar-records32) .entry .multi-check32{position:absolute;inset-inline-end:4px;top:4px;margin:0;width:20px;height:20px;z-index:2;accent-color:var(--accent)}
-:root #app :is(.home56,.calendar-records32) .entry.multi32 .entryhead .star{visibility:hidden}
-:root[data-motion=on] #app .entry.multi32 .multi-check32:not([hidden]){animation:check-in-b2 var(--motion-ms,180ms) ease-out both}
+:root #app :is(.home56,.calendar-records32) .entry.multi32 .entryhead .star,:root #app .calendar-records32.multi-home57 :where(.t7-flat-cache[data-isolation94])>.entry:where([data-t7-block]) .entryhead .star{visibility:hidden}
+:root[data-motion=on] #app .entry.multi32 .multi-check32:not([hidden]),:root[data-motion=on] #app .calendar-records32.multi-home57 :where(.t7-flat-cache[data-isolation94])>.entry:where([data-t7-block]) .multi-check32:not([hidden]){animation:check-in-b2 var(--motion-ms,180ms) ease-out both}
 @keyframes check-in-b2{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:translateX(0)}}
 :root #overlay .modal .record-action-group{background:color-mix(in srgb,var(--surface2) 38%,var(--surface));border-color:color-mix(in srgb,var(--border) 60%,transparent);padding:1px 8px}
 :root[data-glass41=on] #overlay .modal .record-action-group{background:color-mix(in srgb,var(--glass-soft45) 34%,transparent);border-color:color-mix(in srgb,var(--glass-edge42) 60%,transparent)}
