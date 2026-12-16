@@ -1,5 +1,6 @@
 /* Condensed, source-grounded historical release notes; independent candidate line. */
 const changelog81=[
+ ["V98","Trial07 B45",{"zh-CN":["虚拟列表独立实验、日历收藏局部刷新及采样完善。"],"zh-TW":["虛擬列表獨立實驗、日曆收藏局部更新及取樣完善。"],"en":["Opt-in virtual list, local calendar favorite update and diagnostics."],"ja":["仮想リスト実験と計測改善。"]}],
  ["V97","Trial07 B44",{"zh-CN":["列表实测高度提前复用与采样完善。"],"zh-TW":["列表實測高度提前重用與取樣完善。"],"en":["Measured list height reuse and sampling improvements."],"ja":["リスト高さの再利用と計測改善。"]}],
  ["V96","Trial07 B43",{"zh-CN":["交互生命周期采样：点击、菜单、滚动、工具栏、导航与解锁桥接。","修正长阻塞后迟到的同手势兼容点击。"],"zh-TW":["互動生命週期取樣及延遲相容點擊修正。"],"en":["Interaction lifecycle sampling and late compatibility click deduplication."],"ja":["操作ライフサイクル計測と遅延クリック重複修正。"]}],
  ["V95","Trial07 B42",{"zh-CN":["普通档案与日历列表共享实测渲染隔离，适配日历侧滑几何复用。","增加按列表规模分析与高耗时探针保留。"],"zh-TW":["普通檔案與日曆列表共用實測渲染隔離。","增加按列表規模分析與高耗時探針保留。"],"en":["Share measured list rendering isolation between archive and calendar.","Add list-size analysis and bounded slow-probe retention."],"ja":["アーカイブとカレンダーで計測済み描画分離を共有。","一覧規模別分析と低速プローブの保持を追加。"]}],
