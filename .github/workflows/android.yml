@@ -32,6 +32,9 @@ jobs:
           set -euo pipefail
           mkdir -p output/trial07
           node scripts/sync-native-java.mjs
+          npm run build
+          npx --no-install cap sync android
+          node scripts/sync-native-java.mjs
           node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V91.json
           npm test
           npm run build
