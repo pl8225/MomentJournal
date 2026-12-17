@@ -3638,10 +3638,10 @@ function floatingViewport20(){
   const width=v?.width||innerWidth,height=v?.height||innerHeight;
   return {left,top,right:left+width,bottom:top+height,width,height,z:state.settings.uiZoom/100||1};
 }
-function floatingBounds20(el,viewport,navTop){
+function floatingBounds20(el,viewport,navTop,measuredRect=null){
   const {left,top,right,bottom,z}=viewport;
   // Normalized preferences retain their original margin and the usable band above navigation.
-  const rect=el.getBoundingClientRect(),margin=(el.id==='activeHrCapsule41'?10:12)*z;
+  const rect=measuredRect||el.getBoundingClientRect(),margin=(el.id==='activeHrCapsule41'?10:12)*z;
   const minX=left+margin,minY=Math.max(top+margin,top+insetA2.top+8*z);
   return {minX,minY,maxX:Math.max(minX,right-margin-rect.width),maxY:Math.max(minY,Math.min(bottom-insetA2.bottom,navTop)-margin-rect.height)};
 }
@@ -3710,7 +3710,7 @@ function layoutFloatingControls20(){
   for(const [el,x,y] of controls){
     if(!el||el===floatingDrag20?.el)continue;
     const rect=el.getBoundingClientRect();
-    const b=floatingBounds20(el,viewport,navTop);
+    const b=floatingBounds20(el,viewport,navTop,rect);
     const preferred=el===scrollTop&&(x===null||y===null)
       ?{x:right-rect.width-Math.max(8,(s.topRightA6??12)*z+Math.max(0,(width-850*z)/2)),y:area.bottom-rect.height-(s.topBottomA7??12)*z}
       :{x:b.minX+(b.maxX-b.minX)*x,y:b.minY+(b.maxY-b.minY)*y};
@@ -3866,7 +3866,7 @@ const closeSelect20base=closeSelect;closeSelect=function(){let r=closeSelect20ba
 for(let ev of ['focusin','focusout','input'])app.addEventListener(ev,()=>queueMicrotask(syncFab20));
 window.addEventListener('scroll',()=>{
   const b=appChildB10('scrolltop35');
-  if(b&&b.hasAttribute('data-wants-top20')!==floatingTopVisible20(floatingViewport20()))scheduleFloatingLayout20();
+  if(b){const possible=state.settings.scrollTopEnabled37&&scrollY>(state.settings.topThresholdA6??240)&&!(view==='editor'&&rowMode34);if(b.hasAttribute('data-wants-top20')!==(possible&&floatingTopVisible20(floatingViewport20())))scheduleFloatingLayout20()}
 },{passive:true});
 window.addEventListener('blur',()=>finishFloatingDrag20());
 window.addEventListener('resize',scheduleFloatingLayout20,{passive:true});

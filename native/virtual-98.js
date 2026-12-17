@@ -97,7 +97,11 @@ function virtualUpdate98(){const p=virtualActive98;if(!p||!p.list.isConnected||v
  let a=start,b=end;for(const [i,ns] of p.nodes)if(ns.at(-1).matches('.swipe57,.swipe-paint64')||ns.at(-1).querySelector('.swipe57,.swipe-paint64')||ns.at(-1).contains(document.activeElement)){if(Math.abs(i-start)<80){a=Math.min(a,i);b=Math.max(b,i+1)}}
  if(a!==p.start||b!==p.end){
   for(const [i,ns] of p.nodes)if(i<a||i>=b){virtualUntrack99(p,i,ns);ns.forEach(n=>n.remove());p.nodes.delete(i);p.removed++}
-  let cursor=p.top.nextSibling;for(let i=a;i<b;i++){let ns=p.nodes.get(i);if(!ns){const tpl=document.createElement('template');tpl.innerHTML=virtualCard98(p,i);ns=[...tpl.content.children];p.nodes.set(i,ns);virtualTrack99(p,i,ns);p.created++;for(const n of ns)localize(n)}for(const n of ns){if(n!==cursor)p.list.insertBefore(n,cursor||p.bottom);cursor=n.nextSibling}}
+  let cursor=p.top.nextSibling;const template=document.createElement('template');
+  // Batch contiguous new rows into one insertion. Existing mounted nodes retain identity.
+  for(let i=a;i<b;){let ns=p.nodes.get(i);if(ns){for(const n of ns){if(n!==cursor)p.list.insertBefore(n,cursor||p.bottom);cursor=n.nextSibling}i++;continue}
+   const fragment=document.createDocumentFragment(),added=[];while(i<b&&!p.nodes.has(i)){template.innerHTML=virtualCard98(p,i);ns=[...template.content.children];p.nodes.set(i,ns);p.created++;for(const n of ns){localize(n);fragment.append(n)}added.push([i,ns]);i++}p.list.insertBefore(fragment,cursor||p.bottom);for(const [index,nodes] of added)virtualTrack99(p,index,nodes);
+  }
   p.start=a;p.end=b;p.updates++;paintRecordSelection57();changed=true;
  }
  if(changed){p.top.style.height=p.prefix[p.start]+'px';p.bottom.style.height=Math.max(0,p.prefix.at(-1)-p.prefix[p.end])+'px';if(Math.abs(correction)>.5){p.correction+=Math.abs(correction);window.scrollTo({top:Math.max(0,scrollBefore103+correction*p.z),behavior:'instant'})}virtualNote98(p,'virtual-window98',{durationMs:diagRound57(performance.now()-t),anchorCorrectionPx:diagRound57(correction),unmeasuredRows:p.rows.filter(r=>!r.measured).length,measuredRows99:measured99,estimateHits99:p.estimateHits99,overscanExtraPx99:diagRound57(extra)});if(p.nodes.size&&p.updates<100000)virtualQueue98()}
