@@ -3,6 +3,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le';
 import { makeHeartBluetooth } from './ble-adapter.mjs';
 if (Capacitor.getPlatform()==='android') {
   window.MJAndroidNative=true;
+  if (Capacitor.isPluginAvailable('MomentPerfetto')) window.MJPerfettoNative=registerPlugin('MomentPerfetto');
   if (Capacitor.isPluginAvailable('WidgetEvent75')) window.MJWidget75=registerPlugin('WidgetEvent75');
   if(Capacitor.isPluginAvailable('BluetoothLe')) window.MJNativeBluetooth=makeHeartBluetooth(BleClient);
   if (Capacitor.isPluginAvailable('MomentData')) window.MJDataNative=registerPlugin('MomentData');

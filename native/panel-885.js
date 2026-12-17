@@ -139,13 +139,6 @@ function controls885(p){
  const advanced=perfNode89('details','perf-disclosure89 perf-advanced89',null,config);perfText89('summary','','高级实验设置',advanced);
  const tags=group(advanced,'实验标签',[['auto','按条件自动分组'],['A','A 组'],['B','B 组']],k=>{if(k!==label885){label885=k;if(diagOn57)segment885('label')}},'perf-three89');
  perfNote89(advanced,'比较玻璃、心率等已记录条件时，保持自动分组（或同一标签），仅改变一个条件。A/B 标签用于其他记录条件完全相同的实验。组间不要清空。');perfNote89(advanced,'同设备同版本，仅比较单项变化。标签不会修改设置。');
- const cqSection=perfNode89('div','perf-choice89',null,advanced);
- perfHeading89(cqSection,'Core Quality · V108');
- const cqGrid=perfNode89('div','perf-options89 perf-two89',null,cqSection);
- const cqBtns=['FastDOM','Motion'].map((name,i)=>{const b=perfNode89('button','secondary',name,cqGrid);b.type='button';b.dataset.p885='cq107-'+name;b.onclick=()=>{if(diagOn57)return;const x=window.MJCQ107.status();window.MJCQ107.setMode(i===0?!x.layout:x.layout,i===1?!x.motion:x.motion);paint()};return b});
- const cqNewBtns=[['virtual','TanStack Virtual'],['glass','轻量玻璃']].map(([key,name])=>{const b=perfNode89('button','secondary',name,cqGrid);b.type='button';b.dataset.p885='cq108-'+key;b.onclick=()=>{if(diagOn57)return;window.MJCQ108.setMode(key,!window.MJCQ108.status()[key]);paint()};return [key,b]});
- const cqHint=perfNode89('p','muted perf-note89',null,cqSection);
- const cqNewHint=perfNode89('p','muted perf-note89',null,cqSection);
  const result=perfCard89(p,'采样结果');const buttons=perfNode89('div','perf-result89',null,result);
  for(const [key,label,desc] of [['analysis','性能分析总览','查看响应、活动帧间隔及排查线索'],['compare','采样对照分析','比较同条件下的单项变化']]){const b=perfNode89('button','secondary perf-result-button89',null,buttons);b.type='button';b.dataset.p885=key;perfText89('span','',label,b);perfText89('small','muted',desc,b);b.onclick=()=>summary885(key==='compare')}
  const live=perfNode89('p','muted perf-note89',null,result);result.append(actions,reportHint);perfNote89(result,'先停止再导出；锁定或退出前完成导出。');
@@ -162,8 +155,6 @@ function controls885(p){
   stateLabel.textContent=tr(diagOn57?'正在采样':sample885.segments.data.length?'已停止采样':'未开始采样');startText.textContent=tr(diagOn57?'停止采样':'开始采样');
   modes.firstChild.textContent=tr(diagOn57?'停止采样后可切换模式':'采样模式');hint.textContent=tr(perfModeHelp89[mode885]);scopes.hidden=mode885!=='target';scopes.firstChild.textContent=tr('专项采样')+' · '+tr('已选专项')+' '+scopesOn885.size+'/8';
   for(const b of p.querySelectorAll('[data-title885]')){const k=b.dataset.p885;const label=b.querySelector('.perf-choice-label90');if(label.textContent!==tr(b.dataset.title885))label.textContent=tr(b.dataset.title885);b.disabled=diagOn57&&(modes.contains(b)||scopes.contains(b));b.setAttribute('aria-pressed',String(scopes.contains(b)?scopesOn885.has(k):modes.contains(b)?k===mode885:k===label885))}
-  const cq=window.MJCQ107.status();cqBtns.forEach((b,i)=>{const available=i===0?cq.fastdomAvailable&&!cq.layoutFailed:cq.motionAvailable&&!cq.motionFailed;b.disabled=diagOn57||!available;b.setAttribute('aria-pressed',String(available&&(i===0?cq.layout:cq.motion)))});cqHint.textContent='Session A/B · FastDOM: '+(cq.layoutFailed?'fallback':!cq.fastdomAvailable?'unavailable':cq.layout?'ON':'OFF')+' · Motion: '+(cq.motionFailed?'fallback':!cq.motionAvailable?'unavailable':cq.motion?'ON':'OFF');
-  const cqNew=window.MJCQ108.status();for(const [k,b] of cqNewBtns){const ok=cqNew[k+'Available']&&(k!=='virtual'||!cqNew.virtualFailed);b.disabled=diagOn57||!ok;b.setAttribute('aria-pressed',String(ok&&cqNew[k]))}cqNewHint.textContent='TanStack: '+(cqNew.virtualFailed?'fallback':!cqNew.virtualAvailable?'unavailable':cqNew.virtual?'ON':'OFF')+' · 轻量玻璃: '+(cqNew.glass?'ON':'OFF')+' · 单列索引 · 轻量玻璃仅视觉优先模式 · 重启恢复默认';
   const data=sample885.frames.data,last=data.at(-1),prev=frameCache103;const f=prev&&prev.data===data&&prev.last===last&&prev.length===data.length?prev.stats:frames885(data.map(x=>x.interval));frameCache103={data,last,length:data.length,stats:f};const rows=diagRows57.filter(x=>x.cache.some(c=>c.layer==='page-shell:home'));
   const drop=diagDropped57+diagTasksDropped57+diagWorkDropped58+diag88Dropped+['frames','details','segments','gestures'].reduce((n,k)=>n+sample885[k].dropped,0)+diagRows57.reduce((n,r)=>n+r.omittedSpans+(r.omittedCache||0)+(r.omittedCss||0),0);
   live.textContent=tr('慢回调')+' (>24 ms) '+(f.n?perfPct89(f.slowRatio):'—')+' · '+tr('外壳命中')+' '+rows.filter(x=>x.cache.some(c=>c.layer==='page-shell'&&c.result==='mounted')).length+'/'+rows.length+' · '+tr('丢弃或截断')+' '+drop;

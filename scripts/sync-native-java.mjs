@@ -10,7 +10,7 @@ import {dirname, join} from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const JAVA_DEST = ['android', 'app', 'src', 'main', 'java', 'com', 'qneruck', 'momentjournal'];
 const RES_DEST = ['android', 'app', 'src', 'main', 'res'];
-const FILES = ['MomentDataPlugin.java', 'MomentSecurityPlugin.java', 'Approval63.java'];
+const FILES = ['MomentDataPlugin.java', 'MomentSecurityPlugin.java', 'Approval63.java', 'MomentPerfettoPlugin.java'];
 const MOJIBAKE = [/鏃惰/, /锛€/, /銆€/, /\uFFFD/, /楠岃/, /浣跨敤/];
 // 规范化：去 UTF-8 BOM，统一换行为 LF（同时处理 CRLF 与孤立 CR）
 const norm = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');

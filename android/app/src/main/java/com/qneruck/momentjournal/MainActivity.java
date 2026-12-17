@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(MomentSecurityPlugin.class);
         registerPlugin(MomentDataPlugin.class);
+        registerPlugin(MomentPerfettoPlugin.class);
         registerPlugin(WidgetEvent75.class);
         VaultEntry72.register(this);
         super.onCreate(savedInstanceState);
