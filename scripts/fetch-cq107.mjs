@@ -1,0 +1,12 @@
+// Build-time only. Exact npm versions; never execute package lifecycle scripts.
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));const dir=path.join(root,'node_modules/.mj-cq107');const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mj-cq107-'));
+const npm=process.platform==='win32'?'npm.cmd':'npm';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+function pack(spec){const result=JSON.parse(execFileSync(npm,['pack',spec,'--ignore-scripts','--json','--registry=https://registry.npmjs.org','--fetch-retries=0','--fetch-timeout=45000'],{cwd:temp,encoding:'utf8',shell:process.platform==='win32'}))[0];const file=path.join(temp,result.filename);const bytes=fs.readFileSync(file);if(result.integrity!=='sha512-'+createHash('sha512').update(bytes).digest('base64'))throw Error('npm tarball integrity mismatch');return {file,integrity:result.integrity,sha256:sha(bytes)}}
+function entry(p,name){return execFileSync('tar',['-xOf',p.file,'package/'+name],{maxBuffer:2*1024*1024})}
+try{
+ const f=pack('fastdom@1.0.12');const upstream=entry(f,'fastdom.min.js');const local=fs.readFileSync(path.join(root,'native/vendor-cq107/fastdom-1.0.12.min.js'));if(upstream.toString().trim()!==local.toString().trim())throw Error('Vendored FastDOM differs from npm source; stop and audit');
+ const m=pack('motion@12.24.7');const meta=JSON.parse(entry(m,'package.json'));if(meta.name!=='motion'||meta.version!=='12.24.7'||meta.license!=='MIT')throw Error('Motion metadata mismatch');const bundle=entry(m,'dist/motion.js'),license=entry(m,'LICENSE.md');if(bundle.length<1000||bundle.length>200000||!license.toString().includes('Permission is hereby granted'))throw Error('Unexpected vendor contents');
+ fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'motion.js'),bundle);fs.writeFileSync(path.join(dir,'MOTION-LICENSE.txt'),license);fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify({fastdom:{version:'1.0.12',integrity:f.integrity,sha256:sha(local)},motion:{version:'12.24.7',integrity:m.integrity,sha256:sha(bundle),licenseSha256:sha(license)}},null,2));console.log('CQ107 upstream FastDOM verified; Motion browser bundle fetched.');
+}finally{fs.rmSync(temp,{recursive:true,force:true})}

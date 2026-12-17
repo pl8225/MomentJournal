@@ -3487,9 +3487,9 @@ openEntry=function(k,source){
  }
  const scrollPosition=state.settings.restorePos32?(p?.y??current()?.pos32?.y):state.settings.bottomOpen75?Number.MAX_SAFE_INTEGER:null;
  if(scrollPosition){
-  const shell=app.querySelector('.editor-shell');
+  const shell=app.querySelector('.editor-shell'),restoreGeneration105=locateGeneration104;
   requestAnimationFrame(()=>{
-   if(view!=='editor'||entryId!==k||!shell?.isConnected)return;
+   if(view!=='editor'||entryId!==k||!shell?.isConnected||restoreGeneration105!==locateGeneration104)return;
    window.scrollTo({top:Math.max(0,Number(scrollPosition)||0),behavior:'instant'});
    syncDock46Now();
   });
@@ -4942,6 +4942,7 @@ clipUnderHeader52=function(sh,head,dock,body,bodyEdge,capRadius=0){
  });
  for(const [item,cut,rect] of cuts){
   if(item===body){
+   editorClipBounds105.set(body,{edge:rect.top+cut*z,y:scrollY,bodyTop:rect.top});
    paintEditorClip(body,rect,z,cut,bodyEdge,capRadius,useShield);
    continue;
   }

@@ -18,7 +18,7 @@ test('V104 oversized rows do not get blindly centered',()=>{
  assert.equal(delta(rect(150,450),bounds,'smart'),-2);
 });
 test('V104 shared geometry, bounded corrections, cancel and no forced focusing on append',()=>{
- assert.match(a,/const id=\+\+locateGeneration104/);assert.match(a,/el===document.activeElement&&el.isConnected/);
+ assert.match(a,/const id=\+\+locateGeneration104/);assert.match(a,/t.el===document.activeElement&&t.el.isConnected/);
  assert.match(a,/state.settings.editorLocateA2!=='off'/);assert.match(a,/locateVerify104=setTimeout/);
  assert.match(a,/innerHeight-parseFloat\(cs.bottom\)\*z-r.height/);
  assert.match(w,/const anchor=newRowAnchor104\(\).*newRowLocate104\(anchor,index\)/);
