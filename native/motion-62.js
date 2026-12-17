@@ -289,7 +289,7 @@ function glideRail62(old,{n,l,geometry:g}){
   animations.push(icon.animate(values.map(x=>({transform:`translateX(${(x-to)/z}px)`})),options));
  }
  const label=n.querySelector('button.active .nav-text41');
- if(label)animations.push(label.animate([{opacity:.15},{opacity:1}],timing62('dialog')));
+ if(label)animations.push(cqRailLabel108(label,timing62('dialog')));
  railAnimationT7B7.set(n,animations);
  const key=railMeasuredT7B7.get(n)?.key;
  if(key)railFlight62.set(n,{key,animation,duration,paths,target:g});

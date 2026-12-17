@@ -104,10 +104,10 @@ test('初次或过渡中的安全区读取沿用最近已上报值', () => {
   assert.doesNotMatch(secPlugin, /setBackgroundDrawable\(/);
 });
 
-test('交付配置：Beta 3 版本号，versionCode 递增，调试开关为布尔值', () => {
+test('交付配置：Beta 4 版本号，versionCode 递增，调试开关为布尔值', () => {
   assert.equal(typeof cfg.android.webContentsDebuggingEnabled, 'boolean');
-  assert.match(pkg.version, /^1\.26\.0-beta\.3$/);
-  assert.match(gradle, /versionName "1\.26\.0-beta\.3"/);
+  assert.match(pkg.version, /^1\.26\.0-beta\.4$/);
+  assert.match(gradle, /versionName "1\.26\.0-beta\.4"/);
   const code = Number((gradle.match(/versionCode (\d+)/) || [])[1]);
   assert.ok(code >= 13, `versionCode 应 >= 13，实际 ${code}`);
 });

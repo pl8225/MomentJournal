@@ -25,5 +25,5 @@ test('B31 staged recovery uses current session and policy inside transaction',()
  assert.ok(source('native/web-final.html').includes('atomicWrite68(rows,expected);state=next'));
 });
 test('local build checks the actual manifest version number',()=>{
- assert.ok(source('Build_Trial07.bat').includes("versionCode='107'"));
+ assert.ok(source('Build_Trial07.bat').includes("versionCode='108'"));
 });

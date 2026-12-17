@@ -2,7 +2,7 @@ name: Android original-signed APK
 on:
   workflow_dispatch:
   push:
-    tags: ['v107-*']
+    tags: ['v108-*']
 permissions:
   contents: read
 concurrency:
@@ -27,10 +27,11 @@ jobs:
         run: |
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - run: npm ci
-      - run: npm run prepare:cq107
+      - run: npm run prepare:cq108
       - name: Build and test sealed source
         env:
           MJ_CQ107_REQUIRED: "1"
+          MJ_CQ108_REQUIRED: "1"
         run: |
           set -euo pipefail
           mkdir -p output/trial07
@@ -38,25 +39,26 @@ jobs:
           npm run build
           npx --no-install cap sync android
           node scripts/sync-native-java.mjs
-          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V107.json
+          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V108.json
           npm test
           node tests/107/vendor-smoke.mjs
+          node tests/108/vendor-smoke.mjs
           npm run build
-          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V107.json
+          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V108.json
           npx --no-install cap sync android
       - name: Original signing, APK build and verification
         env:
           MJ_DEBUG_KEYSTORE_B64: ${{ secrets.MJ_ORIGINAL_DEBUG_KEYSTORE_B64 }}
-        run: bash scripts/build-gh-v107.sh
+        run: bash scripts/build-gh-v108.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MomentJournal-V107-B08-original-signed
+          name: MomentJournal-V108-B09-original-signed
           path: |
-            output/trial07/MomentJournal-Trial08-B08-v107.apk
-            output/trial07/BUILD_INPUTS_V107.json
-            output/trial07/BUILD_GATE_V107.json
-            output/trial07/APK_INFO_V107.txt
-            output/trial07/SIGNER_V107.txt
+            output/trial07/MomentJournal-Trial08-B09-v108.apk
+            output/trial07/BUILD_INPUTS_V108.json
+            output/trial07/BUILD_GATE_V108.json
+            output/trial07/APK_INFO_V108.txt
+            output/trial07/SIGNER_V108.txt
             output/trial07/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
