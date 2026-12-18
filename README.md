@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/pl8225/MomentJournal/releases">版本下载</a> ·
   <a href="./CHANGELOG.md">更新日志</a> ·
+  <a href="./SUPPORT.md">支持时记</a> ·
   <a href="./DATA_FORMAT.md">数据格式</a> ·
   <a href="https://github.com/pl8225/MomentJournal/issues">问题反馈</a>
 </p>
@@ -23,7 +24,7 @@
 
 ## 安装与更新
 
-正式版 APK 将在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**1.26.0 目前处于发布候选阶段**，发布进度见[更新日志](./CHANGELOG.md)。
+正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前版本为 1.26.0**，发布进度见[更新日志](./CHANGELOG.md)。
 
 - **首次安装**　从发布页下载 APK。页面上的 Source code 压缩包供开发使用，无法直接安装。
 - **覆盖升级**　先将独立备份保存到应用之外，再安装应用 ID 和签名一致的新版本。若提示签名冲突，请保留旧应用，先确认安装包来源。

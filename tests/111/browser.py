@@ -13,9 +13,14 @@ with sync_playwright() as pw:
 
  for lang in ['zh-CN','zh-TW','en','ja']:
   ev("lang=>{state.settings.language=lang;go('settings');openSettings55('about','about')}",lang);wait(100)
-  assert ev("app.querySelector('.mj22-brand')?.textContent.includes('V1.26.0 RC1 · V111')"),lang
+  assert ev("app.querySelector('.mj22-brand')?.textContent.includes('V1.26.0')"),lang
   p.locator('button[data-act=mj22changelog]').filter(visible=True).click();wait(100)
-  assert ev("()=>{const host=overlay.querySelector('.changes78')||app.querySelector('.changes78');if(!host)return false;const rows=[...host.querySelectorAll(':scope>details')];return rows.slice(0,11).map(d=>d.querySelector('strong').textContent).join(',')===Array.from({length:11},(_,i)=>'V'+(111-i)).join(',')&&rows[0].open&&rows[0].querySelector('.current-label79')&&rows[0].querySelector('li').textContent===changelog81[0][2][uiLocale()][0] }"),lang
+  assert ev("()=>{const host=overlay.querySelector('.changes78')||app.querySelector('.changes78');if(!host)return false;const rows=[...host.querySelectorAll(':scope>details')];return rows.slice(0,12).map(d=>d.querySelector('strong').textContent).join(',')===Array.from({length:12},(_,i)=>'V'+(112-i)).join(',')&&rows[0].open&&rows[0].querySelector('.current-label79')&&rows[0].querySelector('li').textContent===changelog81[0][2][uiLocale()][0] }"),lang
   ok('About and current changelog + historical sequence '+lang)
-  ev("closeModal()")
+  ev("closeModal();window.supportUrls112=[];window.MJDataNative.openExternal=async ({url})=>{window.supportUrls112.push(url)}")
+  assert ev("app.querySelector('.support-state84').textContent===tr('赞赏完全自愿，不影响任何功能的使用。')"),lang
+  p.locator('button[data-act=support82]').filter(visible=True).click();wait(100)
+  assert ev("supportUrls112.length===1&&supportUrls112[0]==='https://github.com/pl8225/MomentJournal/blob/HEAD/SUPPORT.md'"),lang
+  assert not ev("!!overlay.querySelector('.modal')"),lang
+  ok('Support opens external URL without modal '+lang)
  b.close()

@@ -2,7 +2,7 @@ name: Android original-signed APK
 on:
   workflow_dispatch:
   push:
-    tags: ['v111-*']
+    tags: ['v1.26.0']
 permissions:
   contents: read
 concurrency:
@@ -35,24 +35,24 @@ jobs:
           npm run build
           npx --no-install cap sync android
           node scripts/sync-native-java.mjs
-          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V111.json
+          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V112.json
           npm test
           npm run build
-          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V111.json
+          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V112.json
           npx --no-install cap sync android
       - name: Original signing, APK build and verification
         env:
           MJ_DEBUG_KEYSTORE_B64: ${{ secrets.MJ_ORIGINAL_DEBUG_KEYSTORE_B64 }}
-        run: bash scripts/build-gh-v111.sh
+        run: bash scripts/build-gh-v112.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MomentJournal-V111-B12-original-signed
+          name: MomentJournal-1.26.0-original-signed
           path: |
-            output/trial07/MomentJournal-Trial08-B12-v111.apk
-            output/trial07/BUILD_INPUTS_V111.json
-            output/trial07/BUILD_GATE_V111.json
-            output/trial07/APK_INFO_V111.txt
-            output/trial07/SIGNER_V111.txt
+            output/trial07/MomentJournal-1.26.0.apk
+            output/trial07/BUILD_INPUTS_V112.json
+            output/trial07/BUILD_GATE_V112.json
+            output/trial07/APK_INFO_V112.txt
+            output/trial07/SIGNER_V112.txt
             output/trial07/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

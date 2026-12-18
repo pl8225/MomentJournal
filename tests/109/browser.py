@@ -19,7 +19,7 @@ with sync_playwright() as pw:
  assert ev('''()=>{const t=perfettoTimeline109(diagReport57());return t.traceEvents.some(e=>e.name.startsWith('nav:'))&&t.traceEvents.some(e=>e.name==='Sampling segment')}''')
  ok('Real JS sampling generates timeline from ordinary actions')
  ev('''()=>{go('settings');openSettings55('about','perfT7B3');window.MJDataNative.exportFile=async arg=>{window.export109=arg;return {cancelled:false}}}''');p.wait_for_timeout(80);p.locator('.perf-export110>summary').click();p.locator('[data-perfetto109=export]').filter(visible=True).click();p.wait_for_timeout(80)
- assert ev("export109.name==='MomentJournal-Perfetto-V111.json'&&JSON.parse(export109.content).traceEvents.length>10")
+ assert ev("export109.name==='MomentJournal-Perfetto-V112.json'&&JSON.parse(export109.content).traceEvents.length>10")
  ok('Actual UI export calls existing native file picker adapter with valid trace JSON')
  ev('''()=>{window.bridgeCalls109=[];window.MJPerfettoNative={start:async({token})=>{bridgeCalls109.push('start');await new Promise(r=>setTimeout(r,25));return {marker:'MJ109.'+token+'.start',monoNs:'1000000000',bootNs:'2000000000',traceEnabled:true}},stop:async({token})=>{bridgeCalls109.push('stop');return {marker:'MJ109.'+token+'.stop',monoNs:'1100000000',bootNs:'2100000000',frames:[{observedMonoNs:'1050000000',totalNs:15000000}],dropped:0}},discard:async()=>{bridgeCalls109.push('discard')}};perfettoEnabled109=true;diagSet57(true);diagSet57(false)}''');p.wait_for_timeout(150)
  assert ev("perfettoResults109.length===1&&perfettoStatus109==='ready'&&bridgeCalls109.join(',')==='start,stop'")
