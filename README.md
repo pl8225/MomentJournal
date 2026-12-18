@@ -1,91 +1,71 @@
-# Moment Journal · 时记
+<h1 align="center">时记 · Moment Journal</h1>
 
-一款以个人记录、隐私保护和个性化体验为核心的 Android 日记应用。
+<p align="center">一款将日记保存在本机的 Android 应用</p>
 
-时记希望为日常生活提供一个安静、自由的记录空间：按照自己的方式整理经历、想法与生活数据，而不是被固定的记录模板所限制。
+<p align="center">
+  <a href="https://github.com/pl8225/MomentJournal/releases">版本下载</a> ·
+  <a href="./CHANGELOG.md">更新日志</a> ·
+  <a href="./DATA_FORMAT.md">数据格式</a> ·
+  <a href="https://github.com/pl8225/MomentJournal/issues">问题反馈</a>
+</p>
 
-> 当前源码版本：**1.26.0 RC1**（V111，正式候选版）。正式版尚待最终真机验收。
+## 在一天里，随时写下几行
 
-## 功能特色
+早上记下昨晚的睡眠，午后补一句灵感，晚上再写一篇长日记。时记让每一行都可以单独编辑，也可以把相关记录连起来，日后按日期、分组或关键词找回。
 
-- **日常记录**：档案、日历、分组、搜索、收藏及置顶，支持记录行独立编辑。
-- **自由编辑**：富文本与 Markdown 双模式、局部文本格式、资料卡片及关联记录。
-- **个性化外观**：主题与 DIY 配色、玻璃材质、圆角、界面缩放、动画及应用图标设置。
-- **生活数据**：心率、血氧、睡眠、进食与物质记录等信息管理；支持兼容设备的蓝牙心率记录。
-- **隐私与数据管理**：本地存储、应用锁、生物识别、加密选项、备份与恢复、历史版本及回收站。
-- **性能与稳定性**：虚拟列表、可选渲染模式、内置性能采样、Perfetto 兼容时间线与原生窗口指标。
-
-## 下载与安装
-
-正式发布后，可在本仓库的 Releases 页面获取 APK。
-
-已安装历史版本的用户请先备份数据，并使用具有相同应用 ID 和签名的 APK 覆盖升级。不要为安装更新而直接卸载旧版本。自行构建的 APK 通常不能覆盖使用不同签名安装的官方版本。
-
-## 技术架构
-
-| 模块 | 技术 |
+| 想做什么 | 在时记里 |
 | --- | --- |
-| 界面与交互 | HTML、CSS、JavaScript |
-| Android 容器 | Capacitor 8.5.3、Android WebView |
-| 原生层 | Java、Android SDK、SQLite、Android Keystore |
-| 构建 | Node.js、esbuild、Gradle |
-| 性能分析 | 应用内性能采样、Android FrameMetrics、Perfetto |
+| 写日记 | 用富文本或 Markdown 写作，给重点加上格式，把相关记录关联起来。 |
+| 回看过去 | 从日历跳到某一天，在档案中按分组查找，收藏或置顶常看的记录。 |
+| 记录身体状态 | 在文字旁记下睡眠、进食、心率和血氧，也可以连接兼容的蓝牙心率设备。 |
+| 调整阅读体验 | 自定义主题色、字号与界面缩放，按设备表现调整玻璃效果和动画。 |
+| 保护和找回记录 | 按需启用应用锁、生物识别和存储加密。误改时查看历史版本，误删时检查回收站。 |
 
-当前 Android 工程配置：minSdk 24，compileSdk / targetSdk 36。最低 SDK 配置不等于所有设备均已完成兼容性验证。
+## 安装与更新
 
-## 本地开发
+正式版 APK 将在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**1.26.0 目前处于发布候选阶段**，发布进度见[更新日志](./CHANGELOG.md)。
 
-建议使用 Node.js 22、JDK 21、Android SDK Platform 36 与 Build Tools 36.0.0。
+- **首次安装**　从发布页下载 APK。页面上的 Source code 压缩包供开发使用，无法直接安装。
+- **覆盖升级**　先将独立备份保存到应用之外，再安装应用 ID 和签名一致的新版本。若提示签名冲突，请保留旧应用，先确认安装包来源。
+- **更换设备**　先在新设备上恢复备份，核对重要记录后再清理旧设备。使用加密备份时，请另行保管密码。
 
-```bash
+## 反馈问题
+
+请在 [Issues](https://github.com/pl8225/MomentJournal/issues) 写明应用版本、Android 和 WebView 版本、复现步骤，以及预期和实际结果。
+
+如果遇到卡顿，可以用「性能采样」记录一次操作。分享前请检查截图、日志和追踪文件，隐去个人信息。请勿上传日记原文、完整备份或签名文件。
+
+<details>
+<summary><strong>开发与构建</strong></summary>
+
+界面由 HTML、CSS 和 JavaScript 实现，通过 Capacitor 8 和 Android WebView 运行。原生层使用 Java、SQLite 和 Android Keystore。
+
+建议使用 Node.js 22、JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。工程配置为 minSdk 24、targetSdk 36。
+
+在仓库根目录执行以下命令，安装依赖、运行测试并同步 Android 工程。
+
+```sh
 npm ci
 npm test
 npm run build
 npx --no-install cap sync android
 ```
 
-Web 界面开发预览（不等同于 Android 原生环境）：
+用 Android Studio 打开 `android/`，或进入该目录执行 `./gradlew assembleDebug`。Windows 使用 `gradlew.bat assembleDebug`。本地调试签名通常无法覆盖官方签名版本。
 
-```bash
-npm run preview
-```
+只预览界面时，运行 `npm run preview`，打开 `http://127.0.0.1:8765`。原生存储、生物识别和蓝牙功能需要在 Android 环境下验证。
 
-在浏览器打开 `http://127.0.0.1:8765`。
+| 入口 | 用途 |
+| --- | --- |
+| [native](./native/) · [android](./android/) | 界面、业务逻辑、原生桥接和 Android 工程 |
+| [scripts](./scripts/) · [tests](./tests/) | 构建脚本和自动化测试 |
+| [Android 工作流](./.github/workflows/android.yml) · [发布检查清单](./RELEASE_CHECKLIST_V111.md) | 构建流程和真机验收 |
+| [历史文档](./docs/history/) | 过往方案、测试记录和版本任务，供追溯时查阅 |
 
-Android 构建可使用 Android Studio 打开 `android/`，或者在完成上述步骤后执行：
+性能采样支持导出 Perfetto 兼容时间线。分析系统调度和其他进程时，需要另行采集系统追踪。
 
-```bash
-cd android
-./gradlew assembleDebug
-```
+</details>
 
-Windows 使用 `gradlew.bat assembleDebug`。本地构建与官方原签名发布流程不同；官方签名密钥不随源码分发。
+---
 
-## 项目结构
-
-```text
-native/          Web 界面、业务逻辑与原生桥接
-android/         Android 工程与原生实现
-scripts/         构建、资源准备与校验脚本
-tests/           自动化回归与性能测试
-.github/         GitHub Actions 工作流
-DATA_FORMAT.md   数据交换与兼容性说明
-```
-
-## 隐私与性能采样
-
-时记以本地记录为核心。使用应用锁、加密和独立备份时，请妥善保管自己的数据与密码。
-
-内置性能采样用于诊断卡顿与交互问题；导出的应用内时间线不等于 Android 系统级追踪。系统级 Perfetto 文件可能包含设备或其他应用的信息，请勿未经检查直接公开。
-
-## 更新与反馈
-
-版本变更见应用内「关于时记 → 更新日志」；正式发布后也可通过 GitHub Releases 查看发布说明。
-
-提交问题时，请说明应用版本、Android / WebView 版本、复现步骤及预期行为。请勿在公开反馈中上传真实日记、未脱敏的备份、签名材料或其他敏感信息。
-
-## 开发者与许可
-
-开发者：**pl8225**
-
-本项目的源码许可尚待作者正式确认。公开源码本身不代表已授予开源许可证；第三方依赖及资源遵循各自适用的许可条款。
+由 [pl8225](https://github.com/pl8225) 开发。项目尚未指定开源许可证，第三方依赖及资源遵循各自的许可条款。
