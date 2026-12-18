@@ -22,6 +22,24 @@
 | 调整阅读体验 | 自定义主题色、字号与界面缩放，按设备表现调整玻璃效果和动画。 |
 | 保护和找回记录 | 按需启用应用锁、生物识别和存储加密。误改时查看历史版本，误删时检查回收站。 |
 
+## 界面预览
+
+<p align="center">
+  <a href="./docs/screenshots/archive.webp"><img src="./docs/screenshots/archive.webp" width="23%" alt="档案首页"></a>
+  <a href="./docs/screenshots/editor.webp"><img src="./docs/screenshots/editor.webp" width="23%" alt="记录编辑"></a>
+  <a href="./docs/screenshots/calendar.webp"><img src="./docs/screenshots/calendar.webp" width="23%" alt="日历视图"></a>
+  <a href="./docs/screenshots/heart-rate.webp"><img src="./docs/screenshots/heart-rate.webp" width="23%" alt="心率广播"></a>
+</p>
+
+<p align="center">
+  <a href="./docs/screenshots/selection.webp"><img src="./docs/screenshots/selection.webp" width="23%" alt="记录行多选"></a>
+  <a href="./docs/screenshots/themes.webp"><img src="./docs/screenshots/themes.webp" width="23%" alt="主题配色"></a>
+  <a href="./docs/screenshots/settings.webp"><img src="./docs/screenshots/settings.webp" width="23%" alt="个性化设置"></a>
+  <a href="./docs/screenshots/about.webp"><img src="./docs/screenshots/about.webp" width="23%" alt="关于时记"></a>
+</p>
+
+> 截图中的日记记录均为虚构演示数据。
+
 ## 安装与更新
 
 正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前版本为 1.26.0**，发布进度见[更新日志](./CHANGELOG.md)。
