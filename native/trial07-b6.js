@@ -60,4 +60,9 @@ setupGroups55=function(){setupDiagBeforeT7B6();const controls=sh55.querySelector
  const note=document.createElement('small');note.className='muted';note.textContent=tr('一次性采样：退出后重新打开应用；如启用应用锁，则解锁后开始。');controls.append(b,note);
 };
 
-function routeResetScrollT7B6(){window.scrollTo(0,0)}
+function routeResetScrollT7B6(){
+ if(restoreVirtual114())return;
+ // The outer tab switch restores a remembered position in this same call.
+ if(navSwitchB12&&(view==='home'||view==='calendar')&&navPositionsB12.get(view)>0)return;
+ window.scrollTo(0,0);
+}
