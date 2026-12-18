@@ -42,7 +42,7 @@
 
 ## 安装与更新
 
-正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前源码为 1.26.2（V114）测试版。** 变更见[更新日志](./CHANGELOG.md)。
+正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前源码为 1.26.3（V115）测试版。** 变更见[更新日志](./CHANGELOG.md)。
 
 - **首次安装**　从发布页下载 APK。页面上的 Source code 压缩包供开发使用，无法直接安装。
 - **覆盖升级**　先将独立备份保存到应用之外，再安装应用 ID 和签名一致的新版本。若提示签名冲突，请保留旧应用，先确认安装包来源。
