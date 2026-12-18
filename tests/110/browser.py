@@ -22,10 +22,10 @@ with sync_playwright() as pw:
  ok('Capture lifecycle and native/GPU P95 display; active export disabled')
  ev("window.MJDataNative.exportFile=async arg=>{window.zip110=arg;return {cancelled:false}}")
  p.locator('.perf-export110>summary').click();p.locator('[data-perf-zip110]').click();wait(80)
- data=ev('zip110');assert data['base64'] and data['mime']=='application/zip' and data['name']=='MomentJournal-Sampling-V112.zip'
+ data=ev('zip110');assert data['base64'] and data['mime']=='application/zip' and data['name']=='MomentJournal-Sampling-V113.zip'
  with zipfile.ZipFile(io.BytesIO(base64.b64decode(data['content']))) as z:
   assert z.testzip() is None and len(z.namelist())==3
-  r=json.loads(z.read('MomentJournal-Performance-V112.json'));t=json.loads(z.read('MomentJournal-Perfetto-V112.json'));cfg=z.read('MomentJournal-SystemTrace-V112.pbtxt');assert r['versionCode']==112 and t['traceEvents'] and b'android.surfaceflinger.frametimeline' in cfg
+  r=json.loads(z.read('MomentJournal-Performance-V113.json'));t=json.loads(z.read('MomentJournal-Perfetto-V113.json'));cfg=z.read('MomentJournal-SystemTrace-V113.pbtxt');assert r['versionCode']==113 and t['traceEvents'] and b'android.surfaceflinger.frametimeline' in cfg
   assert t['metadata']['nativeClockEstimates'] and len(r['perfetto109']['nativeSessions'])==1
  ok('Real UI ZIP export via mock file picker; all 3 members parse and CRC verified')
  ev('diagClear57();diagRefreshUI57()');wait(100);assert ev("Array.from(app.querySelectorAll('.perf-native110 strong'),e=>e.textContent).join(',')==='—,—,—'")

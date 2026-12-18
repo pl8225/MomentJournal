@@ -11,7 +11,7 @@ final class PortableV1C {
     static String seal(String data,String time,String salt,SecretKey key)throws Exception {
         if(Base64.getDecoder().decode(salt).length!=16||!time.matches("[0-9T:.Z-]+"))throw new IllegalArgumentException();
         CRC32 crc=new CRC32();crc.update(data.getBytes(StandardCharsets.UTF_8));
-        String envelope="{\"format\":\"MomentJournal\",\"schemaVersion\":1,\"appVersion\":\"1.26.0\","+
+        String envelope="{\"format\":\"MomentJournal\",\"schemaVersion\":1,\"appVersion\":\"1.26.1\","+
           "\"exportType\":\"full-backup\",\"exportedAt\":\""+time+"\",\"checksumAlgorithm\":\"CRC32\",\"checksum\":\""+
           String.format(Locale.ROOT,"%08x",crc.getValue())+"\",\"data\":"+data+"}";
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key);

@@ -118,6 +118,12 @@ function summary885(compare){
   perfDisclosure89(box,tr('缓存明细'),d=>perfRaw89(d,a.cache));
  }
 }
+// The live panel only displays a ratio. Full percentiles belong to analysis/export.
+function panelFrames113(rows){
+ let n=0,slow=0;
+ for(const {interval} of rows){if(!Number.isFinite(interval))continue;n++;if(interval>24)slow++}
+ return {n,slowRatio:n?slow/n:null};
+}
 function controls885(p){
  // Move existing controls, not their handlers or state. The next-launch wrapper
  // still appends its original button into .perf-controls57 after this function.
@@ -155,7 +161,7 @@ function controls885(p){
   stateLabel.textContent=tr(diagOn57?'正在采样':sample885.segments.data.length?'已停止采样':'未开始采样');startText.textContent=tr(diagOn57?'停止采样':'开始采样');
   modes.firstChild.textContent=tr(diagOn57?'停止采样后可切换模式':'采样模式');hint.textContent=tr(perfModeHelp89[mode885]);scopes.hidden=mode885!=='target';scopes.firstChild.textContent=tr('专项采样')+' · '+tr('已选专项')+' '+scopesOn885.size+'/8';
   for(const b of p.querySelectorAll('[data-title885]')){const k=b.dataset.p885;const label=b.querySelector('.perf-choice-label90');if(label.textContent!==tr(b.dataset.title885))label.textContent=tr(b.dataset.title885);b.disabled=diagOn57&&(modes.contains(b)||scopes.contains(b));b.setAttribute('aria-pressed',String(scopes.contains(b)?scopesOn885.has(k):modes.contains(b)?k===mode885:k===label885))}
-  const data=sample885.frames.data,last=data.at(-1),prev=frameCache103;const f=prev&&prev.data===data&&prev.last===last&&prev.length===data.length?prev.stats:frames885(data.map(x=>x.interval));frameCache103={data,last,length:data.length,stats:f};const rows=diagRows57.filter(x=>x.cache.some(c=>c.layer==='page-shell:home'));
+  const data=sample885.frames.data,last=data.at(-1),prev=frameCache103;const f=prev&&prev.data===data&&prev.last===last&&prev.length===data.length?prev.stats:panelFrames113(data);frameCache103={data,last,length:data.length,stats:f};const rows=diagRows57.filter(x=>x.cache.some(c=>c.layer==='page-shell:home'));
   const drop=diagDropped57+diagTasksDropped57+diagWorkDropped58+diag88Dropped+['frames','details','segments','gestures'].reduce((n,k)=>n+sample885[k].dropped,0)+diagRows57.reduce((n,r)=>n+r.omittedSpans+(r.omittedCache||0)+(r.omittedCss||0),0);
   live.textContent=tr('慢回调')+' (>24 ms) '+(f.n?perfPct89(f.slowRatio):'—')+' · '+tr('外壳命中')+' '+rows.filter(x=>x.cache.some(c=>c.layer==='page-shell'&&c.result==='mounted')).length+'/'+rows.length+' · '+tr('丢弃或截断')+' '+drop;
  }

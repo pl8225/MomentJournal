@@ -226,6 +226,14 @@ function locateMove106(t,delta,smooth,phase){
  t.lastScroll=performance.now();t.waitUntil=Math.max(t.waitUntil,t.lastScroll+(smooth?300:80));
  locateTrace105('move',{task:t.id,phase,delta:Math.round(delta),smooth,guardMoves:t.guardMoves,placementMoves:t.placementMoves});return true;
 }
+// Ignore a transient, severely collapsed visual viewport during IME opening.
+// Confirm on animation frames, bounded even when split-screen really is tiny.
+function transientIme113(t,now){
+ if(t.imeUntil113 && now<t.imeUntil113 && locateViewport105().height<t.startHeight113*.45){
+  scheduleGuard106(t,'ime-recheck');return true;
+ }
+ return false;
+}
 function guardLocate106(t,m,now){
  if(now>=t.deadline||now<t.recoverUntil||t.guardMoves>=6)return false;
  if(locateMove106(t,locatePhysical106(m.rect,m.bounds),false,'guard')){scheduleLocate105(t,100);return true}return false;
@@ -236,13 +244,16 @@ function scheduleGuard106(t,source){
  // Coalesce notifications in one frame, never debounce the protection phase.
  locateGuardFrame106=requestAnimationFrame(()=>{
   locateGuardFrame106=0;if(!locateValid105(t))return;
+  if(transientIme113(t,performance.now()))return;
   const m=locateMeasure106(t);if(!m)return;
   locateObserve106(t,m,t.guardSource);guardLocate106(t,m,performance.now());
  });
 }
 function checkLocate105(t){
  if(!locateValid105(t)){finishLocate105(t,'invalid');return}
- const now=performance.now(),expired=now>=t.deadline,m=locateMeasure106(t);
+ const now=performance.now(),expired=now>=t.deadline;
+ if(!expired&&transientIme113(t,now)){scheduleLocate105(t,t.imeUntil113-now);return}
+ const m=locateMeasure106(t);
  if(!m){if(expired)finishLocate105(t,'no-space');else scheduleLocate105(t,100);return}
  const {row,bounds,rect,geometry}=m;locateObserve106(t,m,'settle');
  const signature=[geometry.height,geometry.offset,bounds.top,bounds.bottom].map(v=>Math.round(v)).join(':');
@@ -271,7 +282,7 @@ function locateRequest104(force=false){
  // Focusin and click may be one gesture. Typing must not restart an active IME transaction.
  if(locateValid105(existing)&&existing.el===el&&(!force||now-existing.started<180)){scheduleGuard106(existing,force?'same-focus':'input');return}
  cancelLocate87();locateFocusA2=el;const id=++locateGeneration104,entry=current()?.id;
- const t=locateTask105={id,entry,el,force,initial:true,started:now,deadline:now+(force?1800:650),changed:now,lastScroll:now,waitUntil:now+(force?120:60),signature:'',guardMoves:0,placementMoves:0,checks:0,recoverUntil:0,maxHidden:0,maxHiddenRatio:0,fullEpisodes:0,hiddenMs:0,lastObserved:null,wasHidden:false,sampleY:scrollY,direction:0,reversals:0,appDirection:0,appReversals:0};
+ const t=locateTask105={id,entry,el,force,initial:true,startHeight113:locateViewport105().height,started:now,deadline:now+(force?1800:650),changed:now,lastScroll:now,waitUntil:now+(force?120:60),signature:'',guardMoves:0,placementMoves:0,checks:0,recoverUntil:0,maxHidden:0,maxHiddenRatio:0,fullEpisodes:0,hiddenMs:0,lastObserved:null,wasHidden:false,sampleY:scrollY,direction:0,reversals:0,appDirection:0,appReversals:0};
  locateUntilA2=Date.now()+(force?1800:650);
  locateTrace105('start',{task:id,force,mode,height:locateViewport105().height,scrollY});scheduleLocate105(t,force?120:90);
 }
@@ -286,7 +297,16 @@ function viewportChanged105(source){
  if(h>old+1&&locateBaseline105-locateMin105>=80&&h>=locateBaseline105-32&&h-locateMin105>=48){locateClosing87=true;cancelLocate87();locateMin105=h;locateTrace105('keyboard-close',{height:h});return}
  const t=locateTask105;if(locateValid105(t)){
   const now=performance.now();t.changed=now;
-  if(h<old-2)t.recoverUntil=0;else if(h>old+2&&h-locateMin105>=24)t.recoverUntil=now+160;
+  if(h<old-2){
+   t.recoverUntil=0;
+   if(t.initial&&!t.imeUntil113&&h<t.startHeight113*.45){
+    t.imeUntil113=Math.min(t.deadline,now+80);
+    locateTrace105('viewport-hold',{task:t.id,height:h});
+   }
+  }else if(h>old+2&&h-locateMin105>=24){
+   // If the temporary collapse was filtered, protect the real viewport now.
+   t.recoverUntil=t.imeUntil113&&now<=t.imeUntil113?0:now+160;
+  }
   scheduleGuard106(t,source);scheduleLocate105(t,100);
  }
 }
