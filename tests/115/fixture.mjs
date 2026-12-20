@@ -15,7 +15,7 @@ export function fixture(mode='center',y=395,height=90){
  state:{settings:{editorLocateA2:mode,editorGapA2:36,editorTopGapA6:72,editorSmoothA2:true,uiZoom:100}},
  syncDock46Now(){},motion20:()=>true,requestAnimationFrame:f=>{queue.set(++id,f);return id},cancelAnimationFrame:k=>queue.delete(k),
  detail885:(_,n,x)=>{trace.push(x);if(x.stage==='move')steps.push(x.delta)},getSelection:()=>null};
- vm.runInNewContext(code,c);
+ vm.runInNewContext(code,c);c.getEpoch=()=>vm.runInContext('locateGeneration104',c);
  const emit=(k,e={})=>{for(const f of events[k]||[])f({target:field,...e})};
  function at(time){now=time;const run=[...queue.values()];queue.clear();run.forEach(f=>f(now))}
  function tick(ms){const until=now+ms;while(now+16<=until){now+=16;const run=[...queue.values()];queue.clear();run.forEach(f=>f(now))}now=until}

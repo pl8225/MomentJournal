@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fixture} from '../115/fixture.mjs';
+const rows=JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)));
+for(const hz of [60,90,120])for(const row of rows)test('V125 '+row.mode+' '+row.segment+'/'+row.serial+' @'+hz,()=>{
+ const r=fixture(row.mode,row.top,row.height);
+ const size=(inner,vh)=>{r.c.innerHeight=r.c.document.scrollingElement.clientHeight=inner;r.resize(vh)};
+ size(row.inner,row.inner);r.c.state.settings.editorSmoothA2=false;r.emit('focusin');
+ const end=row.events.at(-1)?.[0]??0;
+ let k=0,n=0,min=1000;const path=[];
+ for(let t=0;t<1000;t+=1000/hz){
+  while(k<row.events.length&&row.events[k][0]<=t){
+   const [,type,v,h]=row.events[k++];
+   if(type==='size')size(v,h);
+   else{r.c.scrollY=600+v-row.y;r.emit('scroll',{target:r.c.document})}
+  }
+  r.at(t);const box=r.row.getBoundingClientRect();
+  min=Math.min(min,box.bottom-129);
+  if(n!==r.moves.length){n=r.moves.length;path.push([Math.round(t),r.c.scrollY-600+row.y,r.c.window.visualViewport.height])}
+ }
+ const b=r.row.getBoundingClientRect();
+ console.log(JSON.stringify({hz,id:row.segment+'/'+row.serial,mode:row.mode,min,top:b.top,path,end,steps:r.steps}));
+ if(row.mode==='off'){
+  assert.equal(n,0);assert.equal(b.top,41,'external-only trace must still reproduce the obstruction');return;
+ }
+ assert.ok(r.steps.length<=1,'do not spend two placements on one pan');
+ assert.ok(path.every(([t,,h])=>t>=end&&h===462),'write during ongoing external displacement');
+ assert.ok(b.top>=128&&b.bottom<=460);
+ if(row.mode==='center')assert.ok(Math.abs((b.top+b.bottom)/2-294)<=2);
+ else assert.ok(b.top<=166,'do not force the top alignment offset in smart mode');
+});
+test('composition interrupts an active centering trajectory, then resumes visibility only',()=>{
+ const r=fixture('center',380,55);r.resize(462);r.emit('focusin');r.tick(115);
+ r.emit('compositionstart');const count=r.moves.length;r.emit('input',{isComposing:true});r.tick(520);
+ assert.equal(r.moves.length,count);r.emit('compositionend');r.tick(350);assert.equal(r.moves.length,count);
+});
+test('non-collapsed selection at click cannot recreate a cancelled task',()=>{
+ const r=fixture('center',343,55);r.field.contains=()=>true;
+ r.field.closest=s=>s==='[data-index]'?r.field:r.row;r.c.getSelection=()=>({isCollapsed:false,anchorNode:{},focusNode:{}});
+ r.field.getBoundingClientRect=()=>r.row.getBoundingClientRect();
+ r.emit('focusin');r.emit('selectionchange');r.emit('click');r.tick(500);assert.equal(r.moves.length,0);
+});
+test('off focus cancels a pending editor restoration even with no placement task',()=>{
+ const r=fixture('off');const value=()=>r.c.getEpoch();
+ // Use an injected getter only in the fixture to reproduce the renderer guard.
+ const old=value();r.emit('focusin');assert.notEqual(old,value());r.tick(700);assert.deepEqual(r.moves,[]);
+});
+test('focus moving to another row cancels the original task and viewport watch',()=>{
+ const r=fixture('center',380,50);r.emit('focusin');r.resize(462);r.tick(112);
+ const second={...r.field,closest:()=>({...r.row,getBoundingClientRect:()=>({top:269,bottom:319,height:50,left:0,right:330})})};
+ r.emit('focusout');r.c.document.activeElement=second;r.emit('focusin',{target:second});const n=r.moves.length;r.tick(500);
+ assert.equal(r.moves.length,n);
+});
