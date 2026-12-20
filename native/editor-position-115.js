@@ -308,7 +308,13 @@ const editorPosition115=(()=>{
      if(!beforeResize&&!yieldLower&&!yieldUpper&&delta&&(smart||hidden&&(external||yielding))&&(!t.rescued||external||hidden)&&t.moves<3){
       t.coverSince=null;
       const to=clamp(from+(smart&&delta<0&&state.settings.editorNeighborA6?scrollPlan115(t,area,z):delta));
-      if(Math.abs(to-from)>1){place(t,to,false,area,sz,now);t.rescued=true;t.key=null}
+      if(Math.abs(to-from)>1){
+       // A fresh smart focus can use the normal motion owner even before
+       // settlement. Keep typing and emergency corrections during a pan instant.
+       const smooth=smart&&t.kind==='focus'&&!t.moves&&!t.awaitPan&&!t.panLive&&
+        !t.panCount&&state.settings.editorSmoothA2&&motion20();
+       place(t,to,smooth,area,sz,now);t.rescued=true;t.key=null;
+      }
      }
     }
    }

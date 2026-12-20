@@ -83,3 +83,21 @@ test('unmatched visual height or real external pan takes precedence over a nativ
  assert.deepEqual(r.moves,[]);r.c.scrollY+=20;r.emit('scroll',{target:r.c.document});r.resize(462);
  r.tick(32);assert.deepEqual(r.moves,[]);
 });
+
+for(const [y,h] of [[573,63],[430,63],[105,63]])test('smart focus animates early visibility correction '+y,()=>{
+ for(const [smooth,global] of [[true,true],[true,false],[false,true]]){
+  const r=fixture('smart',y,h);r.c.state.settings.editorSmoothA2=smooth;r.c.motion20=()=>global;
+  if(y===105)r.resize(462);
+  r.emit('focusin');if(y!==105)r.resize(462);r.tick(700);
+  const target=600+(y<129?y-129:y+h-459);
+  assert.equal(r.steps.length,1);
+  assert.equal(r.moves.at(-1),target);
+  assert.equal(r.moves.length>1,smooth&&global);
+  assert.ok(r.moves.every((v,i)=>(v-(r.moves[i-1]??600))*(target-600)>=0));
+ }
+});
+test('smart motion releases ownership on drag',()=>{
+ const r=fixture('smart',573,63);r.emit('focusin');r.resize(462);r.tick(55);
+ assert.ok(r.moves.length&&r.c.scrollY<777);r.emit('touchmove');const n=r.moves.length;
+ r.tick(500);assert.equal(r.moves.length,n);
+});
