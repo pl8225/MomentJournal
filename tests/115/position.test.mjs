@@ -1,27 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import {readFileSync} from 'node:fs';
-const code=readFileSync(new URL('../../native/editor-position-115.js',import.meta.url),'utf8');
-function fixture(mode='center',y=395,height=90){
- let now=0,id=0;const queue=new Map(),events={},moves=[],steps=[],trace=[];
- const on=(k,f)=>{(events[k]??=[]).push(f)};
- const shell={querySelectorAll:()=>[]};
- const row={isConnected:true,closest:s=>s==='.editor-shell'?shell:null,parentElement:{querySelector:()=>null},
-  getBoundingClientRect:()=>({top:y+600-c.scrollY,bottom:y+600-c.scrollY+height,left:0,right:350,height})};
- const field={isConnected:true,isContentEditable:true,matches:()=>true,closest:()=>row,getBoundingClientRect:()=>row.getBoundingClientRect()};
- const visualViewport={height:754,offsetTop:0,addEventListener:on};
- const c={performance:{now:()=>now},window:{visualViewport,addEventListener:on,scrollTo:({top})=>{moves.push(top);c.scrollY=top}},
- document:{addEventListener:on,activeElement:field,scrollingElement:{clientHeight:754,scrollHeight:5000}},app:{addEventListener:on,querySelector:s=>s.includes('journal-line')?row:null},
- innerWidth:361,innerHeight:754,scrollY:600,insetA2:{top:126,bottom:0},view:'editor',startupLocked39:false,
- state:{settings:{editorLocateA2:mode,editorGapA2:36,editorTopGapA6:72,editorSmoothA2:true,uiZoom:100}},
- syncDock46Now(){},motion20:()=>true,requestAnimationFrame:f=>{queue.set(++id,f);return id},cancelAnimationFrame:k=>queue.delete(k),
- detail885:(_,n,x)=>{trace.push(x);if(x.stage==='move')steps.push(x.delta)},getSelection:()=>null};
- vm.runInNewContext(code,c);
- const emit=(k,e={})=>{for(const f of events[k]||[])f({target:field,...e})};
- function tick(ms){const until=now+ms;while(now+16<=until){now+=16;const run=[...queue.values()];queue.clear();run.forEach(f=>f(now))}now=until}
- return {c,field,row,shell,tick,emit,moves,steps,trace,resize(h){visualViewport.height=h;emit('resize')}};
-}
+import {fixture} from './fixture.mjs';
 for(const mode of ['center','smart','top','bottom'])test('IME geometry replay / '+mode,()=>{
  for(const [y,lag] of [[398,29],[413,34],[371,61],[452,20],[356,34]]){
  const r=fixture(mode,y);r.emit('focusin');r.tick(138);r.resize(170);r.tick(lag);
@@ -74,4 +53,51 @@ test('Markdown long line uses a temporary caret probe and removes it before draw
  r.c.document.createElement=k=>({style:{},append(){},setAttribute(){},remove(){removed++},getBoundingClientRect:()=>k==='div'?{width:300,top:0}:{top:450,height:20}});
  r.emit('focusin');r.resize(462);r.tick(700);assert.deepEqual(r.steps,[246]);assert.ok(removed>=1);
  assert.ok(!JSON.stringify(r.trace).includes('abc'));
+});
+
+test('117: center survives IME plateau and native pan during interpolation',()=>{
+ for(const pan of [0,35]){
+  const r=fixture('center',365,60);r.emit('focusin');r.resize(610);r.tick(108);
+  r.c.scrollY+=pan;r.resize(500);r.tick(32);r.resize(450);r.tick(700);
+  const b=r.row.getBoundingClientRect();assert.ok(Math.abs(b.top+30-288)<1,JSON.stringify(r.moves));
+  assert.ok(r.moves.every((y,i)=>y>= (r.moves[i-1]??600)&&y<=707));
+ }
+});
+test('117: native scroll alone cannot abandon a live centering request',()=>{
+ const r=fixture('center',380,60);r.emit('focusin');r.resize(470);r.tick(150);r.c.scrollY+=26;r.tick(600);
+ assert.ok(Math.abs(r.row.getBoundingClientRect().top+30-298)<1,JSON.stringify(r.moves));
+});
+test('117: visible smart row never moves for a clipped neighbor',()=>{
+ const r=fixture('smart',140,40);r.c.state.settings.editorNeighborA6=true;
+ r.row.previousElementSibling={matches:()=>true,getBoundingClientRect:()=>({top:65})};
+ r.emit('focusin');r.resize(460);r.tick(500);assert.deepEqual(r.moves,[]);
+});
+test('117: off does not restore pre-render anchor or respond to resize',()=>{
+ const r=fixture('off');const old=r.c.newRowAnchor104();r.c.scrollY+=60;r.c.newRowLocate104(old,1);
+ r.emit('focusin');r.resize(470);r.tick(700);assert.deepEqual(r.moves,[]);
+});
+test('117: a pending center must not scroll during gradual close',()=>{
+ const r=fixture('center',200);r.resize(470);r.emit('focusin');r.tick(32);
+ for(const h of [500,580,660,754]){r.resize(h);r.tick(84)}
+ r.tick(500);assert.deepEqual(r.moves,[]);
+});
+test('117: stale toolbar geometry cannot drive the next interpolated frame',()=>{
+ const r=fixture('center',395,60);r.emit('focusin');r.resize(470);r.tick(144);
+ r.c.insetA2.top=236;r.tick(700);
+ assert.ok(Math.abs(r.row.getBoundingClientRect().top+30-353)<1,JSON.stringify(r.moves));
+});
+
+test('117: visual viewport pan changes center without stale motion',()=>{
+ const r=fixture('center',360,40);r.resize(470);r.emit('focusin');r.tick(130);
+ r.c.window.visualViewport.offsetTop=165;r.emit('scroll');r.tick(600);
+ const b=r.row.getBoundingClientRect();assert.ok(Math.abs(b.top+20-400)<1);
+});
+test('117: later smaller keyboard viewport reuses only live focus intent',()=>{
+ for(const cancel of [true,false]){
+  const r=fixture('center',245,40);r.emit('focusin');r.resize(530);r.tick(500);
+  const n=r.moves.length;if(cancel)r.emit('touchmove');
+  r.resize(450);r.tick(500);
+  if(cancel)assert.equal(r.moves.length,n);
+  else assert.ok(Math.abs(r.row.getBoundingClientRect().top+20-288)<1);
+ }
 });

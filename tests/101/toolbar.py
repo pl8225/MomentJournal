@@ -1,6 +1,7 @@
 """B46: targeted real touch, cache scope, observed task overlap and virtual measurement tests.
 Desktop Chromium / mocked storage, no Android performance claim."""
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 import re,json,sys,os,statistics
 root=Path(__file__).resolve().parents[2]
@@ -9,7 +10,7 @@ mock=(root/'tests/alpha3-browser.py').read_text().split("mock='''",1)[1].split("
 fixture=(root/'tests/trial07-b6-performance.py').read_text().split("fixture='''",1)[1].split("'''",1)[0]
 results=[]
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);errors=[]
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage']);errors=[]
  def record(case,detail=None):
   results.append({'case':case,'detail':detail});print('PASS',case,detail,flush=True);Path(sys.argv[1]).write_text(json.dumps(results,ensure_ascii=False,indent=2))
  def boot(path):

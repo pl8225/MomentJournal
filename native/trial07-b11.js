@@ -38,7 +38,8 @@ style65.textContent+=`${motionScope62} #app .grid-section-trial01[data-height-tr
 const drawContext65Base=drawContextA6;
 drawContextA6=function(el){drawContext65Base(el);if(state.settings.ctxNoteA3==='row')return;const c=el.querySelector('.compact-context'),s=c?.querySelector(':scope>.subchips'),n=c?.querySelector(':scope>.symptom-btn32');if(s&&n&&!state.settings.ctxStartA5&&(s.nextElementSibling===n||s.nextElementSibling?.matches('.context-summary:empty'))){const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:var(--ctxGapA3,6px);margin-top:var(--ctxGapA3,6px)';s.before(wrap);s.style.cssText+=';margin:0;flex:0 1 auto;min-width:0;width:auto';wrap.append(s,n)}};
 const stickyDetail65Base=syncSettingsDetailB4;
-syncSettingsDetailB4=function(){const r=stickyDetail65Base();if(view==='settings'&&sh55?.isConnected){const n=sh55.querySelector(':scope>.settings-nav');if(n){const z=state.settings.uiZoom/100||1,c=getComputedStyle(n);
+syncSettingsDetailB4=function(){const r=stickyDetail65Base();if(view==='settings'&&sh55?.isConnected){const n=sh55.querySelector(':scope>.settings-nav');if(n){if(hiddenSettingsRail121(n)){n.classList.remove('stuck42');setVar52(sh55,'--settings-cover65','0px');return r}
+  const z=state.settings.uiZoom/100||1,c=getComputedStyle(n);
   const height=c.display==='none'?0:n.getBoundingClientRect().height/z;
   if(!height)n.classList.remove('stuck42');
   setVar52(sh55,'--settings-cover65',(height?Math.max(0,(parseFloat(c.top)||0)+height):0)+'px')}}return r};
@@ -75,7 +76,7 @@ closeDateA4=function(){const d=dateLayerA4;if(!d)return false;clearDateExit65();
  if(!motionEnabled62()||document.hidden||startupLocked39||!d.input.isConnected||overlay.querySelector('input[type=password]'))return closeDate65Base();
  const panel=d.layer.querySelector('.a4-date-panel');if(!panel)return closeDate65Base();const c=getComputedStyle(panel),from={transform:c.transform,opacity:c.opacity};
  const r=closeDate65Base();if(!r)return r;d.layer.dataset.exit65='';d.layer.inert=true;d.layer.style.pointerEvents='none';document.body.append(d.layer);
- const a=panel.animate([from,{transform:'translateY(6px) scale(.98)',opacity:0}],{duration:Math.min(160,timing62('dialog').duration),easing:'ease-in',fill:'forwards'});dateExit65={layer:d.layer,a};a.onfinish=a.oncancel=()=>{if(dateExit65?.a===a)clearDateExit65()};return r;
+ const a=panel.animate([from,{transform:'translateY(6px) scale(.98)',opacity:0}],{duration:Math.min(160,timing62('dialog').duration),easing:'ease-in',fill:'forwards'});dateExit65={layer:d.layer,a:watch116(a)};a.onfinish=a.oncancel=()=>{if(dateExit65?.a===a)clearDateExit65()};return r;
 };
 const dateOpen65Base=openDateA4;openDateA4=function(...args){clearDateExit65();const r=dateOpen65Base(...args);clearDateExit65();return r};
 const modal65Base=modal;modal=function(...args){clearDateExit65();return modal65Base(...args)};

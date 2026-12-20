@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "tests\106\visibility.py", line 18, in <module>
+    ev('a=>seed104("smart",a[0],100,a[1],"sticky-smart")',[fmt,glass]);wait(200);ev('place106(14,245)');wait(150)
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\sync_api\_generated.py", line 17106, in evaluate
+    self._sync(
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\_sync_base.py", line 125, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\page.py", line 895, in evaluate
+    return await self._main_frame.evaluate(expression=expression, arg=arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\frame.py", line 380, in evaluate
+    result = await self._channel.evaluateExpression(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\channel_owner.py", line 410, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\channel_owner.py", line 394, in finish
+    raise e from None
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\channel_owner.py", line 353, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\wndokdx\Documents\Codex\2026-12-13\moment-journal-v62-e-momentjournal-alpha7\work\pylib\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Page.evaluate: ReferenceError: locateBounds104 is not defined
+    at window.geometry104 (eval at evaluate (:377:30), <anonymous>:1:509)
+    at window.place106 (eval at evaluate (:377:30), <anonymous>:1:598)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:1)
+    at eval (<anonymous>)
+    at UtilityScript.evaluate (<anonymous>:377:30)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)

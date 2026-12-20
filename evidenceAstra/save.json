@@ -1,0 +1,11 @@
+{
+  "missing reply reconciles latest edit": true,
+  "pending rerender is not saved": true,
+  "late resolution cannot regress ack": true,
+  "storage failure remains dirty": true,
+  "synchronous retry and stale sequence": true,
+  "timeout before native write": true,
+  "incorrect acknowledgement triggers verified barrier": true,
+  "foreign update never overwritten": true,
+  "no page errors": true
+}

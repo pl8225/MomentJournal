@@ -27,9 +27,8 @@ const show66Base=showSettings55;showSettings55=function(...args){const result=sh
 // Search/favourites still use the same settings group; an active modified-only
 // filter must not prevent the user from reaching the filter itself.
 const filter66Base=filterModified58;filterModified58=function(...args){const result=filter66Base(...args);if(sh55?.isConnected&&detail55==='settingsnav')relocateSettingsMode66();return result};
-// Visible motion uses a single transform/opacity animation on the actual editor
-// shell; no artificial delay or DOM clone. Respect page and reduced motion gates.
-const editorOpen66Base=openEntry;openEntry=function(...args){const old=view,result=editorOpen66Base(...args);if(old!=='editor'&&view==='editor'&&motionEnabled62()&&state.settings.pageAnim32){const el=app.querySelector('.editor-shell');if(el){el.removeAttribute('data-enter64');el.classList.remove('mj-enter');el.animate([{transform:'translateY(9px)',opacity:.66},{transform:'translateY(0)',opacity:1}],timing62('route')).id='editor66'}}return result};
+// Route entrance now belongs to enterRoute116; never transform the shield ancestor.
+
 // Timestamp is generated presentation, not a user-selected format. Move the
 // caret outside a terminal timestamp and remove empty generated spans on input.
 const caret66Base=richSetCaret28;richSetCaret28=function(el,raw,pos,focus=false){caret66Base(el,raw,pos,focus);const sel=getSelection();if(!el||!sel?.isCollapsed||!sel.rangeCount)return;const r=sel.getRangeAt(0),n=r.startContainer,stamp=(n.nodeType===1?n:n.parentElement)?.closest('.timestamp32');if(!stamp||!el.contains(stamp))return;const tail=document.createRange();tail.selectNodeContents(stamp);tail.setStart(n,r.startOffset);if(!tail.toString()){r.setStartAfter(stamp);r.collapse(true);sel.removeAllRanges();sel.addRange(r)}};

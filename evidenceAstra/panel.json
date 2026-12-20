@@ -1,0 +1,7 @@
+[
+  "Four independent sections; native control and export relocated; no outer border",
+  "Capture lifecycle and native/GPU P95 display; active export disabled",
+  "Real UI ZIP export via mock file picker; all 3 members parse and CRC verified",
+  "Clear resets visible native metrics",
+  "557 synthetic records; virtual node order and contiguous windows at six positions"
+]

@@ -100,7 +100,6 @@ function placeCapsuleA3(){
 }
 const refreshCapA3=refreshCapsule41;
 refreshCapsule41=function(){refreshCapA3();placeCapsuleA3()};
-const archA3=hrArchive19;hrArchive19=function(){archA3();for(let c of overlay.querySelectorAll('.record-list19 .trash-row19')){let del=c.querySelector('[data-act^="hrdelete19:"]'),h=c.querySelector('h3');if(del&&h){let details=document.createElement('details');details.style.marginLeft='auto';details.innerHTML='<summary aria-label="更多">'+icon('more')+'</summary>';details.append(del);let row=document.createElement('div');row.className='a3-backup-head';h.before(row);row.append(h,details)}}};
 // Backup cards: only derive dates and encryption state from recognized file payloads or provider metadata.
 let backupFilterA3={folder:'all',local:'all'},backupSortA3={folder:'new',local:'new'},backupListEpochA3=0;
 function backupDateA3(t){let d=new Date(t);return Number.isFinite(d.getTime())&&t>0?day(d)+' '+time(d,true):tr('时间未知')}

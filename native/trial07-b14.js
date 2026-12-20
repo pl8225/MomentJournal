@@ -85,22 +85,32 @@ mj23Toggle=function(key,input){
 let flight68=null,revision68=0,sequence68=0;
 function nativeAsync68(){return typeof journalSession68==='string'&&typeof db253?.commitJournal68==='function'&&typeof ND260?.saveJournalAsync68==='function'}
 const writeSync68Base=writeState58;
-function serialize885(){
+function serialize885(saveId121){
  const t=diagOn57&&deep885('save')?performance.now():null;
- try{return JSON.stringify(state)}finally{if(t!==null)detail885('save','serialize',{durationMs:diagRound57(performance.now()-t)})}
+ try{return JSON.stringify(state)}finally{if(t!==null)detail885('save','serialize',{saveId121,durationMs:diagRound57(performance.now()-t)})}
 }
 writeState58=function(){
  if(!nativeAsync68())return writeSync68Base();
  if(loadError||mj25Conflict)return false;
  invalidateRouteDataT7B2();const start=diagOn57?performance.now():null;
  try{
-  const next=serialize885(),pending=flight68;
+  const saveId121=sequence68+1,next=serialize885(saveId121),pending=flight68;
   const seq=String(++sequence68);
   const bridge=diagOn57&&deep885('save')?performance.now():null;
-  const status=pending?.next===next&&typeof db253.confirmJournal72==='function'
-   ?result253('confirmJournal72',journalSession68,seq,mj25Disk,next)
-   :result253('commitJournal68',journalSession68,seq,mj25Disk,pending?.next??null,next);
-  if(bridge!==null)detail885('save','sync-bridge',{durationMs:diagRound57(performance.now()-bridge),ok:status==='committed'});
+  const confirm=pending?.next===next&&typeof db253.confirmJournal72==='function';
+  let status,us121;
+  try{
+   if(bridge!==null&&!confirm&&typeof db253.profileJournal121==='function'){
+    const r=JSON.parse(db253.profileJournal121(journalSession68,seq,mj25Disk,pending?.next??null,next));
+    status=r?.ok===true?r.value:null;
+    if(Array.isArray(r?.us121)&&r.us121.length===9&&r.us121.every(v=>v===null||Number.isSafeInteger(v)&&v>=0))us121=r.us121;
+   }else status=confirm?result253('confirmJournal72',journalSession68,seq,mj25Disk,next)
+    :result253('commitJournal68',journalSession68,seq,mj25Disk,pending?.next??null,next);
+  }finally{
+   if(bridge!==null)detail885('save','sync-bridge',{saveId121,route:view,
+    cause:positioningPreference121?'position-setting':favoriteScope99?'favorite':confirm?'pending-confirm':typing58?'typing':writePending58?'flush':'barrier',
+    durationMs:diagRound57(performance.now()-bridge),ok:status==='committed',us121});
+  }
   if(status!=='committed'){if(status==='conflict'||status==='stale')mj25Conflict=true;throw Error('commit rejected')}
   if(pending)clearTimeout(pending.watchdog);
   flight68=null;mj25Disk=next;scheduleAutomaticT7B5();return true;

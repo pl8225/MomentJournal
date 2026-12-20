@@ -1,5 +1,6 @@
 """Chromium integration; native bridge mocked; ZIP parsed using Python stdlib."""
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 import re,json,sys,io,zipfile,base64
 root=Path(__file__).resolve().parents[2]
@@ -7,7 +8,7 @@ mock=(root/'tests/alpha3-browser.py').read_text().split("mock='''",1)[1].split("
 fixture=(root/'tests/trial07-b6-performance.py').read_text().split("fixture='''",1)[1].split("'''",1)[0]
 html=re.sub(r'<script src="js/[^\"]+"></script>','',re.sub(r'<meta[^>]*http-equiv=["\']Content-Security-Policy["\'][^>]*>','',(root/'www/index.html').read_text(),flags=re.I));js=(root/'www/js/app-alpha1.js').read_text();results=[]
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);p=b.new_page(viewport={'width':361,'height':754},is_mobile=True,has_touch=True,locale='zh-CN');errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.set_content(html);p.add_script_tag(content=mock);p.add_script_tag(content=js);p.wait_for_timeout(250);ev=p.evaluate;wait=p.wait_for_timeout
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage']);p=b.new_page(viewport={'width':361,'height':754},is_mobile=True,has_touch=True,locale='zh-CN');errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.set_content(html);p.add_script_tag(content=mock);p.add_script_tag(content=js);p.wait_for_timeout(250);ev=p.evaluate;wait=p.wait_for_timeout
  def ok(name):
   assert not errors,errors;results.append(name);print('PASS',name,flush=True);Path(sys.argv[1]).write_text(json.dumps(results,ensure_ascii=False,indent=2))
  ev("go('settings');openSettings55('about','perfT7B3')");wait(100)
@@ -22,10 +23,11 @@ with sync_playwright() as pw:
  ok('Capture lifecycle and native/GPU P95 display; active export disabled')
  ev("window.MJDataNative.exportFile=async arg=>{window.zip110=arg;return {cancelled:false}}")
  p.locator('.perf-export110>summary').click();p.locator('[data-perf-zip110]').click();wait(80)
- data=ev('zip110');assert data['base64'] and data['mime']=='application/zip' and data['name']=='MomentJournal-Sampling-V115.zip'
+ data=ev('zip110');assert data['base64'] and data['mime']=='application/zip' and data['name']==f'MomentJournal-Sampling-V{ev("MJ_BUILD_CODE")}.zip'
  with zipfile.ZipFile(io.BytesIO(base64.b64decode(data['content']))) as z:
   assert z.testzip() is None and len(z.namelist())==3
-  r=json.loads(z.read('MomentJournal-Performance-V115.json'));t=json.loads(z.read('MomentJournal-Perfetto-V115.json'));cfg=z.read('MomentJournal-SystemTrace-V115.pbtxt');assert r['versionCode']==115 and t['traceEvents'] and b'android.surfaceflinger.frametimeline' in cfg
+  code=ev('MJ_BUILD_CODE')
+  r=json.loads(z.read(f'MomentJournal-Performance-V{code}.json'));t=json.loads(z.read(f'MomentJournal-Perfetto-V{code}.json'));cfg=z.read(f'MomentJournal-SystemTrace-V{code}.pbtxt');assert r['versionCode']==code and t['traceEvents'] and b'android.surfaceflinger.frametimeline' in cfg
   assert t['metadata']['nativeClockEstimates'] and len(r['perfetto109']['nativeSessions'])==1
  ok('Real UI ZIP export via mock file picker; all 3 members parse and CRC verified')
  ev('diagClear57();diagRefreshUI57()');wait(100);assert ev("Array.from(app.querySelectorAll('.perf-native110 strong'),e=>e.textContent).join(',')==='—,—,—'")

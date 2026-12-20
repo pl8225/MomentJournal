@@ -1,0 +1,35 @@
+import {start,browser} from '../885/browser.mjs';
+import assert from 'node:assert/strict';
+try{
+ const {run,wait,errors}=await start(process.argv[2]);
+ await run(`Object.assign(state.settings,{motion62:true,nav32:'d',animations:true,animationSpeed:240,expandAnim32:true,ctxStartA5:false,editorSmoothA2:true,editorLocateA2:'smart'});
+ applyTheme();go('home')`);
+ await wait(430);
+ const bottom=await run(`go('calendar');
+ const l=app.querySelector('.nav-slide43'),anim=l.getAnimations().find(x=>x.effect.getKeyframes()[0].transform);
+ anim.pause();anim.currentTime=80;
+ const b=l.getBoundingClientRect();
+ go('home');const c=app.querySelector('.nav-slide43').getBoundingClientRect();
+ return {dx:c.x-b.x,dw:c.width-b.width}`);
+ console.log('pill retarget',bottom);
+ await wait(440);
+ await run('openEntry(state.entries[0].id)');
+ await wait(350);
+ const fold=await run(`const section=app.querySelector('.compact-context'),base=section.getBoundingClientRect().height;
+ toggleContext25();const a=section._disclosure25;a.pause();a.currentTime=60;
+ const mid=section.getBoundingClientRect().height;toggleContext25();
+ const after=section.getBoundingClientRect().height;
+ return {base,mid,after,diff:after-mid}`);
+ console.log('metadata reversal',fold);
+ await wait(490);
+ const end=await run(`const s=app.querySelector('.compact-context');return {open:contextOpen,height:s.getBoundingClientRect().height,clean:!s._disclosure25&&!s.style.overflow}`);
+ console.log('metadata end',end);
+ const row=await run(`app.querySelector('.add-line').click();const row=app.querySelector('.journal-line:last-of-type')||[...app.querySelectorAll('.journal-line')].at(-1);
+ const a=row.getAnimations()[0];return {id:a?.id,ms:a?.effect.getTiming().duration,geometry:a?.effect.getKeyframes().some(k=>!!k.transform)}`);
+ console.log('row',row);
+ assert.deepEqual(errors,[]);
+ assert.ok(Math.abs(bottom.dx)<1&&Math.abs(bottom.dw)<1);
+ assert.ok(Math.abs(fold.diff)<1&&Math.abs(fold.mid-fold.base)>1);
+ assert.ok(!end.open&&end.clean&&Math.abs(end.height-fold.base)<1);
+ assert.ok(row.id==='append118'&&!row.geometry&&row.ms===223);
+}finally{await browser.close()}

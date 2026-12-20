@@ -168,6 +168,12 @@ html[data-motion="on"] .tool-setting.dragging,html[data-motion="on"] .v12-toolba
 .layout30 .line-preview{position:relative;min-height:30px!important}
 .layout30 .line-preview .paragraph{margin:0!important}
 .layout30 .line-input{min-height:30px!important}
+/* Match resizeLine's integer CSS pixels, including its lower bound and spare descent.
+   Explicit inline heights from subsequent edits still take precedence. */
+.line-editor[data-natural119] textarea.line-input{
+ field-sizing:content;
+ height:calc-size(auto, max(30px, round(nearest, size, 1px) + 2px));
+}
 
 
 .inline-format29 .fmt-options27.palette30{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:3px 0 0}
@@ -387,7 +393,16 @@ const native=()=>typeof Android!=='undefined';let state=defaults(),loadError=fal
 let groupFilter='all',groupMode=false;let view='home',entryId=null,query='',filter='all',month=new Date(),selectedDate=null,preview=false,toastTimer,selection={start:0,end:0};const app=document.getElementById('app'),overlay=document.getElementById('overlay');
 let writeTimer58=0,writePending58=false,typing58=false,saved58Dirty=false,writeRetry58=0;
 let loadNotice58='';
-function markSaved58(ok){saved58Dirty=!ok;let el=document.getElementById('saved');if(el)el.textContent=tr(ok?'已保存':'保存失败')}
+// Preserve text nodes: replacing the status child invalidates styles throughout
+// a long editor in Chromium. Never derive or delay a save receipt here.
+function editorLabel119(el,value){
+ if(!el)return;
+ const node=el.firstChild;
+ if(node&&node.nodeType===3&&!node.nextSibling){
+  if(node.data!==value)node.data=value;
+ }else if(el.textContent!==value)el.textContent=value;
+}
+function markSaved58(ok){saved58Dirty=!ok;let el=document.getElementById('saved');editorLabel119(el,tr(ok?'已保存':'保存失败'))}
 function scheduleWrite58(delay){clearTimeout(writeTimer58);writeTimer58=setTimeout(flushWrite58,delay)}
 function flushWrite58(){clearTimeout(writeTimer58);writeTimer58=0;if(!writePending58)return !saved58Dirty;writePending58=false;let ok=false;try{ok=writeState58()===true}catch(e){ok=false}if(!ok){writePending58=true;writeRetry58=Math.min(30000,Math.max(1000,(writeRetry58||500)*2));scheduleWrite58(writeRetry58)}else writeRetry58=0;markSaved58(ok);return ok}
 function save(localRecord=null){
@@ -505,12 +520,19 @@ function reuseArchiveList(){
 }
 function renderHome(){const reused=reuseArchiveList();const tags=[...new Set(state.entries.flatMap(e=>e.tags))].sort((a,b)=>a.localeCompare(b,'zh-CN'));let list=visibleEntries();app.innerHTML=`<div class="shell">${header('本地档案')}<section class="hero"><div class="date">${esc(displayDay(day(),'home'))}</div><button class="primary" data-act="new">${icon('plus')} 新建记录</button></section><div class="searchbox">${icon('search')}<input id="search" placeholder="搜索正文、物质、CAS、分组…" value="${esc(query)}" aria-label="搜索记录"></div>${groupControls()}<div class="chips"><button class="chip ${filter==='all'?'on':''}" data-filter="all">全部</button><button class="chip ${filter==='favorite'?'on':''}" data-filter="favorite">收藏</button>${tags.map(t=>`<button class="chip ${filter==='tag:'+t?'on':''}" data-filter="${esc('tag:'+t)}"># ${esc(t)}</button>`).join('')}</div><div class="line"><h3>我的记录</h3><span id="count" class="muted">${list.length} 篇</span><button class="chip" data-act="sort">${state.settings.sort==='date'?'按记录日期':'按修改时间'} ↓</button></div><div class="list" id="entries">${reused?'':renderList(list,state.settings.sort==='date')}</div></div>${nav()}`;if(reused)app.querySelector('#entries').replaceWith(reused);document.getElementById('groupFilter').addEventListener('change',ev=>{lifeGroupChange97(()=>{groupFilter=ev.target.value;renderHome()})});document.getElementById('search').addEventListener('input',e=>{query=e.target.value;scheduleSearch58(e.target)})}
 function calendarEntries32(monthEntries){
-  return (monthEntries??state.entries.filter(e=>e.date.startsWith(day(month).slice(0,7))))
-    .filter(e=>!selectedDate||e.date===selectedDate);
+  if(!monthEntries){const prefix=day(month).slice(0,7);monthEntries=state.entries.filter(e=>e.date.startsWith(prefix))}
+  return selectedDate?monthEntries.filter(e=>e.date===selectedDate):monthEntries;
 }
-function renderCalendar(){let y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),counts={};state.entries.forEach(e=>counts[e.date]=(counts[e.date]||0)+1);let days=Array.from({length:first},()=>'<div></div>').join('');for(let d=1;d<=n;d++){let dt=day(new Date(y,m,d));days+=`<button class="calcell ${counts[dt]?'has':''} ${dt===day()?'today':''} ${dt===selectedDate?'sel':''}" data-day="${dt}">${d}${counts[dt]?`<i>${counts[dt]}</i>`:''}</button>`}let monthEntries=state.entries.filter(e=>e.date.startsWith(`${y}-${pad(m+1)}`));let list=calendarEntries32(monthEntries);app.innerHTML=`<div class="shell calendar-records32">${header('日期回顾')}<div class="panel"><div class="line">${btn('back','上个月','prevmonth')}<button type="button" class="month-select25" data-act="choosemonth25" aria-label="选择月份"><span>${esc(new Intl.DateTimeFormat(uiLocale(),{year:'numeric',month:'long'}).format(month))}</span>${icon('next')}</button>${btn('next','下个月','nextmonth')}</div><div class="calendar">${Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(uiLocale(),{weekday:'short'}).format(new Date(2023,0,1+i))).map(x=>`<small>${x}</small>`).join('')}${days}</div><div class="stats"><div class="stat"><b>${monthEntries.length}</b><small>本月记录</small></div><div class="stat"><b>${new Set(monthEntries.map(e=>e.date)).size}</b><small>记录天数</small></div><div class="stat"><b>${state.entries.length}</b><small>累计记录</small></div></div><div class="line"><button class="chip" data-act="today">回到今天</button><button class="chip" data-act="allmonth">显示本月全部</button></div></div><div class="line calendar-record-heading"><h3>${selectedDate?esc(selectedDate):'本月记录'}</h3><div class="cal-actions25"><button class="chip" data-act="calsort25">${state.settings.calendarSort==='date'?'按记录日期':'按修改时间'} ↓</button>${selectedDate?'<button class="secondary" data-act="newday">+ 新建</button>':''}</div></div><div class="list view-${state.settings.cardView}">${renderList(calendarSorted25(list),!selectedDate&&state.settings.calendarSort==='date')}</div></div>${nav()}`}
+function renderCalendar(){let y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),counts=Object.create(null);
+ const prefix=`${y}-${pad(m+1)}`,monthEntries=[],today=day(),weekday=new Intl.DateTimeFormat(uiLocale(),{weekday:'short'});
+ let recordedDays=0;
+ for(const e of state.entries)if(e.date.startsWith(prefix)){
+  monthEntries.push(e);
+  if(!counts[e.date]){counts[e.date]=1;recordedDays++}else counts[e.date]++;
+ }
+ let days=Array.from({length:first},()=>'<div></div>').join('');for(let d=1;d<=n;d++){let dt=day(new Date(y,m,d));days+=`<button class="calcell ${counts[dt]?'has':''} ${dt===today?'today':''} ${dt===selectedDate?'sel':''}" data-day="${dt}">${d}${counts[dt]?`<i>${counts[dt]}</i>`:''}</button>`}let list=calendarEntries32(monthEntries);app.innerHTML=`<div class="shell calendar-records32">${header('日期回顾')}<div class="panel"><div class="line">${btn('back','上个月','prevmonth')}<button type="button" class="month-select25" data-act="choosemonth25" aria-label="选择月份"><span>${esc(new Intl.DateTimeFormat(uiLocale(),{year:'numeric',month:'long'}).format(month))}</span>${icon('next')}</button>${btn('next','下个月','nextmonth')}</div><div class="calendar">${Array.from({length:7},(_,i)=>weekday.format(new Date(2023,0,1+i))).map(x=>`<small>${x}</small>`).join('')}${days}</div><div class="stats"><div class="stat"><b>${monthEntries.length}</b><small>本月记录</small></div><div class="stat"><b>${recordedDays}</b><small>记录天数</small></div><div class="stat"><b>${state.entries.length}</b><small>累计记录</small></div></div><div class="line"><button class="chip" data-act="today">回到今天</button><button class="chip" data-act="allmonth">显示本月全部</button></div></div><div class="line calendar-record-heading"><h3>${selectedDate?esc(selectedDate):'本月记录'}</h3><div class="cal-actions25"><button class="chip" data-act="calsort25">${state.settings.calendarSort==='date'?'按记录日期':'按修改时间'} ↓</button>${selectedDate?'<button class="secondary" data-act="newday">+ 新建</button>':''}</div></div><div class="list view-${state.settings.cardView}">${renderList(calendarSorted25(list),!selectedDate&&state.settings.calendarSort==='date')}</div></div>${nav()}`}
 function current(){return state.entries.find(e=>e.id===entryId)}
-function updateField(key,value){let e=current();if(!e)return;if(e[key]===value||(value&&typeof value==='object'&&JSON.stringify(e[key])===JSON.stringify(value)))return;e[key]=value;e.updated=Date.now();let ok;typing58=true;try{ok=save(['title','titleStyle50','body','context'].includes(key)?e.id:null)}finally{typing58=false}let s=document.getElementById('saved');if(s)s.textContent=tr(ok?(writePending58?'保存中…':'已保存'):'保存失败');let c=document.getElementById('chars');if(c)c.textContent=e.body.length+' 字符'}
+function updateField(key,value){let e=current();if(!e)return;if(e[key]===value||(value&&typeof value==='object'&&JSON.stringify(e[key])===JSON.stringify(value)))return;e[key]=value;e.updated=Date.now();let ok;typing58=true;try{ok=save(['title','titleStyle50','body','context'].includes(key)?e.id:null)}finally{typing58=false}let s=document.getElementById('saved');editorLabel119(s,tr(ok?(writePending58?'保存中…':'已保存'):'保存失败'))}
 function formatPreview(body){return body.split('\n').map(line=>{const safe=esc(line).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');if(/^【[^】]+】$/.test(line))return `<div class="stamp">${safe}</div>`;if(line.startsWith('## '))return `<h2>${safe.slice(3)}</h2>`;if(line.startsWith('# '))return `<h2>${safe.slice(2)}</h2>`;if(line.startsWith('### '))return `<h3>${safe.slice(4)}</h3>`;if(line.startsWith('- '))return `<div class="paragraph bullet">• ${safe.slice(2)}</div>`;return `<div class="paragraph">${safe||'&nbsp;'}</div>`}).join('')}
 function editor(){const e=current();if(!e){view='home';render();return}app.innerHTML=`<div class="editor-shell"><div class="editbar">${btn('back','返回','back')}<span class="eyebrow">体验档案</span><span id="saved" class="save">${saved58Dirty?'保存失败':loadError?'保存异常':writePending58?tr('保存中…'):'已保存'}</span>${btn('star',e.favorite?'取消收藏':'收藏','fav',`iconbtn ${e.favorite?'active':''}`)}${btn('more','更多','more')}</div><div class="datebar">${icon('calendar')}<span>${esc(displayDay(e.date,'editor'))}</span><button data-act="editdate">修改日期</button><span>· ${time(new Date(e.created),false)} 创建</span></div><input class="titleinput" id="title" placeholder="记录标题" value="${esc(e.title)}" aria-label="记录标题"><div class="tagline">${icon('tag')}<input id="tags" placeholder="添加标签，用逗号分隔" value="${esc(e.tags.join('，'))}" aria-label="标签"></div>${contextPanel(e)}<div class="section-caption">正文 · JOURNAL</div><div class="toolbar"><button class="tool main" data-act="stamp">${icon('clock')} 时间</button><button class="tool main" data-act="datetime">${icon('calendar')} 日期时间</button><button class="tool" data-act="date">日期</button><button class="tool" data-act="heading">${icon('heading')}</button><button class="tool" data-act="bold">${icon('bold')}</button><button class="tool" data-act="bullet">${icon('list')}</button><button class="tool" data-act="preview">${icon('eye')}${preview?'编辑':'阅读'}</button></div>${preview?`<div class="preview" style="font-size:${state.settings.font}px">${formatPreview(e.body||'暂无正文')}</div>`:`<textarea id="body" class="bodyinput" style="font-size:${state.settings.font}px" placeholder="从这里开始写下此刻的感受…" aria-label="正文">${esc(e.body)}</textarea>`}<div class="editorfooter"><span id="chars">${e.body.length} 字符</span><span>本地自动保存</span></div></div>`;document.getElementById('title').addEventListener('input',ev=>updateField('title',ev.target.value));document.getElementById('tags').addEventListener('input',ev=>updateField('tags',[...new Set(ev.target.value.split(/[，,、；;]+/).map(t=>t.trim()).filter(Boolean))].slice(0,30)));let b=document.getElementById('body');if(b){const remember=()=>{selection={start:b.selectionStart,end:b.selectionEnd}};['select','keyup','click','input','blur'].forEach(x=>b.addEventListener(x,remember));b.addEventListener('input',()=>{updateField('body',b.value);grow(b)});b.setSelectionRange(Math.min(selection.start,b.value.length),Math.min(selection.end,b.value.length));grow(b)}}
 function grow(b){b.style.height='auto';b.style.height=Math.max(340,b.scrollHeight+4)+'px'}
@@ -689,18 +711,21 @@ function linkedRows103(e,lines){
 }
 function editorRows705(e,lines){
  const linked=linkedRows103(e,lines);
- return lines.map((t,i)=>rowHtml(e,t,i,linked)).join('');
+ // Share only invariant markup for this render, never data or DOM across visits.
+ linked.chrome121={check:icon('check'),heart:icon('heart'),select:esc(tr('选择记录栏')),
+  dots:'<i></i>'.repeat(Number(state.settings.gripA3))};
+ return lines.map((t,i)=>rowHtml(e,t,i,linked,true)).join('');
 }
-function rowHtml(e,t,i,linked){
+function rowHtml(e,t,i,linked,bulk=false){
  const chips=linked?(linked.vitals.get(i)||[]):e.vitals.filter(v=>v.line===i);
  const uses=linked?(linked.usages.get(i)||[]):(e.usages||[]).filter(v=>v.line===i),st=state.settings;
  let vhtml=chips.map(miniVitals).join(''),uhtml=uses.map(usageChip).join('');
- let add=st.lineVitalButton?`<button type="button" class="line-add" data-act="linevital:${i}" title="关联测量" aria-label="第 ${i+1} 行添加测量">${icon('heart')}<span>+</span></button>`:'';
- let field=preview?`<div class="line-preview rich-edit28" contenteditable="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="正文第 ${i+1} 行" data-placeholder="${i===0?'输入记录…':''}" data-index="${i}" data-user-text spellcheck="false">${richHtml28(t)}</div>`:`<textarea rows="1" class="line-input" data-index="${i}" aria-label="正文第 ${i+1} 行" placeholder="${i===0?'输入记录…':''}" spellcheck="false">${esc(t)}</textarea>`;
+ let add=st.lineVitalButton?`<button type="button" class="line-add" data-act="linevital:${i}" title="关联测量" aria-label="第 ${i+1} 行添加测量">${linked?.chrome121?.heart??icon('heart')}<span>+</span></button>`:'';
+ let field=preview?`<div class="line-preview rich-edit28" contenteditable="true" tabindex="0" role="textbox" aria-multiline="true" aria-label="正文第 ${i+1} 行" data-placeholder="${i===0?'输入记录…':''}" data-index="${i}" data-user-text spellcheck="false">${bulk?rich32base(t):richHtml28(t)}</div>`:`<textarea rows="1" class="line-input" data-index="${i}" aria-label="正文第 ${i+1} 行" placeholder="${i===0?'输入记录…':''}" spellcheck="false">${esc(t)}</textarea>`;
  let left=(st.chipPosition!=='right'&&vhtml?`<div class="line-chips">${vhtml}</div>`:'')+(st.usagePosition!=='right'&&uhtml?`<div class="usage-chips">${uhtml}</div>`:'');
  let right=(st.chipPosition==='right'&&vhtml?`<div class="line-chips">${vhtml}</div>`:'')+(st.usagePosition==='right'&&uhtml?`<div class="usage-chips">${uhtml}</div>`:'');
  const side=add?`<div class="row-side29">${add}</div>`:'',atHead=st.vitalButtonA5==='header';
- const heading=`<div class="row-head32"><button type="button" class="grip32" data-grip32="${i}" title="点击选择记录栏，拖动排序" aria-label="点击选择记录栏，拖动排序"><span class="grip-dots33" aria-hidden="true">${'<i></i>'.repeat(Number(st.gripA3))}</span></button><small>${i+1}</small><button type="button" class="row-select34" data-rowselect34="${i}" aria-label="${esc(tr('选择记录栏'))}" aria-pressed="false">${icon('check')}</button>${atHead?side:''}</div>`;
+ const heading=`<div class="row-head32"><button type="button" class="grip32" data-grip32="${i}" title="点击选择记录栏，拖动排序" aria-label="点击选择记录栏，拖动排序"><span class="grip-dots33" aria-hidden="true">${linked?.chrome121?.dots??'<i></i>'.repeat(Number(st.gripA3))}</span></button><small>${i+1}</small><button type="button" class="row-select34" data-rowselect34="${i}" aria-label="${linked?.chrome121?.select??esc(tr('选择记录栏'))}" aria-pressed="false">${linked?.chrome121?.check??icon('check')}</button>${atHead?side:''}</div>`;
  return `<div class="journal-line mj15-line flow29 layout30 ${preview?'rich29':'source29'} ${i===activeLine?'selected':''} ${st.lineVitalButton?'has-add':''}" data-line="${i}"${collapsed32.has(i)?' data-fold32="true"':''}>${heading}${atHead?'':side}<div class="line-main">${field}</div>${left||right?`<div class="row-meta30">${left?`<div class="meta-left30">${left}</div>`:''}${right?`<div class="meta-right30">${right}</div>`:''}</div>`:''}</div>`
 }
 function resizeLine(b){b.style.height='0px';b.style.height=Math.max(30,b.scrollHeight+2)+'px'}
@@ -714,32 +739,44 @@ function sizeEditorFields(fields){
 // Entry mounts only: perform geometry reads after all editor decorators have
 // mounted, before the route's original scroll reset. In-place rerenders retain
 // their original synchronous sizing and scroll restoration.
+const naturalHeight119=typeof CSS!=='undefined'&&CSS.supports('field-sizing','content')&&
+ CSS.supports('height','calc-size(auto, max(30px, round(nearest, size, 1px) + 2px))');
 function finishEditorMountB2(){
  const fields=Array.from(pendingFieldsB2||[]).filter(field=>field.isConnected);
  pendingFieldsB2=null;
- // Initial long rich preview only. Header geometry is independent of the rows.
- // Finish both header reads before the first layout of the row subtree. Keep
- // the existing post-layout observer for changes in zoom, fonts or safe area.
- if(preview&&!fields.length){
-  const shell=app.querySelector('.editor-shell'),body=shell?.querySelector(':scope>.line-editor');
-  const head=shell?.querySelector(':scope>.editbar');
-  if(body&&head&&body.childElementCount>=48&&!body.style.display&&!body.contains(document.activeElement)){
-   body.style.setProperty('display','none','important');
-   try{
-    syncHeader43();
-    if(shell.querySelector(':scope>.dock46'))measureDockTop63(shell,head,scale52(head));
-   }finally{body.style.removeProperty('display')}
+ // Prime the sticky surface and header variables before the first row style pass.
+ // Neither header needs row geometry. Never hide an active editing selection.
+ let primed=false;
+ const shell=app.querySelector('.editor-shell'),body=shell?.querySelector(':scope>.line-editor');
+ const head=shell?.querySelector(':scope>.editbar');
+ // A 21-row journal already pays a full style/layout pass for header
+ // measurement. Use the same isolated header pass for medium bodies.
+ if(body&&head&&body.childElementCount>=20&&!body.style.display&&!body.contains(document.activeElement)){
+  prepareBodySurface116(body,shell.querySelector(':scope>:is(.dock46:not(.bottom46),.v12-toolbar.sticky-top,.format-stack43.top43)'));
+  body.style.setProperty('display','none','important');
+  try{
+   syncHeader43();
+   if(shell.querySelector(':scope>.dock46'))measureDockTop63(shell,head,scale52(head));
+   primed=true;
+  }finally{body.style.removeProperty('display')}
+  if(!fields.length)return;
+  // Small line boxes can have glyph overflow beyond intrinsic content height.
+  // Only fresh Markdown mounts use this path. Keep the numeric algorithm for older engines.
+  if(naturalHeight119&&state.settings.rowLineA4>=150&&fields.every(f=>f.tagName==='TEXTAREA'&&!f.style.height&&body.contains(f))){
+   body.setAttribute('data-natural119','');
    return;
   }
  }
  for(const field of fields)field.style.height='0px';
  const heights=fields.map(field=>Math.max(30,field.scrollHeight+2));
- const writes=headerWrites43();
+ const writes=primed?[]:headerWrites43();
  fields.forEach((field,i)=>field.style.height=heights[i]+'px');
  for(const [el,key,value] of writes)setVar52(el,key,value);
 }
 function markLine(i,start,end){
  activeLine=i;activeRange={start,end};
+ const focused=document.activeElement;
+ if(focused?.dataset.index===String(i)&&focused.closest('.journal-line.selected')?.dataset.line===String(i))return;
  const row=app.querySelector('.journal-line[data-line="'+i+'"]');
  for(const selected of app.querySelectorAll('.journal-line.selected')){
   if(selected!==row)selected.classList.remove('selected');
@@ -750,9 +787,15 @@ function focusLine(i,pos){let b=document.querySelector(`.line-input[data-index="
 function setBodyLines(lines){updateField('body',lines.map(t=>t.replace(/\r?\n/g,'\u2028')).join('\n'))}
 function replaceLine(i,newText,caret){let e=current(),lines=lineText(e);lines[i]=newText;activeLine=i;activeRange={start:caret,end:caret};setBodyLines(lines)}
 function compactContext(e){let s=state.settings,ctx=e.context||{},subs=e.substances||[];return `<section class="compact-context"><button type="button" class="context-quick context-disclosure" data-act="contexttoggle" aria-expanded="${contextOpen}"><span class="context-select">${icon('folder')}<span ${e.group?'data-user-text':''}>${esc(e.group||'选择物质分组')}</span></span><span class="secondary compact disclosure-label"><span>${contextOpen?'收起':'详情'}</span>${disclosure57()}</span></button><div class="subchips">${subs.map(x=>`<button class="chip" data-act="editsub:${esc(x.id)}">${icon('flask')}${esc(x.name)}</button>`).join('')}<button class="chip add-sub-quick" data-act="addsub">${icon('plus')} 物质资料</button></div>${contextOpen?`<div class="context-detail"><button class="secondary compact group-change" data-act="assigngroup">${icon('folder')} 切换物质分组</button><div class="line"><h3>物质档案</h3><button class="secondary compact" data-act="addsub">+ 添加</button></div>${subs.map(x=>`<button class="subdetail" data-act="editsub:${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${esc([x.cas?'CAS '+x.cas:'',x.form,x.detail,x.note].filter(Boolean).join(' · '))}</small>${icon('edit')}</button>`).join('')}${e.group?`<div class="context-buttons"><button class="secondary compact" data-act="presetSave">保存为分组资料</button><button class="secondary compact" data-act="presetApply">载入分组资料</button></div>`:''}<div class="context-fields">${[['food','进食情况','例如：正常进食 / 空腹'],['place','体验地点','地点或环境'],['sleep','昨晚睡眠','时长、质量或备注']].filter(([k])=>!s.hiddenContext.includes(k)).map(([k,label,ph])=>`<label class="field">${label}<input data-context="${k}" value="${esc(ctx[k]||'')}" placeholder="${ph}"></label>`).join('')}</div></div>`:`<div class="context-summary">${[['food','进食'],['place','地点'],['sleep','睡眠']].filter(([k])=>!s.hiddenContext.includes(k)&&(ctx[k]||s.showEmptyContext58)).map(([k,l])=>`<button type="button" class="context-chip58${ctx[k]?'':' empty58'}" data-act="contextedit58:${k}">${esc(tr(l))} · <span data-user-text>${esc(ctx[k]||tr('未填写'))}</span></button>`).join('')}</div>`}</section>`}
-function editorMount885(markup){app.innerHTML=markup}
-function editorV12(){const e=current();if(!e){go('home');return}let lines=lineText(e),s=state.settings;activeLine=Math.max(0,Math.min(activeLine,lines.length-1));let bar=toolsBar(),unlinked=e.vitals.filter(v=>v.line===null||v.line>=lines.length),unlinkedUses=(e.usages||[]).filter(v=>v.line===null||v.line>=lines.length);editorMount885(`<div class="editor-shell"><div class="editbar">${btn('back','返回','back')}<span class="eyebrow">记录</span><span id="saved" class="save">${saved58Dirty?'保存失败':loadError?'保存异常':writePending58?tr('保存中…'):'已保存'}</span>${btn('star',e.favorite?'取消收藏':'收藏','fav',`iconbtn ${e.favorite?'active':''}`)}${btn('more','更多','more')}</div>${s.toolbarPosition==='sticky-top'?bar:''}<div class="datebar">${icon('calendar')}<span>${esc(displayDay(e.date,'editor'))}</span><button data-act="editdate">修改日期</button></div><input class="titleinput" id="title" placeholder="记录标题" value="${esc(e.title)}" aria-label="记录标题"><div class="tagline">${icon('tag')}<input id="tags" placeholder="标签（逗号分隔）" value="${esc(e.tags.join('，'))}" aria-label="标签"></div>${compactContext(e)}<div class="section-caption">正文 <span class="muted">${e.vitals.length?e.vitals.length+' 次测量':''}</span></div>${['above','sticky-smart'].includes(s.toolbarPosition)?bar:''}<section class="line-editor" style="font-size:${s.font}px">${editorRows705(e,lines)}${'<button class="add-line" data-act="newline">'+icon('plus')+' 新增一行</button>'}</section>${s.toolbarPosition==='below'||s.toolbarPosition==='sticky-bottom'?bar:''}${unlinkedUses.length?`<div class="unlinked"><small>未关联正文的物质记录</small><div class="usage-chips">${unlinkedUses.map(u=>unlinkedItem23(u,'usage')).join('')}</div></div>`:''}${unlinked.length?`<div class="unlinked"><small>未关联正文的测量</small><div class="line-chips">${unlinked.map(v=>unlinkedItem23(v,'vital')).join('')}</div></div>`:''}<div class="editorfooter"><span id="chars">${e.body.length} 字符</span><span>本地自动保存</span></div></div>`);
- document.getElementById('title').addEventListener('input',ev=>updateField('title',ev.target.value));document.getElementById('tags').addEventListener('input',ev=>updateField('tags',[...new Set(ev.target.value.split(/[，,、；;]+/).map(t=>t.trim()).filter(Boolean))].slice(0,30)));app.querySelectorAll('[data-context]').forEach(b=>b.addEventListener('input',()=>updateField('context',{...e.context,[b.dataset.context]:b.value})));const lineFields=app.querySelectorAll('.line-input');sizeEditorFields(lineFields);lineFields.forEach(b=>bindLine26(b,e));
+function editorMount885(markup,hasTimestamp121=true){
+ app.innerHTML=markup;
+ // Build the final DOM once. Decorate before localization, selection restoration and geometry reads.
+ if(preview&&hasTimestamp121)for(const field of app.querySelectorAll('.line-editor .rich-edit28')){
+  if(field.textContent.includes(':'))decorateTimestampsAstra(field);
+ }
+}
+function editorV12(){const e=current();if(!e){go('home');return}let lines=lineText(e),s=state.settings;activeLine=Math.max(0,Math.min(activeLine,lines.length-1));let bar=toolsBar(),unlinked=e.vitals.filter(v=>v.line===null||v.line>=lines.length),unlinkedUses=(e.usages||[]).filter(v=>v.line===null||v.line>=lines.length);editorMount885(`<div class="editor-shell"><div class="editbar">${btn('back','返回','back')}<span class="eyebrow">记录</span><span id="saved" class="save">${saved58Dirty?'保存失败':loadError?'保存异常':writePending58?tr('保存中…'):'已保存'}</span>${btn('star',e.favorite?'取消收藏':'收藏','fav',`iconbtn ${e.favorite?'active':''}`)}${btn('more','更多','more')}</div>${s.toolbarPosition==='sticky-top'?bar:''}<div class="datebar">${icon('calendar')}<span>${esc(displayDay(e.date,'editor'))}</span><button data-act="editdate">修改日期</button></div><input class="titleinput" id="title" placeholder="记录标题" value="${esc(e.title)}" aria-label="记录标题"><div class="tagline">${icon('tag')}<input id="tags" placeholder="标签（逗号分隔）" value="${esc(e.tags.join('，'))}" aria-label="标签"></div>${compactContext(e)}<div class="section-caption">正文 <span class="muted">${e.vitals.length?e.vitals.length+' 次测量':''}</span></div>${['above','sticky-smart'].includes(s.toolbarPosition)?bar:''}<section class="line-editor" style="font-size:${s.font}px">${editorRows705(e,lines)}${'<button class="add-line" data-act="newline">'+icon('plus')+' 新增一行</button>'}</section>${s.toolbarPosition==='below'||s.toolbarPosition==='sticky-bottom'?bar:''}${unlinkedUses.length?`<div class="unlinked"><small>未关联正文的物质记录</small><div class="usage-chips">${unlinkedUses.map(u=>unlinkedItem23(u,'usage')).join('')}</div></div>`:''}${unlinked.length?`<div class="unlinked"><small>未关联正文的测量</small><div class="line-chips">${unlinked.map(v=>unlinkedItem23(v,'vital')).join('')}</div></div>`:''}<div class="editorfooter"><span id="chars">${e.body.length} 字符</span><span>本地自动保存</span></div></div>`,e.body.includes(':'));
+ document.getElementById('title').addEventListener('input',ev=>updateField('title',ev.target.value));document.getElementById('tags').addEventListener('input',ev=>updateField('tags',[...new Set(ev.target.value.split(/[，,、；;]+/).map(t=>t.trim()).filter(Boolean))].slice(0,30)));app.querySelectorAll('[data-context]').forEach(b=>b.addEventListener('input',()=>updateField('context',{...e.context,[b.dataset.context]:b.value})));const lineFields=app.querySelectorAll('.line-input');sizeEditorFields(lineFields);if(lineFields.length)bindLines116(lineFields[0].closest('.line-editor'),e);
 }
 editor=editorV12;
 const oldOpen=openEntry;openEntry=function(eid){let e=state.entries.find(x=>x.id===eid),lines=(e?.body||'').split('\n'),length=lines.at(-1).length;activeLine=Math.max(0,lines.length-1);activeRange={start:length,end:length};contextOpen=typeof state.settings.ctxStartA5==='boolean'&&state.settings.ctxStartA5;oldOpen(eid)};
@@ -762,7 +805,7 @@ stamp=function(kind){let s=state.settings,d=new Date(),fmt=kind==='stamp'?s.time
 function picker(key,label,value,min,max){let hr=key!=='vO';min=state.settings[hr?'hrMin':'spoMin'];max=state.settings[hr?'hrMax':'spoMax'];return `<div class="wheel-field"><label for="${key}">${label}</label><input class="number-wheel direct-number" type="text" inputmode="${hr?'numeric':'decimal'}" id="${key}" aria-label="${label}，点击输入实测数值" placeholder="—" value="${esc(value??'')}" min="${hr?1:0}" max="${hr?350:100}" step="${hr?1:'any'}"><input class="measure-slider" type="range" min="${min}" max="${max}" step="1" value="${value??min}" data-wheel="${key}" aria-label="滑动选择${label}"><div class="wheel-step"><button data-act="step:${key}:-1" aria-label="减一">−</button><button data-act="step:${key}:1" aria-label="加一">+</button></div></div>`}
 vitalDialog=function(x){activeVital=x?.id||null;attachLine=x?x.line:activeLine;vitalMode=x&&x.hrLow!==x.hrHigh?'range':'single';modal(x?'编辑测量':'测量记录',`<div class="vital-compact"><div class="vital-target">${attachLine===null?'未关联正文':`正文第 ${attachLine+1} 行`} ${x&&x.line!==activeLine?'<button class="chip" data-act="relink">关联当前行</button>':''}</div><div class="seg"><button id="vsingle" class="${vitalMode==='single'?'on':''}" data-act="vsingle">心率单值</button><button id="vrange" class="${vitalMode==='range'?'on':''}" data-act="vrange">心率区间</button></div><div class="wheel-grid" id="wheelGrid"><div id="vLowLabel">${picker('vLow','心率 · bpm',x?.hrLow??null,50,150)}</div><div id="vHighLabel" class="${vitalMode==='single'?'hidden':''}">${picker('vHigh','最高 · bpm',x?.hrHigh??null,50,150)}</div><div>${picker('vO','血氧 · %',x?.spo2??null,80,100)}</div></div><details class="vital-extra"><summary>测量时间与备注</summary><div class="inline-now"><input type="datetime-local" id="vAt" step="1" value="${esc(x?.at||localNow())}"><button class="secondary compact" data-act="vnow">现在</button></div><input id="vNote" placeholder="备注（可选）" maxlength="1000" value="${esc(x?.note||'')}"></details><div class="modalrow">${x?'<button class="secondary danger" data-act="removevital">删除</button>':''}<button class="primary" data-act="savevital">保存</button></div></div>`);overlay.querySelector('.modal').classList.add('mini-modal');overlay.querySelectorAll('[data-wheel]').forEach(sl=>{let sel=document.getElementById(sl.dataset.wheel);sl.addEventListener('input',()=>{sel.value=sl.value});sel.addEventListener('input',()=>{if(sel.value!=='')sl.value=sel.value});sl.addEventListener('pointerdown',()=>{if(sel.value==='')sel.value=sl.value})});setVitalMode(vitalMode)};
 setVitalMode=function(m){vitalMode=m;document.getElementById('vsingle').classList.toggle('on',m==='single');document.getElementById('vrange').classList.toggle('on',m==='range');document.getElementById('vHighLabel').classList.toggle('hidden',m==='single');document.getElementById('vLowLabel').querySelector('label').textContent=m==='single'?'心率 · bpm':'最低 · bpm'};
-const oldExtra=extraActions;extraActions=function(a){let e=current();if(a.startsWith('linevital:')){activeLine=+a.slice(10);vitalDialog(null);return true}if(a.startsWith('step:')){let [,key,delta]=a.split(':'),b=document.getElementById(key);if(b){let n=b.selectedIndex;if(n===0&&+delta>0)n=1;else n=Math.max(0,Math.min(b.options.length-1,n+Number(delta)));b.selectedIndex=n;let sl=overlay.querySelector(`[data-wheel="${key}"]`);if(sl&&b.value!=='')sl.value=b.value}return true}if(a.startsWith('toolmove:')){let [,k,dir]=a.split(':'),o=state.settings.toolOrder,i=o.indexOf(k),j=i+Number(dir);if(j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];save();renderSettings()}return true}if(a==='contexttoggle'){contextOpen=!contextOpen;editor();return true}if(a==='newline'){const anchor=newRowAnchor104();let lines=lineText(e);lines.push('');const index=lines.length-1;activeLine=index;activeRange={start:0,end:0};document.activeElement?.blur();setBodyLines(lines);editor();newRowLocate104(anchor,index);return true}if(a==='relink'){attachLine=selectedLine23();overlay.querySelector('.vital-target').textContent=`正文第 ${attachLine+1} 行`;actions('savevital');return true}if(a==='presetSave'){if(!e?.group)return true;Object.defineProperty(state.groupPresets,e.group,{value:e.substances.map(presetProfile73),enumerable:true,writable:true,configurable:true});save();toast('已保存分组资料');return true}if(a==='presetApply'){if(!e?.group)return true;confirmModal('载入分组资料？','将完整替换当前记录的物质档案，不影响其他资料。','presetApplyYes');return true}if(a==='presetApplyYes'){if(!e?.group)return true;updateField('substances',inheritedProfiles73(e.group));closeModal();editor();return true}if(a==='saveassign'){let g=val('inlineGroup')||val('assignGroup');if(g&&!state.groups.includes(g))state.groups.push(g);if(changeRecordGroup73(e,g))save();closeModal();editor();return true}if(a==='savevital'){let at=val('vAt'),l=val('vLow'),h=vitalMode==='range'?val('vHigh'):l,o=val('vO');if((l&&(!Number.isInteger(+l)||numeric(l,1,350)===null))||(h&&(!Number.isInteger(+h)||numeric(h,1,350)===null))||(o&&numeric(o,0,100)===null)){toast('请检查实测数值：心率须为整数，血氧为 0–100%');return true}if(!at||isNaN(Date.parse(at))){toast('请选择测量时间');return true}if(vitalMode==='range'&&((!!l!==!!h)||(l&&+l>+h))){toast('请检查心率区间');return true}let x=cleanVital({id:activeVital||id(),at,hrLow:l,hrHigh:h,spo2:o,note:val('vNote'),line:attachLine});if(!x){toast('至少选择一项实测数值');return true}let list=[...e.vitals],i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);updateField('vitals',list);closeModal();editor();return true}return oldExtra(a)};
+const oldExtra=extraActions;extraActions=function(a){let e=current();if(a.startsWith('linevital:')){activeLine=+a.slice(10);vitalDialog(null);return true}if(a.startsWith('step:')){let [,key,delta]=a.split(':'),b=document.getElementById(key);if(b){let n=b.selectedIndex;if(n===0&&+delta>0)n=1;else n=Math.max(0,Math.min(b.options.length-1,n+Number(delta)));b.selectedIndex=n;let sl=overlay.querySelector(`[data-wheel="${key}"]`);if(sl&&b.value!=='')sl.value=b.value}return true}if(a.startsWith('toolmove:')){let [,k,dir]=a.split(':'),o=state.settings.toolOrder,i=o.indexOf(k),j=i+Number(dir);if(j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];save();renderSettings()}return true}if(a==='contexttoggle'){contextOpen=!contextOpen;editor();return true}if(a==='newline'){const anchor=newRowAnchor104();let lines=lineText(e);lines.push('');const index=lines.length-1;activeLine=index;activeRange={start:0,end:0};document.activeElement?.blur();setBodyLines(lines);appending117=true;try{editor()}finally{appending117=false}newRowLocate104(anchor,index);return true}if(a==='relink'){attachLine=selectedLine23();overlay.querySelector('.vital-target').textContent=`正文第 ${attachLine+1} 行`;actions('savevital');return true}if(a==='presetSave'){if(!e?.group)return true;Object.defineProperty(state.groupPresets,e.group,{value:e.substances.map(presetProfile73),enumerable:true,writable:true,configurable:true});save();toast('已保存分组资料');return true}if(a==='presetApply'){if(!e?.group)return true;confirmModal('载入分组资料？','将完整替换当前记录的物质档案，不影响其他资料。','presetApplyYes');return true}if(a==='presetApplyYes'){if(!e?.group)return true;updateField('substances',inheritedProfiles73(e.group));closeModal();editor();return true}if(a==='saveassign'){let g=val('inlineGroup')||val('assignGroup');if(g&&!state.groups.includes(g))state.groups.push(g);if(changeRecordGroup73(e,g))save();closeModal();editor();return true}if(a==='savevital'){let at=val('vAt'),l=val('vLow'),h=vitalMode==='range'?val('vHigh'):l,o=val('vO');if((l&&(!Number.isInteger(+l)||numeric(l,1,350)===null))||(h&&(!Number.isInteger(+h)||numeric(h,1,350)===null))||(o&&numeric(o,0,100)===null)){toast('请检查实测数值：心率须为整数，血氧为 0–100%');return true}if(!at||isNaN(Date.parse(at))){toast('请选择测量时间');return true}if(vitalMode==='range'&&((!!l!==!!h)||(l&&+l>+h))){toast('请检查心率区间');return true}let x=cleanVital({id:activeVital||id(),at,hrLow:l,hrHigh:h,spo2:o,note:val('vNote'),line:attachLine});if(!x){toast('至少选择一项实测数值');return true}let list=[...e.vitals],i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);updateField('vitals',list);closeModal();editor();return true}return oldExtra(a)};
 const oldSettings=renderSettings;renderSettings=function(){oldSettings();let shell=app.querySelector('.shell'),p=document.createElement('div');p.innerHTML=`<div class="settingsgroup">时间戳自定义</div><div class="panel customize"><p class="muted">YYYY 年 · MM 月 · DD 日 · HH 小时 · mm 分 · ss 秒。前后缀保留空格。</p>${[['timeFormat','时间格式'],['dateFormat','日期格式'],['dateTimeFormat','日期时间格式'],['stampPrefix','前缀'],['stampSuffix','后缀']].map(([k,l])=>`<label class="field">${l}<input data-custom="${k}" value="${esc(state.settings[k])}" placeholder="${k==='stampSuffix'?'可输入空格':''}"></label>`).join('')}<div class="format-preview" id="stampExample"></div></div><div class="settingsgroup">工具栏</div><div class="panel customize"><div class="setting"><div>工具栏位置</div>${setSelect('toolbarPosition',[['above','正文上方'],['below','正文下方'],['sticky-top','顶部置顶'],['sticky-smart','智能吸顶'],['sticky-bottom','底部固定']])}</div><p class="muted tool-help">拖住左侧把手排序；点击图钉切换高亮，勾选框控制显示。</p>${state.settings.toolOrder.map(k=>`<div class="tool-setting" data-tool-row="${k}"><button class="drag-handle" aria-label="拖动${toolDefs[k][1]}排序" title="按住拖动排序">${icon('grip')}</button><label><input type="checkbox" data-tool="${k}" ${state.settings.hiddenTools.includes(k)?'':'checked'}> ${icon(toolDefs[k][0])}${toolDefs[k][1]}</label><button class="pin-tool ${state.settings.pinnedTools.includes(k)?'on':''}" data-act="toolpin:${k}" aria-pressed="${state.settings.pinnedTools.includes(k)}" title="切换高亮置顶">${icon('pin')}</button><button class="chip move-fallback" data-act="toolmove:${k}:-1" aria-label="上移">↑</button><button class="chip move-fallback" data-act="toolmove:${k}:1" aria-label="下移">↓</button></div>`).join('')}</div><div class="settingsgroup">记录布局</div><div class="panel customize"><div class="setting"><div>体征胶囊位置</div>${setSelect('chipPosition',[['below','文字下方'],['right','文字右侧']])}</div>${[['food','进食情况'],['place','体验地点'],['sleep','昨晚睡眠']].map(([k,l])=>`<div class="setting"><label><input type="checkbox" data-context-toggle="${k}" ${state.settings.hiddenContext.includes(k)?'':'checked'}> ${l}</label></div>`).join('')}</div>`;let first=shell.querySelector('.settingsgroup');first.before(p);function example(){document.getElementById('stampExample').textContent='示例：'+state.settings.stampPrefix+customFmt(state.settings.timeFormat,new Date())+state.settings.stampSuffix+'记录内容'}example();p.querySelectorAll('[data-custom]').forEach(b=>b.addEventListener('input',()=>{state.settings[b.dataset.custom]=b.value;save();example()}));p.querySelectorAll('[data-setting]').forEach(b=>b.addEventListener('change',()=>{state.settings[b.dataset.setting]=b.value;save()}));p.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('change',()=>{let k=b.dataset.tool;state.settings.hiddenTools=state.settings.hiddenTools.filter(x=>x!==k);if(!b.checked)state.settings.hiddenTools.push(k);save()}));p.querySelectorAll('[data-context-toggle]').forEach(b=>b.addEventListener('change',()=>{let k=b.dataset.contextToggle;state.settings.hiddenContext=state.settings.hiddenContext.filter(x=>x!==k);if(!b.checked)state.settings.hiddenContext.push(k);save()}))};
 const oldStructured=structuredMarkdown;structuredMarkdown=function(e){let ctx=e.context||{};let out=[['food','进食情况'],['place','体验地点'],['sleep','昨晚睡眠']].filter(([k])=>ctx[k]).map(([k,l])=>`- ${l}：${ctx[k]}`).join('\n');return (out?'\n## 体验背景\n'+out+'\n':'')+oldStructured(e)};
 
@@ -885,7 +928,14 @@ let settingsAnchor='appearance';let settingsScrolling=false;
 function wireAppearance63(appearance){appearance.querySelector('[data-setting=language]').addEventListener('change',ev=>{state.settings.language=ev.target.value;save();applyTheme();rerenderSettings()});appearance.querySelectorAll('[data-theme-preset]').forEach(b=>b.addEventListener('click',()=>{state.settings.themePreset=b.dataset.themePreset;if(['paper','morningmist'].includes(b.dataset.themePreset))state.settings.theme='light';save();applyTheme();rerenderSettings()}));appearance.querySelector('[data-apply-colors]').addEventListener('click',()=>{state.settings.customColors=Object.fromEntries([...appearance.querySelectorAll('[data-custom-color]')].map(b=>[b.dataset.customColor,b.value]));state.settings.themePreset='custom';save();applyTheme();rerenderSettings()});appearance.querySelector('[data-reset-colors]').addEventListener('click',()=>{state.settings.customColors={};save();applyTheme();rerenderSettings()});}
 const settings15base=renderSettings;renderSettings=function(){let scroll=window.scrollY;settings15base();let shell=app.querySelector('.shell');shell.classList.add('settings-shell');let groups=[...shell.querySelectorAll('.settingsgroup')],sections={};const defs=[['appearance','外观','settings'],['editor','编辑器','file'],['stamps','时间','clock'],['tools','工具栏','list'],['measure','测量','measure45'],['bluetooth','心率广播','heart'],['data','数据','download'],['about','关于','book']];let nav=document.createElement('div');nav.className='settings-nav';nav.innerHTML=defs.map(([k,l,i])=>`<button data-section-nav="${k}" class="${settingsAnchor===k?'on':''}">${icon(i)}${l}</button>`).join('');shell.querySelector('h2').after(nav);for(let [k,l] of defs){let el=document.createElement('section');el.className='settings-section';el.id='settings-'+k;sections[k]=el;shell.append(el)}let mapping={'外观与编辑器':'appearance','时间戳自定义':'stamps','工具栏':'tools','记录布局':'editor','测量与物质胶囊':'measure','模板':'editor','备份与隐私':'data'};for(let g of groups){let panel=g.nextElementSibling;if(!panel)continue;let target=sections[mapping[g.textContent.trim()]||'data'];target.append(g,panel)}let appearance=sections.appearance.querySelector('.panel');appearance.querySelector('[data-setting="theme"]').closest('.setting').querySelector('div').firstChild.nodeValue='主题模式';appearance.insertAdjacentHTML('afterbegin',appearancePanel());appearance.insertAdjacentHTML('beforeend',`<div class="setting"><div>全局文字大小<p>界面文字，与正文字号独立</p></div><div class="ui-size-setting"><button type="button" class="secondary compact" id="uiMinus" aria-label="减小字号">−</button><span id="uiSizeValue">${state.settings.uiSize}</span><button type="button" class="secondary compact" id="uiPlus" aria-label="增大字号">+</button></div></div>`);let changeSize=n=>{state.settings.uiSize=Math.max(12,Math.min(20,state.settings.uiSize+n));document.getElementById('uiSizeValue').textContent=state.settings.uiSize;applyTheme();save()};appearance.querySelector('#uiMinus').onclick=()=>changeSize(-1);appearance.querySelector('#uiPlus').onclick=()=>changeSize(1);let mode=appearance.querySelector('[data-setting="theme"]');mode.addEventListener('change',()=>rerenderSettings());let editorPanel=sections.editor.querySelector('.panel');for(let key of ['font','stampStyle']){let el=appearance.querySelector(`[data-setting="${key}"]`)?.closest('.setting');if(el)editorPanel.prepend(el)}let datePanel=document.createElement('div');datePanel.className='panel customize display-date-settings';datePanel.innerHTML=`<h3>日期显示格式</h3><p class="muted">YYYY 年 · M 月 · D 日 · MM、DD 补零 · dddd 完整星期 · ddd 简写星期</p>${[['home','homeDateFormat','首页日期'],['editor','editorDateFormat','编辑页日期']].map(([scope,k,l])=>`<label class="field">${l}<input data-display-format="${k}" maxlength="120" value="${esc(state.settings[k])}" placeholder="${esc(defaultDisplayDate())}"></label><div class="date-format-preview" data-date-preview="${scope}" data-user-text>${esc(displayDay(day(),scope))}</div>`).join('')}<button class="secondary compact" id="resetDisplayDates">恢复默认</button>`;sections.stamps.append(datePanel);let updateDates=()=>datePanel.querySelectorAll('[data-date-preview]').forEach(el=>el.textContent=displayDay(day(),el.dataset.datePreview));datePanel.querySelectorAll('[data-display-format]').forEach(el=>el.addEventListener('input',()=>{state.settings[el.dataset.displayFormat]=el.value;save();updateDates()}));datePanel.querySelector('#resetDisplayDates').onclick=()=>{state.settings.homeDateFormat=state.settings.editorDateFormat='';datePanel.querySelectorAll('[data-display-format]').forEach(el=>el.value='');save();updateDates()};sections.tools.querySelector('.panel')?.insertAdjacentHTML('afterbegin','<p class="muted tool-help">长按工具切换高亮，长按后拖动排序</p>');let measure=sections.measure.querySelector('.panel');measure.insertAdjacentHTML('beforeend',`<div class="setting"><div>行尾测量按钮<p>显示在每行最右侧</p></div><input id="lineVitalButton" type="checkbox" ${state.settings.lineVitalButton?'checked':''}></div><label class="field">心率区间分隔符<input id="hrSeparator" maxlength="12" value="${esc(state.settings.hrSeparator)}" placeholder="自定义分隔符（保留空格）"></label><div class="hr-preview"><small>心率胶囊预览</small><div class="mini-vital"><span>${icon('heart')}<b id="hrPreview"></b><small>bpm</small></span></div></div>`);let hp=()=>{document.getElementById('hrPreview').textContent='80'+state.settings.hrSeparator+'100'};hp();document.getElementById('hrSeparator').addEventListener('input',ev=>{state.settings.hrSeparator=ev.target.value;save();hp()});document.getElementById('lineVitalButton').addEventListener('change',ev=>{state.settings.lineVitalButton=ev.target.checked;save()});wireAppearance63(appearance);sections.bluetooth.innerHTML=blePanel();wireBlePanel(sections.bluetooth);let info=[...shell.children].find(x=>x.classList.contains('panel')&&x.querySelector('h3'));if(info)sections.data.append(info);sections.about.innerHTML=`<div class="settingsgroup">关于</div><div class="panel">${mj22About()}</div>`;setNavActive(nav,settingsAnchor);nav.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{settingsAnchor=b.dataset.sectionNav;setNavActive(nav,settingsAnchor);settingsScrolling=true;sections[settingsAnchor].scrollIntoView({behavior:state.settings.animations?'smooth':'instant',block:'start'});setTimeout(()=>settingsScrolling=false,650)}));if(scroll)requestAnimationFrame(()=>window.scrollTo(0,scroll));localize(shell)};
 function rerenderSettings(){let y=window.scrollY;renderSettings();requestAnimationFrame(()=>window.scrollTo(0,y))}
-function setNavActive(nav,key){if(!nav)return;const old=nav.querySelector('button.on');const b=nav.querySelector('[data-section-nav="'+key+'"]');if(!b)return;nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(old===b)return;const nr=nav.getBoundingClientRect(),r=b.getBoundingClientRect(),z=state.settings.uiZoom/100||1;if(!nr.width)return;let delta=r.left<nr.left+nav.clientLeft*z?(r.left-nr.left)/z-8:r.right>nr.left+(nav.clientLeft+nav.clientWidth)*z?(r.right-nr.left)/z-nav.clientLeft-nav.clientWidth+8:0;if(delta){const target=Math.max(0,Math.min(nav.scrollWidth-nav.clientWidth,nav.scrollLeft+delta));nav.scrollTo({left:target,behavior:old&&motion56()?'smooth':'instant'})}}
+// These two modes explicitly set the category rail to display:none!important.
+// Use actual mounted state, never a pending preference or a preview.
+function hiddenSettingsRail121(nav){
+ const root=nav.parentElement;
+ return root?.classList.contains('settings-shell')&&nav.classList.contains('settings-nav')&&
+  (root.dataset.mode56==='overview'||root.dataset.mode56==='directory');
+}
+function setNavActive(nav,key){if(!nav)return;const old=nav.querySelector('button.on');const b=nav.querySelector('[data-section-nav="'+key+'"]');if(!b)return;nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(old===b||hiddenSettingsRail121(nav))return;const nr=nav.getBoundingClientRect(),r=b.getBoundingClientRect(),z=state.settings.uiZoom/100||1;if(!nr.width)return;let delta=r.left<nr.left+nav.clientLeft*z?(r.left-nr.left)/z-8:r.right>nr.left+(nav.clientLeft+nav.clientWidth)*z?(r.right-nr.left)/z-nav.clientLeft-nav.clientWidth+8:0;if(delta){const target=Math.max(0,Math.min(nav.scrollWidth-nav.clientWidth,nav.scrollLeft+delta));nav.scrollTo({left:target,behavior:old&&motion56()?'smooth':'instant'})}}
 window.addEventListener('scroll',()=>{if(view!=='settings'||settingsScrolling||app.querySelector('.settings-shell.hybrid55'))return;let nav=app.querySelector('.settings-nav');if(!nav)return;let ss=[...app.querySelectorAll('.settings-section')],line=Math.max(nav.getBoundingClientRect().bottom+8,innerHeight*.34);let current=ss[0];for(let x of ss)if(x.getBoundingClientRect().top<=line)current=x;settingsAnchor=current.id.slice(9);setNavActive(nav,settingsAnchor)},{passive:true});
 // Observe only translated UI. Do not retain thousands of transient settings
 // mutation records in Simplified Chinese. Other locales only rescan dirty roots.
@@ -922,7 +972,7 @@ window.addEventListener('languagechange',()=>{if(state.settings.language==='syst
 let gesture17=null,blockNavClick17=0;
 // A new real press starts an independent gesture; do not consume its click.
 window.addEventListener('pointerdown',ev=>{if(ev.isPrimary&&ev.button===0){blockNavClick17=0;if(gesture17)stopGesture17(true);blockNavClick17=0}},true);
-window.addEventListener('blur',()=>{stopGesture17(true);blockNavClick17=0});
+window.addEventListener('blur',()=>{stopRail86();stopGesture17(true);blockNavClick17=0});
 // A pointermove preventDefault alone does not cancel Chromium's touch fling.
 // Only consume the one-finger horizontal gesture already owned by this toolbar.
 // Horizontal bars: native touch scrolling on settings navigation; custom tool drag
@@ -930,22 +980,57 @@ window.addEventListener('blur',()=>{stopGesture17(true);blockNavClick17=0});
 let railFrame86=0,railMomentum86=null;
 function stopRail86(){if(railMomentum86)lifeCoastEnd96('stopped');if(railMomentum86&&traceLive91())traceRailEnd91('stop');if(railFrame86)cancelAnimationFrame(railFrame86);railFrame86=0;railMomentum86=null}
 // B46: never force a readback during dragging. Metrics measure JS commands, not display.
-function writeRail99(g){if(g.lastCommand99===g.target)return;g.bar.scrollLeft=g.target;g.lastCommand99=g.target;g.lastWriteAt101=performance.now();if(g.probe99){g.probe99.writes++;const d=Math.max(0,performance.now()-g.moveStamp99);g.probe99.firstMoveToWriteMs??=diagRound57(d);g.probe99.maxMoveToWriteMs=Math.max(g.probe99.maxMoveToWriteMs,d);g.probe99.queueMax100=Math.max(g.probe99.queueMax100,Math.max(0,performance.now()-g.moveObserved100))}}
+function writeRail99(g){if(g.lastCommand99===g.target)return;const start=g.probe99?performance.now():0;
+ g.bar.scrollLeft=g.target;g.lastCommand99=g.target;g.lastWriteAt101=performance.now();
+ if(g.probe99){g.probe99.firstSetterMs??=diagRound57(g.lastWriteAt101-start);g.probe99.writes++;const d=Math.max(0,performance.now()-g.moveStamp99);g.probe99.firstMoveToWriteMs??=diagRound57(d);g.probe99.maxMoveToWriteMs=Math.max(g.probe99.maxMoveToWriteMs,d);g.probe99.queueMax100=Math.max(g.probe99.queueMax100,Math.max(0,performance.now()-g.moveObserved100))}}
 function queueRail86(g){if(g.toolbar99&&g.lastCommand99!==g.target&&(!g.firstWrite98||performance.now()-(g.lastWriteAt101??-Infinity)>=8)){if(railFrame86)cancelAnimationFrame(railFrame86);railFrame86=0;g.firstWrite98=true;writeRail99(g);return}if(railFrame86||g.toolbar99&&g.lastCommand99===g.target)return;railFrame86=requestAnimationFrame(()=>{railFrame86=0;if(gesture17===g&&g.bar.isConnected)writeRail99(g)})}
 function railProbeStart99(g,e){if(!g.toolbar99||!lifeLive96('touch')||!deep885('touch'))return;const r=lifeNew96('toolbar-command99','editor.toolbar',diagOffset57(diagStamp57(e)));r.moves=0;r.writes=0;r.maxMoveToWriteMs=0;r.dispatchMax100=0;r.queueMax100=0;r.scope='event timestamp to JS scrollLeft write; not physical movement or presentation';g.probe99=r;g.probeEpoch99=diagStart57;g.probeSegment99=sample885.segment?.id}
 function railProbeEnd99(g,cancel){if(g.probe99&&g.probeEpoch99===diagStart57&&g.probeSegment99===sample885.segment?.id&&lifeAttached96&&lifeLive96('touch')){g.probe99.maxMoveToWriteMs=diagRound57(g.probe99.maxMoveToWriteMs);g.probe99.dispatchMax100=diagRound57(g.probe99.dispatchMax100);g.probe99.queueMax100=diagRound57(g.probe99.queueMax100);lifeFinish96(g.probe99,cancel?'cancelled':'released')}}
+// Weight by elapsed time rather than number of delivered events.
+function filterVelocityAstra(prior,v,dt,tau){
+ if(!Number.isFinite(v)||dt<=0)return prior;
+ if(prior*v<0)prior=0;
+ return prior+(v-prior)*-Math.expm1(-dt/tau);
+}
+function advanceRailAstra(m,dt){
+ const decay=Math.exp(-dt/235);
+ m.x=Math.max(0,Math.min(m.max98,m.x+m.v*235*(1-decay)));
+ m.v*=decay;
+}
 function coastRail86(g){
- if(!g.bar.isConnected||document.hidden||performance.now()-g.lastT>100||Math.abs(g.vel)<.06)return;
- const bar=g.bar,m={bar,v:Math.max(-3,Math.min(3,g.vel)),x:bar.scrollLeft,t:performance.now(),end:performance.now()+1600,max98:g.max98??Math.max(0,bar.scrollWidth-bar.clientWidth)};railMomentum86=m;lifeCoastBegin96(m.v);if(traceLive91())traceRailBegin91(m.v);
- const frame=now=>{railFrame86=0;if(railMomentum86!==m||!bar.isConnected||document.hidden||gesture17||startupLocked39||now>m.end){stopRail86();return}
-  const dt=Math.min(32,Math.max(1,now-m.t));lifeCoastFrame96(now-m.t,m.v);if(traceLive91())traceRailFrame91(now-m.t);m.t=now;const max=m.max98;m.x=Math.max(0,Math.min(max,m.x+m.v*dt));bar.scrollLeft=m.x;m.v*=Math.exp(-dt/235);
+ if(!motion20()||!g.bar.isConnected||document.hidden||performance.now()-g.lastT>100||Math.abs(g.vel)<.06)return;
+ const bar=g.bar,m={bar,v:Math.max(-3,Math.min(3,g.vel)),x:g.target,t:performance.now(),end:performance.now()+1600,max98:g.max98??Math.max(0,bar.scrollWidth-bar.clientWidth)};railMomentum86=m;lifeCoastBegin96(m.v);if(traceLive91())traceRailBegin91(m.v);
+ const frame=now=>{railFrame86=0;if(railMomentum86!==m)return;if(!bar.isConnected||document.hidden||gesture17||startupLocked39||now>m.end){stopRail86();return}
+  const dt=Math.max(0,now-m.t);
+  if(dt>0){
+   lifeCoastFrame96(dt,m.v);if(traceLive91())traceRailFrame91(dt);m.t=now;
+   advanceRailAstra(m,Math.min(64,dt));bar.scrollLeft=m.x;
+  }
+  const max=m.max98;
   if(Math.abs(m.v)<.025||m.x<=0||m.x>=max){stopRail86();return}railFrame86=requestAnimationFrame(frame)};
  railFrame86=requestAnimationFrame(frame)
 }
 function consumeToolSwipe70(ev){const g=gesture17;if(g?.bar===ev.currentTarget&&['scroll','held','reorder'].includes(g.mode)&&ev.touches.length===1&&ev.cancelable)ev.preventDefault()}
-function stopGesture17(cancel=false){let g=gesture17;if(!g)return;gesture17=null;stopRail86();g.bar.removeEventListener('touchmove',consumeToolSwipe70);clearTimeout(g.timer);g.bar.classList.remove('nav-grabbing');if(g.mode==='scroll'&&!cancel){writeRail99(g);coastRail86(g)}railProbeEnd99(g,cancel);if(g.button){clearDrag23(g.button);g.button.classList.remove('drag-tool');}if(g.mode==='held'&&!cancel&&g.button){let k=g.button.dataset.act,st=state.settings;st.pinnedTools=st.pinnedTools.includes(k)?st.pinnedTools.filter(x=>x!==k):[...st.pinnedTools,k];g.button.classList.toggle('pinned',st.pinnedTools.includes(k));g.button.classList.toggle('main',st.pinnedTools.includes(k));save()}if(g.mode==='reorder'){let shown=[...g.bar.querySelectorAll('.tool')].map(b=>b.dataset.act),n=0;state.settings.toolOrder=state.settings.toolOrder.map(k=>shown.includes(k)?shown[n++]:k);save()}if(g.mode!=='pending')blockNavClick17=Date.now()+500;if(g.bar.hasPointerCapture?.(g.pid))g.bar.releasePointerCapture(g.pid)}
-app.addEventListener('pointerdown',ev=>{let bar=ev.target.closest('.v12-toolbar,.settings-nav');if(!bar||ev.button!==0||!ev.isPrimary||gesture17)return;stopRail86();blockNavClick17=0;if(ev.pointerType==='touch'&&bar.matches('.settings-nav'))return;let button=ev.target.closest('.tool'),now=performance.now();let initial=bar.scrollLeft,g=gesture17={bar,button,pid:ev.pointerId,x:ev.clientX,y:ev.clientY,scroll:initial,target:initial,lastCommand99:initial,toolbar99:bar.matches('.v12-toolbar'),zoom99:state.settings.uiZoom/100||1,lastX:ev.clientX,lastT:now,vel:0,mode:'pending',timer:null,grab:0,tx:0,ty:0};if(ev.pointerType==='touch'&&bar.matches('.v12-toolbar'))bar.addEventListener('touchmove',consumeToolSwipe70,{passive:false});if(button)g.timer=setTimeout(()=>{if(gesture17!==g||g.mode!=='pending'||!bar.isConnected)return;g.grab=g.x-button.getBoundingClientRect().left;g.mode='held';button.classList.add('drag-tool');try{bar.setPointerCapture(g.pid)}catch{}},420)});
-window.addEventListener('pointermove',ev=>{let g=gesture17;if(!g||g.pid!==ev.pointerId)return;let dx=ev.clientX-g.x,dy=ev.clientY-g.y;if(g.mode==='pending'){if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){stopGesture17(true);return}if(Math.abs(dx)>=6&&Math.abs(dx)>=Math.abs(dy)){clearTimeout(g.timer);g.mode='scroll';railProbeStart99(g,ev);g.bar.classList.add('nav-grabbing');try{g.bar.setPointerCapture(g.pid)}catch{}}}if(g.mode==='scroll'){let now=performance.now(),z=g.zoom99,dt=Math.max(1,now-g.lastT),v=-(ev.clientX-g.lastX)/z/dt;g.vel=dt>100?v:g.vel*.25+v*.75;g.lastX=ev.clientX;g.lastT=now;g.max98??=Math.max(0,g.bar.scrollWidth-g.bar.clientWidth);const wanted=g.scroll-dx/z;g.target=Math.max(0,Math.min(g.max98,wanted));if(g.toolbar99&&wanted!==g.target){g.scroll=g.target;g.x=ev.clientX}if(g.probe99){g.probe99.moves++;g.moveStamp99=diagStamp57(ev);g.moveObserved100=now;g.probe99.dispatchMax100=Math.max(g.probe99.dispatchMax100,Math.max(0,now-g.moveStamp99))}queueRail86(g);if(ev.cancelable)ev.preventDefault()}else if(g.mode==='held'||g.mode==='reorder'){if(Math.abs(dx)>=2)g.mode='reorder';if(g.mode==='reorder'){let box=g.bar.getBoundingClientRect();if(ev.clientX<box.left+20)g.bar.scrollLeft-=10;if(ev.clientX>box.right-20)g.bar.scrollLeft+=10;followReorder23(g,g.button,g.bar,'.tool',ev.clientX,true)}if(ev.cancelable)ev.preventDefault()}},{passive:false});
+function stopGesture17(cancel=false){let g=gesture17;if(!g)return;gesture17=null;stopRail86();g.bar.removeEventListener('touchmove',consumeToolSwipe70);clearTimeout(g.timer);g.bar.classList.remove('nav-grabbing');if(g.mode==='scroll'&&!cancel){writeRail99(g);coastRail86(g)}railProbeEnd99(g,cancel);if(g.button){clearDrag23(g.button);g.button.classList.remove('drag-tool');}if(g.mode==='held'&&!cancel&&g.button){let k=g.button.dataset.act,st=state.settings;st.pinnedTools=st.pinnedTools.includes(k)?st.pinnedTools.filter(x=>x!==k):[...st.pinnedTools,k];g.button.classList.toggle('pinned',st.pinnedTools.includes(k));g.button.classList.toggle('main',st.pinnedTools.includes(k));save()}if(g.mode==='reorder'&&cancel&&g.button?.parentNode===g.bar){
+ const next=g.originalNext?.parentNode===g.bar?g.originalNext:null;
+ if(g.button.nextSibling!==next)g.bar.insertBefore(g.button,next);
+}
+if(g.mode==='reorder'&&!cancel&&g.bar.isConnected){let shown=[...g.bar.querySelectorAll('.tool')].map(b=>b.dataset.act),n=0;state.settings.toolOrder=state.settings.toolOrder.map(k=>shown.includes(k)?shown[n++]:k);save()}if(g.mode!=='pending')blockNavClick17=Date.now()+500;if(g.bar.hasPointerCapture?.(g.pid))g.bar.releasePointerCapture(g.pid)}
+app.addEventListener('pointerdown',ev=>{let bar=ev.target.closest('.v12-toolbar,.settings-nav');if(!bar||ev.button!==0||!ev.isPrimary||gesture17)return;stopRail86();blockNavClick17=0;if(ev.pointerType==='touch'&&bar.matches('.settings-nav'))return;let button=ev.target.closest('.tool'),now=performance.now();let initial=bar.scrollLeft,g=gesture17={bar,button,pid:ev.pointerId,x:ev.clientX,y:ev.clientY,scroll:initial,target:initial,lastCommand99:initial,toolbar99:bar.matches('.v12-toolbar'),zoom99:state.settings.uiZoom/100||1,lastX:ev.clientX,lastT:now,vel:0,mode:'pending',timer:null,grab:0,tx:0,ty:0};if(ev.pointerType==='touch'&&bar.matches('.v12-toolbar'))bar.addEventListener('touchmove',consumeToolSwipe70,{passive:false});if(button)g.timer=setTimeout(()=>{if(gesture17!==g||g.mode!=='pending'||!bar.isConnected)return;g.grab=g.x-button.getBoundingClientRect().left;g.mode='held';g.originalNext=button.nextSibling;button.classList.add('drag-tool');try{bar.setPointerCapture(g.pid)}catch{}},420)});
+window.addEventListener('pointermove',ev=>{let g=gesture17;if(!g||g.pid!==ev.pointerId)return;let dx=ev.clientX-g.x,dy=ev.clientY-g.y;if(g.mode==='pending'){if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){stopGesture17(true);return}if(Math.abs(dx)>=6&&Math.abs(dx)>=Math.abs(dy)){clearTimeout(g.timer);g.mode='scroll';railProbeStart99(g,ev);
+ // The toolbar already uses instant scrolling. The grabbing cursor is only
+ // visible with a pointing device; touching the class before scrollWidth
+ // forces a style flush on the very first effective touch move.
+ if(!g.toolbar99)g.bar.classList.add('nav-grabbing');
+ else g.cursor120=ev.pointerType!=='touch';
+ try{g.bar.setPointerCapture(g.pid)}catch{}}}if(g.mode==='scroll'){let now=performance.now(),z=g.zoom99,dt=Math.max(1,now-g.lastT),v=-(ev.clientX-g.lastX)/z/dt;g.vel=dt>100?0:filterVelocityAstra(g.vel,v,dt,12);g.lastX=ev.clientX;g.lastT=now;if(g.max98==null){
+  const begin=g.probe99?performance.now():0;
+  g.max98=Math.max(0,g.bar.scrollWidth-g.bar.clientWidth);
+  if(g.probe99)g.probe99.rangeReadMs=diagRound57(performance.now()-begin);
+ }
+ const wanted=g.scroll-dx/z;g.target=Math.max(0,Math.min(g.max98,wanted));if(g.toolbar99&&wanted!==g.target){g.scroll=g.target;g.x=ev.clientX}if(g.probe99){g.probe99.moves++;g.moveStamp99=diagStamp57(ev);g.moveObserved100=now;g.probe99.dispatchMax100=Math.max(g.probe99.dispatchMax100,Math.max(0,now-g.moveStamp99))}queueRail86(g);
+ if(g.cursor120){g.cursor120=false;g.bar.classList.add('nav-grabbing')}
+ if(ev.cancelable)ev.preventDefault()}else if(g.mode==='held'||g.mode==='reorder'){if(Math.abs(dx)>=2)g.mode='reorder';if(g.mode==='reorder'){let box=g.bar.getBoundingClientRect();if(ev.clientX<box.left+20)g.bar.scrollLeft-=10;if(ev.clientX>box.right-20)g.bar.scrollLeft+=10;followReorder23(g,g.button,g.bar,'.tool',ev.clientX,true)}if(ev.cancelable)ev.preventDefault()}},{passive:false});
 window.addEventListener('pointerup',ev=>{if(gesture17?.pid===ev.pointerId)stopGesture17()});window.addEventListener('pointercancel',ev=>{if(gesture17?.pid===ev.pointerId)stopGesture17(true)});app.addEventListener('lostpointercapture',ev=>{if(gesture17?.pid===ev.pointerId&&gesture17.bar===ev.target)stopGesture17(true)},true);
 window.addEventListener('pointerdown',ev=>{if(railMomentum86)stopRail86()},true);window.addEventListener('resize',()=>{stopRail86();if(gesture17?.mode==='scroll')stopGesture17(true)},{passive:true});window.addEventListener('pagehide',()=>{stopRail86();stopGesture17(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRail86();stopGesture17(true)}});
 document.addEventListener('click',ev=>{if(ev.detail!==0&&Date.now()<blockNavClick17&&ev.target.closest('.v12-toolbar,.settings-nav')){ev.preventDefault();ev.stopImmediatePropagation();blockNavClick17=0}},true);app.addEventListener('contextmenu',ev=>{if(ev.target.closest('.v12-toolbar,.settings-nav'))ev.preventDefault()});app.addEventListener('wheel',ev=>{let bar=ev.target.closest('.v12-toolbar,.settings-nav');if(bar&&bar.scrollWidth>bar.clientWidth&&Math.abs(ev.deltaY)>Math.abs(ev.deltaX)){stopRail86();bar.scrollLeft+=ev.deltaY;ev.preventDefault()}},{passive:false});
@@ -971,7 +1056,7 @@ let chartCache18='';
 function updateTrend18(){let el=document.getElementById('bleChart18');if(!el)return;let now=Date.now();let data=bleHistory18.filter(p=>p.t>=now-1800000);let key=data.length+':'+(data.at(-1)?.t||0)+':'+(data[0]?.t||0);if(el.dataset.chartKey===key)return;el.dataset.chartKey=key;if(!data.length){el.innerHTML=`<div class="hr-empty">${esc(tr('暂无心率数据'))}</div>`;return}
  let lo=Math.max(0,Math.floor((Math.min(...data.map(p=>p.v))-5)/10)*10),hi=Math.ceil((Math.max(...data.map(p=>p.v))+5)/10)*10;if(hi-lo<20)hi=lo+20;
  let from=data[0].t,to=Math.max(from+1000,data.at(-1).t);let x=t=>39+263*(t-from)/(to-from),y=v=>12+108*(hi-v)/(hi-lo);let d=data.map((p,i)=>`${i===0||p.t-data[i-1].t>10000?'M':'L'}${x(p.t).toFixed(2)} ${y(p.v).toFixed(2)}`).join(' ');let labels=[lo,(hi+lo)/2,hi];el.innerHTML=`<svg class="hr-chart" viewBox="0 0 312 150" role="img" aria-label="${esc(tr('心率趋势'))}">${labels.map(v=>`<line class="gridline" x1="39" x2="302" y1="${y(v)}" y2="${y(v)}"/><text x="2" y="${y(v)+3}">${Math.round(v)}</text>`).join('')}<path class="trace" d="${d}"/>${data.filter((p,i)=>(i===0||p.t-data[i-1].t>10000)&&(i===data.length-1||data[i+1].t-p.t>10000)).map(p=>`<circle class="dot" cx="${x(p.t)}" cy="${y(p.v)}" r="2.5"/>`).join('')}<text x="39" y="140">${time(new Date(from),true)}</text><text x="302" y="140" text-anchor="end">${time(new Date(data.at(-1).t),true)}</text></svg>`;}
-function bleRefresh(){let supported=!support18(),fresh=bleFresh(),status=ble17.status==='已连接'&&!fresh?(ble17.at?'数据已中断':'等待心率数据'):ble17.status;for(let suffix of ['', 'Modal']){bleSetText(document.getElementById('bleStatus'+suffix),tr(status));bleSetText(document.getElementById('bleValue'+suffix),fresh?String(ble17.value):'—');bleSetText(document.getElementById('bleDevice'+suffix),ble17.device?.name||pref18.name||'');bleSetText(document.getElementById('bleTime'+suffix),ble17.at?tr('最后更新')+' '+new Date(ble17.at).toLocaleTimeString(uiLocale()):'');bleSetText(document.getElementById('bleError'+suffix),ble17.error);let c=document.getElementById('bleConnect'+suffix),d=document.getElementById('bleDisconnect'+suffix);if(c)c.disabled=!supported||ble17.busy||ble17.status==='已连接';if(d)d.disabled=!ble17.busy&&!ble17.device&&!retry18}bleSetText(document.getElementById('bleLast'),pref18.name||tr('无'));bleSetText(document.getElementById('bleSupport'),supported?'Web Bluetooth · '+location.protocol:tr(support18()));bleSetText(document.getElementById('blePermission'),supported&&typeof navigator.bluetooth.getDevices!=='function'?tr('浏览器不支持恢复设备授权，需要手动连接。'):'');let live=document.querySelector('.live-hr');if(live){live.hidden=!showLive17;live.dataset.fresh=String(fresh);bleSetText(live.querySelector('b'),fresh?String(ble17.value):'—');live.title=tr(status);live.setAttribute('aria-label',tr('心率广播')+' · '+tr(status))}updateTrend18()}
+function bleRefresh(){let supported=!support18(),fresh=bleFresh(),status=ble17.status==='已连接'&&!fresh?(ble17.at?'数据已中断':'等待心率数据'):ble17.status;for(let suffix of ['', 'Modal']){bleSetText(document.getElementById('bleStatus'+suffix),tr(status));bleSetText(document.getElementById('bleValue'+suffix),fresh?String(ble17.value):'—');bleSetText(document.getElementById('bleDevice'+suffix),ble17.device?.name||pref18.name||'');const time=document.getElementById('bleTime'+suffix);if(time)bleSetText(time,ble17.at?tr('最后更新')+' '+new Date(ble17.at).toLocaleTimeString(uiLocale()):'');bleSetText(document.getElementById('bleError'+suffix),ble17.error);let c=document.getElementById('bleConnect'+suffix),d=document.getElementById('bleDisconnect'+suffix);const busy=!supported||ble17.busy||ble17.status==='已连接',idle=!ble17.busy&&!ble17.device&&!retry18;if(c&&c.disabled!==busy)c.disabled=busy;if(d&&d.disabled!==idle)d.disabled=idle}bleSetText(document.getElementById('bleLast'),pref18.name||tr('无'));bleSetText(document.getElementById('bleSupport'),supported?'Web Bluetooth · '+location.protocol:tr(support18()));bleSetText(document.getElementById('blePermission'),supported&&typeof navigator.bluetooth.getDevices!=='function'?tr('浏览器不支持恢复设备授权，需要手动连接。'):'');let live=document.querySelector('.live-hr');if(live){if(live.hidden===!!showLive17)live.hidden=!showLive17;if(live.dataset.fresh!==String(fresh))live.dataset.fresh=String(fresh);bleSetText(live.querySelector('b'),fresh?String(ble17.value):'—');const title=tr(status),label=tr('心率广播')+' · '+title;if(live.title!==title)live.title=title;if(live.getAttribute('aria-label')!==label)live.setAttribute('aria-label',label)}updateTrend18()}
 function parseHeart17(v){if(!v||v.byteLength<2)return null;let flags=v.getUint8(0);if((flags&4)&&!(flags&2))return null;let wide=flags&1;if(wide&&v.byteLength<3)return null;let hr=wide?v.getUint16(1,true):v.getUint8(1);return hr>0?hr:null}
 function onHeart17(ev){if(diagOn57)detail885('heart','callback');if(ev.target!==ble17.char)return;let hr=parseHeart17(ev.target.value),now=Date.now();ble17.value=hr;ble17.at=hr===null?0:now;if(hr!==null){let last=bleHistory18.at(-1);if(!last||now-last.t>=1000)bleHistory18.push({t:now,v:hr});while(bleHistory18.length&&(bleHistory18.length>1800||bleHistory18[0].t<now-1800000))bleHistory18.shift()}bleRefresh()}
 function cancelRetry18(){clearTimeout(retry18);retry18=null}
@@ -984,17 +1069,34 @@ function manualDisconnect18(){manualStop18=true;cancelRetry18();ble17.error='';r
 function wireBlePanel(root){root.querySelector('#bleConnect').onclick=()=>connectBle17();root.querySelector('#bleDisconnect').onclick=manualDisconnect18;root.querySelector('#bleShow').onchange=ev=>{showLive17=pref18.show=ev.target.checked;storeBle18();bleRefresh()};root.querySelector('#bleAuto').onchange=ev=>{pref18.auto=ev.target.checked;storeBle18();cancelRetry18();if(pref18.auto){manualStop18=false;retries18=0;restoreBle18()}};root.querySelector('#bleRemember').onchange=ev=>{pref18.remember=ev.target.checked;if(!pref18.remember){pref18.id=pref18.name='';cancelRetry18();knownDevice18=null}else if(ble17.device&&ble17.status==='已连接'){pref18.id=ble17.device.id;pref18.name=ble17.device.name||'BLE'}storeBle18();bleRefresh()};root.querySelector('#bleForget').onclick=()=>{manualDisconnect18();pref18.id=pref18.name='';knownDevice18=null;storeBle18();bleRefresh()};bleRefresh()}
 function openTrend18(){modal('心率广播',`<div class="ble18-modal">${bleRead18('Modal')}<div class="hr-trend"><div class="trend-meta"><b>心率趋势</b><span>最近30分钟</span></div><div id="bleChart18"></div><p class="ble-note">仅显示本次网页会话的读数，关闭网页后清空。</p></div><div class="ble-actions"><button class="primary compact" id="bleConnectModal">连接设备</button><button class="secondary compact" id="bleDisconnectModal">断开连接</button></div><p class="ble-note" id="bleModalSupport" data-user-text></p></div>`);overlay.querySelector('#bleConnectModal').onclick=()=>connectBle17();overlay.querySelector('#bleDisconnectModal').onclick=manualDisconnect18;bleSetText(document.getElementById('bleModalSupport'),tr(support18()));bleRefresh();localize(overlay)}
 const editor17base=editor;editor=function(){editor17base();let bar=app.querySelector('.editbar');if(bar){let el=document.createElement('button');el.type='button';el.className='live-hr';el.innerHTML=icon('heart')+'<b>—</b><small>bpm</small>';el.onclick=openTrend18;bar.querySelector('#saved')?.before(el);bleRefresh()}};
-setInterval(bleRefresh,1000);window.addEventListener('pagehide',()=>{cancelRetry18();resetBle17()});window.addEventListener('pageshow',()=>{if(!manualStop18){retries18=0;restoreBle18()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRetry18();else if(!manualStop18){retries18=0;restoreBle18()}});
+// A tick only ages a live value or an open trend. Connection callbacks
+// and newly mounted controls still paint synchronously.
+function tickBle115(){
+ if(document.hidden)return;
+ if(ble17.status==='已连接'||freezeEl49||chartGesture19||chartMomentum20||document.getElementById('bleChart18'))bleRefresh();
+}
+setInterval(tickBle115,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bleRefresh()});
+window.addEventListener('pagehide',()=>{cancelRetry18();resetBle17()});window.addEventListener('pageshow',()=>{if(!manualStop18){retries18=0;restoreBle18()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRetry18();else if(!manualStop18){retries18=0;restoreBle18()}});
 /* Global motion and view transitions */
 const applyTheme18base=applyTheme;applyTheme=function(){applyTheme18base();document.documentElement.dataset.respectMotion=state.settings.respectReducedMotion?'on':'off';document.documentElement.dataset.motion=motion20()?'on':'off';document.documentElement.style.setProperty('--motion-ms',state.settings.animationSpeed+'ms')};
 function mountMotion63(p){let div=document.createElement('div');div.innerHTML=`<div class="setting"><div>全局动画<p>页面与弹窗过渡效果</p></div><input type="checkbox" id="motion18" ${state.settings.animations?'checked':''}></div><div class="setting"><div>遵循系统减少动画<p>开启后，系统减少动态效果时暂停动画</p></div><input type="checkbox" id="respectMotion24" ${state.settings.respectReducedMotion?'checked':''}></div><div class="setting"><div>动画速度</div><select id="motionSpeed18"><option value="120">快速</option><option value="180">标准</option><option value="260">舒缓</option></select></div>`;p.append(div);let speed=div.querySelector('#motionSpeed18');speed.value=String(state.settings.animationSpeed);div.querySelector('#motion18').onchange=e=>{state.settings.animations=e.target.checked;applyTheme();save()};speed.onchange=()=>{state.settings.animationSpeed=+speed.value;applyTheme();save()};div.querySelector('#respectMotion24').onchange=e=>{state.settings.respectReducedMotion=e.target.checked;applyTheme();save()};localize(div)}
 const settings18base=renderSettings;renderSettings=function(){settings18base();let p=app.querySelector('#settings-appearance .panel');if(!p)return;mountMotion63(p);};
-let lastView18=null;const render18base=render;render=function(){render18base();if(view!==lastView18){lastView18=view;app.querySelector('.shell,.editor-shell')?.classList.add('mj-enter')}if(view==='editor'&&openingEditorB2)finishEditorMountB2()};
+let lastView18=null;const render18base=render;render=function(){
+ const exit=lastView18==='editor'&&view!=='editor'?exitChrome121():null;
+ render18base();if(view!==lastView18){
+ const previous=lastView18;lastView18=view;
+ enterRoute116(app.querySelector('.shell,.editor-shell'),previous,exit);
+}else{
+ const route=flights116.get(app);
+ if(route&&!route.a.effect.target.isConnected)route.a.cancel();
+}
+if(view==='editor'&&openingEditorB2)finishEditorMountB2()};
 
 /* V1.9 editor, archive and heart rate sessions */
 Object.assign(UI_STRINGS,{
 '默认记录栏数':['Default text blocks','預設記錄欄數'],'新建记录时的空白栏数，回车在当前栏内换行。':['New entry block count; Enter adds a line within the current block.','新建記錄時的空白欄數，Enter 在目前欄內換行。'],'卡片视图':['Card view','卡片檢視'],'标准':['Normal','標準'],'紧凑':['Compact','緊湊'],'大卡片':['Large cards','大卡片'],'网格':['Grid','格狀'],'回收站':['Trash','資源回收筒'],'恢复':['Restore','復原'],'永久删除':['Delete permanently','永久刪除'],'回收站为空':['Trash is empty','資源回收筒為空'],'移至回收站':['Move to trash','移至資源回收筒'],'已移至回收站':['Moved to trash','已移至資源回收筒'],'已恢复记录':['Entry restored','已復原記錄'],'修改信息':['Edit information','修改資訊'],'分享':['Share','分享'],'更多':['More','更多'],'搜索物质分组':['Search groups','搜尋物質分組'],'分组物质档案':['Group profiles','分組物質檔案'],'常用物质名称':['Frequent substance names','常用物質名稱'],'每行一个名称，仅用于历史记录填写。':['One name per line, for historical documentation only.','每行一個名稱，僅用於歷史記錄填寫。'],'常用名称':['Frequent names','常用名稱'],'保存名称':['Save names','儲存名稱'],'开始记录':['Start recording','開始記錄'],'停止并保存':['Stop & save','停止並儲存'],'心率记录档案':['Heart rate recordings','心率記錄檔案'],'小':['Small','小'],'中':['Medium','中'],'大':['Large','大'],'正在记录':['Recording','正在記錄'],'尚未记录':['Not recording','尚未記錄'],'记录已保存':['Recording saved','記錄已儲存'],'长按曲线查看时间和心率，左右滑动浏览。':['Hold chart to inspect a reading; swipe to scroll.','長按曲線查看時間與心率，左右滑動瀏覽。'],'无已保存心率记录':['No saved heart rate recordings','沒有已儲存心率記錄'],'查看趋势':['View trend','查看趨勢'],'导出 CSV':['Export CSV','匯出 CSV'],'删除心率记录？':['Delete recording?','刪除心率記錄？'],'仅删除此心率记录。':['Only this recording will be deleted.','僅刪除此心率記錄。'],'移动至回收站，可恢复。':['Move to trash; recoverable.','移至資源回收筒，可復原。'],'永久删除后无法恢复。':['Permanent deletion cannot be undone.','永久刪除後無法復原。'],'无匹配分组':['No matching groups','沒有符合的分組'],'保存资料':['Save profile','儲存資料'],'搜索名称':['Search names','搜尋名稱'],'记录上限已到，已保存':['Recording limit reached; saved','已達記錄上限，已儲存'],'需要连接心率设备':['Connect a heart rate device first','需要連線心率裝置'],'恢复全部':['Restore all','復原全部']});
-const editor19base=editor;editor=function(){let old=app.querySelector('.v12-toolbar'),sx=old?.scrollLeft||0,sy=old?window.scrollY:0,had=!!old;editor19base();let next=app.querySelector('.v12-toolbar');if(next&&had){next.scrollLeft=sx;requestAnimationFrame(()=>{if(next.isConnected)next.scrollLeft=sx});window.scrollTo(0,sy)}};
+const editor19base=editor;editor=function(){let old=app.querySelector('.v12-toolbar'),sx=old?.scrollLeft||0,sy=old?window.scrollY:0,had=!!old;editor19base();let next=app.querySelector('.v12-toolbar');if(next&&had){next.scrollLeft=sx;requestAnimationFrame(()=>{if(next.isConnected)next.scrollLeft=sx});if(!appending117&&Math.abs(window.scrollY-sy)>1)window.scrollTo(0,sy)}};
 // Keep toolbar buttons from stealing focus and mobile IME from reopening on undo.
 app.addEventListener('pointerdown',ev=>{if(ev.target.closest('.v12-toolbar [data-act="undo"],.v12-toolbar [data-act="redo"]'))ev.preventDefault()},true);
 // Empty placeholders disappear only during actual input; never turn placeholder into a value.
@@ -1029,7 +1131,31 @@ function entryMenu19(k){
 }
 function trashEntry19(k){let e=state.entries.find(x=>x.id===k);if(!e)return;state.trash.push({entry:e,deleted:Date.now()});state.entries=state.entries.filter(x=>x.id!==k);save();closeModal();go('home');toast('已移至回收站')}
 function trashDialog19(){modal('回收站',`<div class="trash-list19">${state.trash.length?state.trash.slice().sort((a,b)=>b.deleted-a.deleted).map(t=>`<div class="trash-row19" data-select-item87="trash" data-id87="${esc(t.entry.id)}"><h3 data-user-text>${esc(t.entry.title||'未命名记录')}</h3><small class="muted" data-user-text>${esc(t.entry.date)} · ${esc(formatModified18(t.deleted))}</small><div class="modalrow"><button class="secondary compact danger" data-act="purge19:${esc(t.entry.id)}">永久删除</button><button class="primary compact" data-act="restore19:${esc(t.entry.id)}">恢复</button></div></div>`).join(''):'<p class="muted">回收站为空</p>'}</div>${state.trash.length?'<div class="modalrow"><button class="secondary danger" data-act="purgeall22">永久删除全部</button><button class="secondary" data-act="restoreall19">恢复全部</button></div>':''}`)}
-function restoreTrash19(k){let ts=state.trash.filter(t=>!k||t.entry.id===k);if(!ts.length){toast('记录已不在回收站');return}let keep={entries:state.entries.slice(),trash:state.trash.slice(),groups:state.groups.slice()};for(let t of ts){if(!state.entries.some(e=>e.id===t.entry.id)){t.entry.updated=Date.now();state.entries.push(t.entry);if(t.entry.group&&!state.groups.includes(t.entry.group))state.groups.push(t.entry.group)}}state.trash=state.trash.filter(t=>!ts.includes(t));if(!save()){state.entries=keep.entries;state.trash=keep.trash;state.groups=keep.groups;render();trashDialog19();toast('保存失败，记录未恢复');return}render();trashDialog19();toast('已恢复记录')}
+function canRestoreTrash115(rows){
+ const seen=new Set(state.entries.map(e=>e.id));
+ for(const {entry} of rows){
+  if(!entry.id||seen.has(entry.id)||hrSession19?.entryId===entry.id){
+   toast(tr('存在冲突或正在采集的记录，未执行操作。'));return false;
+  }
+  seen.add(entry.id);
+ }
+ if(startupLocked39||loadError||typing58||!flushWrite58()){toast(tr('保存失败，记录未恢复'));return false}
+ return true;
+}
+function restoreTrash19(k){
+ const ts=k===undefined?state.trash:state.trash.filter(t=>t.entry.id===k);
+ if(!ts.length){toast('记录已不在回收站');return}
+ if(!canRestoreTrash115(ts))return;
+ const keep={entries:state.entries,trash:state.trash,groups:state.groups};
+ const restored=ts.map(t=>({...t.entry,updated:Date.now()}));
+ state.entries=state.entries.concat(restored);
+ state.groups=state.groups.slice();
+ const groups=new Set(state.groups);
+ for(const e of restored)if(e.group&&!groups.has(e.group)){groups.add(e.group);state.groups.push(e.group)}
+ state.trash=k===undefined?[]:state.trash.filter(t=>t.entry.id!==k);
+ if(!save()){Object.assign(state,keep);render();trashDialog19();toast('保存失败，记录未恢复');return}
+ render();trashDialog19();toast('已恢复记录')
+}
 // Searchable group selection; selected group does not alter existing historical entry until saved.
 assignGroup=function(){let selected=current().group;modal('选择物质分组',`<input id="groupSearch19" class="group-search19" placeholder="搜索物质分组" autocomplete="off"><input type="hidden" id="assignGroup" value="${esc(selected)}"><div class="group-results19" id="groupResults19"></div><label class="field">或新建物质分组<input id="inlineGroup" maxlength="80" placeholder="可选，填写后使用新分组"></label><div class="modalrow"><button class="primary" data-act="saveassign">保存</button></div>`);let draw=()=>{let q=document.getElementById('groupSearch19').value.trim().toLocaleLowerCase(),r=document.getElementById('groupResults19'),sel=document.getElementById('assignGroup');let choices=['',...state.groups].filter(g=>(g||tr('未分组')).toLocaleLowerCase().includes(q));r.innerHTML=choices.length?choices.map(g=>`<button type="button" class="menuitem ${sel.value===g?'chosen':''}" data-group-choice19="${esc(g)}">${icon('folder')}<span ${g?'data-user-text':''}>${esc(g||'未分组')}</span>${sel.value===g?icon('check'):''}</button>`).join(''):'<p class="muted">无匹配分组</p>';r.querySelectorAll('[data-group-choice19]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.groupChoice19;draw()})};document.getElementById('groupSearch19').oninput=draw;draw()};
 // Group profile management: independent of existing entry snapshots.
@@ -1206,7 +1332,7 @@ const updateTrend20base=updateTrend18;updateTrend18=function(){let el=document.g
 openTrend18=function(){viewSavedHr19=null;chartSelected19=null;modal('心率广播',`<div class="ble18-modal">${bleRead18('Modal')}<div class="hr-trend"><div class="trend-meta"><b>心率趋势</b><span>最近30分钟</span></div>${chartControls19()}</div><div class="ble-actions"><button class="primary compact" id="bleConnectModal">连接设备</button><button class="secondary compact" id="bleDisconnectModal">断开连接</button></div><div class="trend-controls19"><button class="primary compact" id="recordToggle19" data-act="recordtoggle19"></button><button class="secondary compact" data-act="hrarchive19">心率记录档案</button></div><div id="recordStatus19" class="record-status19" data-user-text></div><p class="ble-note" id="bleModalSupport" data-user-text></p><p class="ble-note">不用于医疗监护。</p></div>`);overlay.querySelector('#bleConnectModal').onclick=()=>connectBle17();overlay.querySelector('#bleDisconnectModal').onclick=manualDisconnect18;bleSetText(document.getElementById('bleModalSupport'),tr(support18()));wireChart19();refreshRecording19();bleRefresh();localize(overlay)};
 function hrArchive19(){modal('心率记录档案',`<div class="record-list19">${state.hrRecords.length?state.hrRecords.slice().reverse().map(r=>`<div class="trash-row19"><h3 data-user-text>${esc(formatModified18(r.start))}</h3><p class="muted" data-user-text>${esc(r.device||'BLE')} · ${r.points.length} pts${r===hrSession19?' · '+esc(tr('正在记录')):''}</p><div class="trend-controls19"><button class="secondary compact" data-act="hrview19:${esc(r.id)}">查看趋势</button><button class="secondary compact" data-act="hrexport19:${esc(r.id)}">导出数据</button>${r!==hrSession19?`<button class="secondary compact danger" data-act="hrdelete19:${esc(r.id)}">删除</button>`:''}</div></div>`).join(''):'<p class="muted">无已保存心率记录</p>'}</div>`)}
 function savedHr19(r){viewSavedHr19=r;chartSelected19=null;modal('心率趋势',`<div class="trend-meta"><span data-user-text>${esc(formatModified18(r.start))}</span><span data-user-text>${r.points.length} pts</span></div>${chartControls19()}<div class="modalrow"><button class="secondary" data-act="hrarchive19">返回</button><button class="primary" data-act="hrexport19:${esc(r.id)}">导出数据</button></div>`);wireChart19();updateTrend18()}
-const extra19base=extraActions;extraActions=function(a){let e=current();if(a==='cardview19'){modal('卡片视图', [['normal','标准'],['compact','紧凑'],['large','大卡片'],['grid','网格']].map(([k,l])=>`<button class="menuitem" data-act="setview19:${k}">${icon(k===state.settings.cardView?'check':'list')} ${l}</button>`).join(''));return true}if(a.startsWith('setview19:')){state.settings.cardView=a.slice(10);save();closeModal();renderHome();return true}if(a==='trash19'){trashDialog19();return true}if(a==='restoreall19'){restoreTrash19();return true}if(a.startsWith('restore19:')){restoreTrash19(a.slice(10));return true}if(a.startsWith('purge19:')){confirmModal('永久删除','永久删除后无法恢复。','purgeyes19:'+a.slice(8),'永久删除');return true}if(a.startsWith('purgeyes19:')){let keep=state.trash.slice();state.trash=state.trash.filter(t=>t.entry.id!==a.slice(11));if(!save()){state.trash=keep;render();trashDialog19();toast('保存失败，记录未删除');return true}render();trashDialog19();return true}if(a.startsWith('entrymenu19:')){entryMenu19(a.slice(12));return true}let m=state.entries.find(x=>x.id===menuEntry19);if(a==='entryinfo19'&&m){modal('修改信息',`<label class="field">记录标题<input id="infoTitle19" value="${esc(m.title)}"></label><label class="field">记录日期<input type="date" id="infoDate19" value="${esc(m.date)}"></label><label class="field">标签<input id="infoTags19" value="${esc(m.tags.join('，'))}"></label><label class="field">物质分组<select id="infoGroup38">${['',...new Set([...state.groups,m.group].filter(Boolean))].map(g=>`<option value="${esc(g)}" ${g===m.group?'selected':''}>${esc(g||tr('未分组'))}</option>`).join('')}</select></label><div class="modalrow"><button class="primary" data-act="entryinfosave19">保存</button></div>`);return true}if(a==='entryinfosave19'&&m){let g=document.getElementById('infoGroup38')?.value??m.group;recordVersion32(m,snapshot32(m));changeRecordGroup73(m,g);m.title=val('infoTitle19');m.date=val('infoDate19')||m.date;m.tags=[...new Set(val('infoTags19').split(/[，,、；;]+/).map(x=>x.trim()).filter(Boolean))].slice(0,30);m.updated=Date.now();save();if(overlay.firstElementChild?.hasAttribute('data-info-child91'))closeCommittedMenus80();else closeModal();render();return true}if(a==='entryshare19'&&m){let text=markdown(m);if(navigator.share)navigator.share({title:m.title||'Moment Journal',text}).catch(err=>{if(err.name!=='AbortError')copyText(text)});else copyText(text);closeModal();return true}if(a==='entryexport19'&&m){exportFile(m.date+'-journal.md','text/markdown',markdown(m));closeModal();return true}if(a==='entrytrash19'&&m){confirmModal('移至回收站','移动至回收站，可恢复。','entrytrashyes19','移至回收站');return true}if(a==='entrytrashyes19'&&m){trashEntry19(m.id);return true}if(a==='delete'){confirmModal('移至回收站','移动至回收站，可恢复。','deleteyes','移至回收站');return true}if(a==='deleteyes'&&e){trashEntry19(e.id);return true}if(a==='clearyes'){let t=Date.now();state.trash.push(...state.entries.map(entry=>({entry,deleted:t})));state.entries=[];save();closeModal();render();toast('已移至回收站');return true}if(a==='clear'){if(state.settings.skipClear48&&!security21.verifier)return extraActions('clearyes');confirmModal('清空全部记录？','移动至回收站，可恢复。','clearyes','移至回收站');return true}if(a.startsWith('groupProfile19:')){editGroupProfile19(+a.slice(15));return true}if(a==='groupProfileBack19'){backGroupDraft19();return true}if(a.startsWith('groupDraftRemove19:')){void removeGroupDraft19(Number(a.slice('groupDraftRemove19:'.length))).then(ok=>{if(ok)drawGroupDraft19()});return true}if(a==='groupProfileRemove19'){void removeGroupDraft19(groupProfileIndex19).then(ok=>{if(ok)backGroupDraft19()});return true}if(a.startsWith('groupHistory19:')){const profile=groupHistory20[Number(a.slice(15))];if(profile)editGroupProfile19(-1,profile);return true}if(a==='groupProfileSave19'){let x=cleanSubstance({id:groupDraft19[groupProfileIndex19]?.id||id(),name:val('gpName19'),cas:val('gpCas19'),form:val('gpForm19'),detail:val('gpDetail19'),note:val('gpNote19')});if(!x.name){toast('请输入物质名称');return true}if(groupProfileIndex19<0)groupDraft19.push(x);else groupDraft19[groupProfileIndex19]=x;backGroupDraft19();return true}if(a==='recordtoggle19'){if(hrSession19)stopHr19();else startHr19();return true}if(a==='hrtrendopen19'){openTrend18();return true}if(a==='hrarchive19'){hrArchive19();return true}if(a.startsWith('chartzoom19:')){chartZoom19=a.slice(12);let el=document.getElementById('bleChart18');if(el){el.dataset.chartKey='';updateTrend18()}overlay.querySelectorAll('[data-act^="chartzoom19:"]').forEach(b=>b.classList.toggle('on',b.dataset.act===a));return true}for(let [prefix,fn] of [['hrview19:',r=>savedHr19(r)],['hrexport19:',r=>exportFile('heart-rate-'+day(new Date(r.start))+'.csv','text/csv','timestamp,bpm\n'+r.points.map(p=>new Date(p.t).toISOString()+','+p.v).join('\n'))],['hrdelete19:',r=>state.settings.skipHrArchive48?extraActions('hrdeleteyes19:'+r.id):confirmModal('删除心率记录？','仅删除此心率记录。','hrdeleteyes19:'+r.id,'删除')],['hrdeleteyes19:',r=>{if(r!==hrSession19){state.hrRecords=state.hrRecords.filter(x=>x.id!==r.id);save();hrArchive19()}}]]){if(a.startsWith(prefix)){let r=state.hrRecords.find(x=>x.id===a.slice(prefix.length));if(r)fn(r);return true}}return extra19base(a)};
+const extra19base=extraActions;extraActions=function(a){let e=current();if(a==='cardview19'){modal('卡片视图', [['normal','标准'],['compact','紧凑'],['large','大卡片'],['grid','网格']].map(([k,l])=>`<button class="menuitem" data-act="setview19:${k}">${icon(k===state.settings.cardView?'check':'list')} ${l}</button>`).join(''));return true}if(a.startsWith('setview19:')){state.settings.cardView=a.slice(10);save();closeModal();renderHome();return true}if(a==='trash19'){trashDialog19();return true}if(a==='restoreall19'){restoreTrash19();return true}if(a.startsWith('restore19:')){restoreTrash19(a.slice(10));return true}if(a.startsWith('purge19:')){confirmModal('永久删除','永久删除后无法恢复。','purgeyes19:'+a.slice(8),'永久删除');return true}if(a.startsWith('purgeyes19:')){let keep=state.trash.slice();if(keep.filter(t=>t.entry.id===a.slice(11)).length!==1){toast(tr('存在冲突或正在采集的记录，未执行操作。'));return true}state.trash=state.trash.filter(t=>t.entry.id!==a.slice(11));if(!save()){state.trash=keep;render();trashDialog19();toast('保存失败，记录未删除');return true}render();trashDialog19();return true}if(a.startsWith('entrymenu19:')){entryMenu19(a.slice(12));return true}let m=state.entries.find(x=>x.id===menuEntry19);if(a==='entryinfo19'&&m){modal('修改信息',`<label class="field">记录标题<input id="infoTitle19" value="${esc(m.title)}"></label><label class="field">记录日期<input type="date" id="infoDate19" value="${esc(m.date)}"></label><label class="field">标签<input id="infoTags19" value="${esc(m.tags.join('，'))}"></label><label class="field">物质分组<select id="infoGroup38">${['',...new Set([...state.groups,m.group].filter(Boolean))].map(g=>`<option value="${esc(g)}" ${g===m.group?'selected':''}>${esc(g||tr('未分组'))}</option>`).join('')}</select></label><div class="modalrow"><button class="primary" data-act="entryinfosave19">保存</button></div>`);return true}if(a==='entryinfosave19'&&m){let g=document.getElementById('infoGroup38')?.value??m.group;recordVersion32(m,snapshot32(m));changeRecordGroup73(m,g);m.title=val('infoTitle19');m.date=val('infoDate19')||m.date;m.tags=[...new Set(val('infoTags19').split(/[，,、；;]+/).map(x=>x.trim()).filter(Boolean))].slice(0,30);m.updated=Date.now();save();if(overlay.firstElementChild?.hasAttribute('data-info-child91'))closeCommittedMenus80();else closeModal();render();return true}if(a==='entryshare19'&&m){let text=markdown(m);if(navigator.share)navigator.share({title:m.title||'Moment Journal',text}).catch(err=>{if(err.name!=='AbortError')copyText(text)});else copyText(text);closeModal();return true}if(a==='entryexport19'&&m){exportFile(m.date+'-journal.md','text/markdown',markdown(m));closeModal();return true}if(a==='entrytrash19'&&m){confirmModal('移至回收站','移动至回收站，可恢复。','entrytrashyes19','移至回收站');return true}if(a==='entrytrashyes19'&&m){trashEntry19(m.id);return true}if(a==='delete'){confirmModal('移至回收站','移动至回收站，可恢复。','deleteyes','移至回收站');return true}if(a==='deleteyes'&&e){trashEntry19(e.id);return true}if(a==='clearyes'){let t=Date.now();state.trash.push(...state.entries.map(entry=>({entry,deleted:t})));state.entries=[];save();closeModal();render();toast('已移至回收站');return true}if(a==='clear'){if(state.settings.skipClear48&&!security21.verifier)return extraActions('clearyes');confirmModal('清空全部记录？','移动至回收站，可恢复。','clearyes','移至回收站');return true}if(a.startsWith('groupProfile19:')){editGroupProfile19(+a.slice(15));return true}if(a==='groupProfileBack19'){backGroupDraft19();return true}if(a.startsWith('groupDraftRemove19:')){void removeGroupDraft19(Number(a.slice('groupDraftRemove19:'.length))).then(ok=>{if(ok)drawGroupDraft19()});return true}if(a==='groupProfileRemove19'){void removeGroupDraft19(groupProfileIndex19).then(ok=>{if(ok)backGroupDraft19()});return true}if(a.startsWith('groupHistory19:')){const profile=groupHistory20[Number(a.slice(15))];if(profile)editGroupProfile19(-1,profile);return true}if(a==='groupProfileSave19'){let x=cleanSubstance({id:groupDraft19[groupProfileIndex19]?.id||id(),name:val('gpName19'),cas:val('gpCas19'),form:val('gpForm19'),detail:val('gpDetail19'),note:val('gpNote19')});if(!x.name){toast('请输入物质名称');return true}if(groupProfileIndex19<0)groupDraft19.push(x);else groupDraft19[groupProfileIndex19]=x;backGroupDraft19();return true}if(a==='recordtoggle19'){if(hrSession19)stopHr19();else startHr19();return true}if(a==='hrtrendopen19'){openTrend18();return true}if(a==='hrarchive19'){hrArchive19();return true}if(a.startsWith('chartzoom19:')){chartZoom19=a.slice(12);let el=document.getElementById('bleChart18');if(el){el.dataset.chartKey='';updateTrend18()}overlay.querySelectorAll('[data-act^="chartzoom19:"]').forEach(b=>b.classList.toggle('on',b.dataset.act===a));return true}for(let [prefix,fn] of [['hrview19:',r=>savedHr19(r)],['hrexport19:',r=>exportFile('heart-rate-'+day(new Date(r.start))+'.csv','text/csv','timestamp,bpm\n'+r.points.map(p=>new Date(p.t).toISOString()+','+p.v).join('\n'))],['hrdelete19:',r=>state.settings.skipHrArchive48?extraActions('hrdeleteyes19:'+r.id):confirmModal('删除心率记录？','仅删除此心率记录。','hrdeleteyes19:'+r.id,'删除')],['hrdeleteyes19:',r=>{if(r!==hrSession19){state.hrRecords=state.hrRecords.filter(x=>x.id!==r.id);save();hrArchive19()}}]]){if(a.startsWith(prefix)){let r=state.hrRecords.find(x=>x.id===a.slice(prefix.length));if(r)fn(r);return true}}return extra19base(a)};
 
 
 /* V1.10 responsive interaction polish */
@@ -1226,7 +1352,12 @@ const JA20={"档案": "記録", "日历": "カレンダー", "新建": "新規�
 /* V1.11: chart interactions, record grouping and encrypted transfers */
 function zoom21(el,cx){chartSelected19=null;chartZoom19='small';el.dataset.chartKey='';updateTrend18();el.scrollLeft=viewSavedHr19?0:el.scrollWidth;overlay.querySelectorAll('[data-act^="chartzoom19:"]').forEach(b=>b.classList.toggle('on',b.dataset.act==='chartzoom19:small'))}
 const trend21base=updateTrend18;updateTrend18=function(){trend21base();let box=document.getElementById('stats21');if(!box)return;let data=chartData19(),key=(viewSavedHr19?.id||'live')+':'+data.length+':'+(data.at(-1)?.t||0);if(box.dataset.key===key)return;box.dataset.key=key;let vs=data.map(p=>p.v),values=vs.length?[Math.round(vs.reduce((a,b)=>a+b,0)/vs.length),Math.max(...vs),Math.min(...vs)]:['—','—','—'];box.innerHTML=['平均心率','最高心率','最低心率'].map((l,i)=>`<div class="hr-stat21"><small>${esc(tr(l))}</small><b>${values[i]}</b> <span>bpm</span></div>`).join('')};
-hrArchive19=function(){let groups=new Map(),entries=[...state.entries,...state.trash.map(t=>t.entry)];for(let r of [...state.hrRecords].reverse()){if(view==='editor'&&r.entryId!==entryId)continue;let k=r.entryId||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}modal('心率记录档案',`<div class="record-list19">${groups.size?[...groups].map(([k,rs])=>{let e=entries.find(x=>x.id===k);return `<div class="hr-group21" data-user-text>${esc(e?(e.title||tr('未命名记录'))+' · '+e.date+(state.trash.some(t=>t.entry.id===k)?' · '+tr('关联记录已移至回收站'):''):k?tr('关联记录已不存在'):tr('未关联日记'))}</div>`+rs.map(r=>`<div class="trash-row19" ${r!==hrSession19?`data-select-item87="heart" data-id87="${esc(r.id)}"`:""}><h3 data-user-text>${esc(formatModified18(r.start))}</h3><p class="muted" data-user-text>${esc(r.device||'BLE')} · ${r.points.length} pts${r===hrSession19?' · '+esc(tr('正在记录')):''}</p><div class="trend-controls19"><button class="secondary compact" data-act="hrview19:${esc(r.id)}">查看趋势</button><button class="secondary compact" data-act="hrexport19:${esc(r.id)}">导出数据</button>${state.entries.some(x=>x.id===r.entryId)?`<button class="secondary compact" data-act="hrjump22:${esc(r.id)}">打开关联记录</button>`:''}${r!==hrSession19?`<button class="secondary compact danger" data-act="hrdelete19:${esc(r.id)}">删除</button>`:''}</div></div>`).join('')}).join(''):'<p class="muted">无已保存心率记录</p>'}</div>`)};
+hrArchive19=function(sorted=state.hrRecords){
+ // Snapshot just the lookup keys for this render. Active records precede trash; first match wins.
+ const groups=new Map(),active=new Map(),deleted=new Map();
+ for(const e of state.entries)if(!active.has(e.id))active.set(e.id,e);
+ for(const {entry:e} of state.trash)if(!deleted.has(e.id))deleted.set(e.id,e);
+ for(let i=sorted.length-1;i>=0;i--){const r=sorted[i];if(view==='editor'&&r.entryId!==entryId)continue;let k=r.entryId||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}modal('心率记录档案',`<div class="record-list19">${groups.size?[...groups].map(([k,rs])=>{let e=active.get(k)||deleted.get(k);return `<div class="hr-group21" data-user-text>${esc(e?(e.title||tr('未命名记录'))+' · '+e.date+(deleted.has(k)?' · '+tr('关联记录已移至回收站'):''):k?tr('关联记录已不存在'):tr('未关联日记'))}</div>`+rs.map(r=>`<div class="trash-row19" ${r!==hrSession19?`data-select-item87="heart" data-id87="${esc(r.id)}"`:""}>${r===hrSession19?'':'<div class="a3-backup-head">'}<h3 data-user-text>${esc(formatModified18(r.start))}</h3>${r===hrSession19?'':`<details style="margin-left:auto"><summary aria-label="${esc(tr('更多'))}">${icon('more')}</summary><button class="secondary compact danger" data-act="hrdelete19:${esc(r.id)}">删除</button></details></div>`}<p class="muted" data-user-text>${esc(r.device||'BLE')} · ${r.points.length} pts${r===hrSession19?' · '+esc(tr('正在记录')):''}</p><div class="trend-controls19"><button class="secondary compact" data-act="hrview19:${esc(r.id)}">查看趋势</button><button class="secondary compact" data-act="hrexport19:${esc(r.id)}">导出数据</button>${active.has(r.entryId)?`<button class="secondary compact" data-act="hrjump22:${esc(r.id)}">打开关联记录</button>`:''}</div></div>`).join('')}).join(''):'<p class="muted">无已保存心率记录</p>'}</div>`)};
 // Custom date affordance covers native arrows while retaining native date input.
 const dateObs21=new MutationObserver(()=>{for(let input of overlay.querySelectorAll('input[type="date"]')){if(input.parentElement.classList.contains('date-wrap21'))continue;let wrap=document.createElement('div');wrap.className='date-wrap21';let show=document.createElement('div');show.className='date-display21';show.setAttribute('aria-hidden','true');show.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';input.before(wrap);wrap.append(show,input);let refresh=()=>show.firstElementChild.textContent=(input.value||'—').replaceAll('-','/');refresh();input.addEventListener('input',refresh);input.addEventListener('change',refresh);wrap.addEventListener('click',ev=>{try{if(input.showPicker){input.showPicker();ev.preventDefault()}else input.focus()}catch{input.focus()}})}});dateObs21.observe(overlay,{childList:true,subtree:true});
 // Transfer protection stored separately from journal data, never exported with backup.
@@ -1289,13 +1420,45 @@ const lang24={'遵循系统减少动画':['Respect system reduced motion','遵�
 function filterHome25(value){if(filter===value)return;filter=value;let list=app.querySelector('#entries');if(!list){renderHome();return}let entries=visibleEntries();app.querySelectorAll('[data-filter]').forEach(b=>{let selected=b.dataset.filter===filter;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});let count=app.querySelector('#count');if(count)count.textContent=entries.length+' 篇';replaceList100(list,entries,state.settings.sort==='date');localize(app);if(motion20()&&list.animate){list.getAnimations().forEach(a=>a.cancel());list.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:state.settings.animationSpeed,easing:'cubic-bezier(.2,.7,.3,1)'})}}
 function calendarSorted25(list){return [...list].sort((a,b)=>state.settings.calendarSort==='updated'?b.updated-a.updated:b.date.localeCompare(a.date)||b.created-a.created)}
 function monthDialog25(){let year=month.getFullYear(),chosen=month.getMonth();modal('选择月份',`<div class="month-year25"><button type="button" class="secondary" id="monthPrevYear25" aria-label="上一年">${icon('back')}</button><input id="monthYear25" type="number" min="1900" max="9999" inputmode="numeric" value="${year}" aria-label="年份"><button type="button" class="secondary" id="monthNextYear25" aria-label="下一年">${icon('next')}</button></div><div class="month-grid25">${Array.from({length:12},(_,i)=>`<button type="button" data-month25="${i}" class="${i===chosen?'chosen':''}" aria-pressed="${i===chosen}">${esc(new Intl.DateTimeFormat(uiLocale(),{month:'short'}).format(new Date(2024,i,1)))}</button>`).join('')}</div><div class="modalrow"><button class="secondary" id="monthNow25">回到本月</button><button class="primary" data-act="savemonth25">确认</button></div>`);let input=document.getElementById('monthYear25');let select=i=>{chosen=i;overlay.querySelectorAll('[data-month25]').forEach(b=>{let on=+b.dataset.month25===chosen;b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',String(on))})};for(let [id,delta] of [['monthPrevYear25',-1],['monthNextYear25',1]])document.getElementById(id).onclick=()=>{input.value=Math.min(9999,Math.max(1900,(Number(input.value)||year)+delta))};overlay.querySelectorAll('[data-month25]').forEach(b=>b.onclick=()=>select(+b.dataset.month25));document.getElementById('monthNow25').onclick=()=>{let now=new Date();input.value=now.getFullYear();select(now.getMonth())}}
-function toggleContext25(){let e=current(),section=app.querySelector('.compact-context');if(!e||!section)return true;if(section._disclosure25){section._disclosure25.finish();section._finishContext57?.()}let from=section.getBoundingClientRect().height/scale52(section);contextOpen=!contextOpen;let tmp=document.createElement('div');tmp.innerHTML=compactContext(e);let btn=section.querySelector('.context-disclosure'),label=btn.querySelector('.disclosure-label');btn.setAttribute('aria-expanded',String(contextOpen));label.querySelector('span').textContent=tr(contextOpen?'收起':'详情');let old=section.querySelector(':scope>.context-detail,:scope>.context-summary'),next=tmp.querySelector('.context-detail,.context-summary'),marker=document.createComment('context57');if(old)old.replaceWith(marker);else section.insertBefore(marker,section.querySelector('.symptom-btn32'));if(next)marker.after(next);next?.querySelectorAll('[data-context]').forEach(b=>b.addEventListener('input',()=>updateField('context',{...e.context,[b.dataset.context]:b.value})));localize(section);let to=section.getBoundingClientRect().height/scale52(section);if(expandMotion57()&&Math.abs(from-to)>1){section.style.overflow='hidden';if(!contextOpen&&old){old.remove()}let a=section.animate([{height:from+'px'},{height:to+'px'}],{duration:duration57(),easing:'cubic-bezier(.2,.7,.3,1)'});section._disclosure25=a;let finish=()=>{if(section._disclosure25===a){section._disclosure25=null;if(!contextOpen&&old){old.remove();if(next)marker.after(next)}marker.remove();section.style.overflow='';scheduleDock46()}};a.onfinish=a.oncancel=finish;section._finishContext57=finish;if(next&&contextOpen)next.animate([{opacity:0},{opacity:1}],{duration:duration57(),easing:'ease-out'})}else marker.remove();scheduleDock46();return true}
+function toggleContext25(){let e=current(),section=app.querySelector('.compact-context');if(!e||!section)return true;
+ // Capture the interrupted height before releasing the old animation.
+ const modern=motionEnabled62(),prior=section._disclosure25;
+ const currentHeight=()=>section.getBoundingClientRect().height/scale52(section);
+ const resume=prior&&modern?currentHeight():null;
+ if(prior){
+  if(modern)prior.cancel();else prior.finish();
+  section._finishContext57?.();
+ }
+ const from=resume??currentHeight();
+ contextOpen=!contextOpen;let tmp=document.createElement('div');tmp.innerHTML=compactContext(e);let btn=section.querySelector('.context-disclosure'),label=btn.querySelector('.disclosure-label');btn.setAttribute('aria-expanded',String(contextOpen));label.querySelector('span').textContent=tr(contextOpen?'收起':'详情');let old=section.querySelector(':scope>.context-detail,:scope>.context-summary'),next=tmp.querySelector('.context-detail,.context-summary'),marker=document.createComment('context57');if(old)old.replaceWith(marker);else section.insertBefore(marker,section.querySelector('.symptom-btn32'));if(next)marker.after(next);next?.querySelectorAll('[data-context]').forEach(b=>b.addEventListener('input',()=>updateField('context',{...e.context,[b.dataset.context]:b.value})));localize(section);let to=section.getBoundingClientRect().height/scale52(section);if(expandMotion57()&&Math.abs(from-to)>1){section.style.overflow='hidden';if(!contextOpen&&old){old.remove()}let a=section.animate([{height:from+'px'},{height:to+'px'}],{duration:duration57(),easing:'cubic-bezier(.2,.7,.3,1)'});section._disclosure25=modern?watch116(a):a;let finish=()=>{if(section._disclosure25===a){section._disclosure25=null;section._finishContext57=null;if(!contextOpen&&old){old.remove();if(next)marker.after(next)}marker.remove();section.style.overflow='';scheduleDock46()}};a.onfinish=a.oncancel=finish;section._finishContext57=finish;if(next&&contextOpen){
+  const reveal=next.animate([{opacity:0},{opacity:1}],{duration:duration57(),easing:'ease-out'});
+  if(modern)watch116(reveal);
+ }}else marker.remove();scheduleDock46();return true}
 const settings25base=renderSettings;renderSettings=function(){settings25base();let prev=app.querySelector('#skipTrash22')?.closest('.setting');if(!prev)return;let row=document.createElement('div');row.className='setting';row.innerHTML=`<div>删除未关联记录不再提醒<p>仅跳过未关联胶囊的删除确认</p></div><input id="skipUnlinked25" type="checkbox" ${state.settings.skipUnlinkedConfirm?'checked':''}>`;prev.after(row);row.querySelector('input').onchange=ev=>{state.settings.skipUnlinkedConfirm=ev.target.checked;save()};localize(row)};
 const extra25base=extraActions;extraActions=function(a){if(a==='choosemonth25'){monthDialog25();return true}if(a==='savemonth25'){let year=Number(document.getElementById('monthYear25')?.value),m=Number(overlay.querySelector('[data-month25].chosen')?.dataset.month25);if(!Number.isInteger(year)||year<1900||year>9999||!Number.isInteger(m)||m<0||m>11){toast(tr('请输入有效年份'));return true}month=new Date(year,m,1);selectedDate=null;closeModal();renderCalendar();return true}if(a==='calsort25'){state.settings.calendarSort=state.settings.calendarSort==='date'?'updated':'date';save();renderCalendar();return true}return extra25base(a)};
 const lang25={'选择月份':['Select month','選擇月份','月を選択'],'上一年':['Previous year','上一年','前年'],'下一年':['Next year','下一年','翌年'],'年份':['Year','年份','年'],'回到本月':['Current month','回到本月','今月に戻る'],'请输入有效年份':['Enter a valid year','請輸入有效年份','有効な年を入力してください'],'删除未关联记录不再提醒':['Skip unlinked record confirmation','刪除未關聯記錄不再提醒','未関連記録の削除確認を省略'],'仅跳过未关联胶囊的删除确认':['Only skip confirmation for detached annotations','僅跳過未關聯膠囊的刪除確認','未関連の注釈の削除確認のみ省略'],'股外侧肌':['Vastus lateralis','股外側肌','外側広筋'],'上臂三角肌':['Deltoid','上臂三角肌','三角筋'],'臀大肌':['Gluteus maximus','臀大肌','大殿筋'],'臀中肌':['Gluteus medius','臀中肌','中殿筋'],'臀小肌':['Gluteus minimus','臀小肌','小殿筋'],'自定义部位':['Custom site','自訂部位','部位を自由入力']};for(let [k,v] of Object.entries(lang25)){UI_STRINGS[k]=v.slice(0,2);JA20[k]=v[2]}
 
 /* V1.16: stable disclosure, independent deletion preference and inline bold. */
-function bindLine26(b,e){let remember=()=>markLine(+b.dataset.index,b.selectionStart,b.selectionEnd);['focus','click','select','keyup','pointerup'].forEach(k=>b.addEventListener(k,remember));b.addEventListener('input',()=>{remember();replaceLine(+b.dataset.index,b.value,b.selectionStart);if(b.isConnected)resizeLine(b)});let eraseEmpty=ev=>{if(ev.isComposing||!ev.cancelable||b.selectionStart!==0||b.selectionEnd!==0||b.value!==''||lineText(e).length<=1)return;ev.preventDefault();removeRow22(+b.dataset.index)};b.addEventListener('keydown',ev=>{if(ev.key==='Backspace')eraseEmpty(ev)});b.addEventListener('beforeinput',ev=>{if(ev.inputType==='deleteContentBackward')eraseEmpty(ev)})}
+// A single listener group belongs to the mounted body, including rows
+// inserted/reindexed by formatting. Capture also sees non-bubbling focus.
+function bindLines116(body,entry){
+ function handle(ev){
+  const b=ev.target;
+  if(!b.matches?.('textarea.line-input[data-index]'))return;
+  const i=+b.dataset.index;
+  if(ev.type==='keydown'||ev.type==='beforeinput'){
+   if((ev.type==='keydown'?ev.key!=='Backspace':ev.inputType!=='deleteContentBackward')||
+      ev.isComposing||!ev.cancelable||b.selectionStart!==0||b.selectionEnd!==0||b.value!==''||lineText(entry).length<=1)return;
+   ev.preventDefault();removeRow22(i);return;
+  }
+  markLine(i,b.selectionStart,b.selectionEnd);
+  if(ev.type==='input'){
+   replaceLine(i,b.value,b.selectionStart);
+   if(b.isConnected)resizeLine(b);
+  }
+ }
+ for(const k of ['focus','click','select','keyup','pointerup','input','keydown','beforeinput'])body.addEventListener(k,handle,true);
+}
 const settings26base=renderSettings;renderSettings=function(){settings26base();let prev=app.querySelector('#skipUnlinked25')?.closest('.setting');if(!prev)return;let row=document.createElement('div');row.className='setting';row.innerHTML=`<div>删除物质记录不再提醒<p>仅跳过物质记录胶囊的删除确认</p></div><input id="skipUsage26" type="checkbox" ${state.settings.skipUsageConfirm?'checked':''}>`;prev.after(row);row.querySelector('input').onchange=ev=>{state.settings.skipUsageConfirm=ev.target.checked;save()};localize(row)};
 const extra26base=extraActions;extraActions=function(a){if(a==='removeusage'&&state.settings.skipUsageConfirm)return extra26base('removeusageyes');return extra26base(a)};
 const lang26={'删除物质记录不再提醒':['Skip substance record deletion confirmation','刪除物質記錄不再提醒','物質記録の削除確認を省略'],'仅跳过物质记录胶囊的删除确认':['Only skip confirmation for substance record annotations','僅跳過物質記錄膠囊的刪除確認','物質記録の注釈の削除確認のみ省略']};for(let [k,v] of Object.entries(lang26)){UI_STRINGS[k]=v.slice(0,2);JA20[k]=v[2]}
@@ -1679,15 +1842,20 @@ async function addAttachments32(files,k){let e=state.entries.find(x=>x.id===k);i
 function chooseAttach32(){let el=document.createElement('input'),k=current()?.id;el.type='file';el.multiple=true;el.onchange=()=>addAttachments32([...el.files],k).catch(()=>toast(tr('读取附件失败')));el.click()}
 function getAttach32(a){gate21(()=>{let blob=new Blob([un6421(a.data)],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),b=document.createElement('a');b.href=url;b.download=a.name;document.body.append(b);b.click();b.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)})}
 // Editor state / focus / paste options.
-const editor32base=editor;editor=function(){editor32base();let e=current();if(!e)return;let sh=app.querySelector('.editor-shell');let ctx=app.querySelector('.compact-context');if(ctx){let b=document.createElement('button');b.type='button';b.className='chip symptom-btn32';b.dataset.act='symptom32';b.innerHTML=icon('file')+text32('记录备注')+(e.symptom32?`<span class="record-note-check" aria-hidden="true">${icon('check')}</span>`:'');ctx.append(b)}localize(sh)};
+const editor32base=editor;editor=function(){editor32base();let e=current();if(!e)return;let sh=app.querySelector('.editor-shell');let ctx=app.querySelector('.compact-context');if(ctx){let b=document.createElement('button');b.type='button';b.className='chip symptom-btn32';b.dataset.act='symptom32';b.classList.toggle('note-filled122',!!e.symptom32);b.innerHTML=noteMarkup123(e.symptom32);ctx.append(b)}localize(sh)};
 function formatState32(){let panel=app.querySelector('.inline-format29');if(!panel||view!=='editor')return;let map={bold:'bold',italic:'italic',strike:'strikeThrough',underline:'underline',bullet:'insertUnorderedList',number:'insertOrderedList',left:'justifyLeft',center:'justifyCenter',right:'justifyRight'},el=richCurrent28();for(let [k,cmd] of Object.entries(map)){let active=false;if(preview&&el&&el.contains(getSelection()?.anchorNode)){try{active=document.queryCommandState(cmd)}catch{}}let b=panel.querySelector(`[data-fmt27="${k}"]`);if(b){b.classList.toggle('active32',active);b.setAttribute('aria-pressed',String(active))}}}
-document.addEventListener('selectionchange',formatState32);app.addEventListener('click',()=>requestAnimationFrame(formatState32));
+// The final formatter subscribes once in trial07-b19, after all overrides.
 app.addEventListener('paste',ev=>{let el=ev.target.closest('.rich-edit28');if(!el)return;if(state.settings.paste32==='plain'){ev.preventDefault();let txt=ev.clipboardData?.getData('text/plain')||'';document.execCommand('insertText',false,txt);richRemember28(el,true)}else{let html=ev.clipboardData?.getData('text/html');if(!html)return;ev.preventDefault();let tmp=document.createElement('div'),doc=new DOMParser().parseFromString(html,'text/html');const allow=new Set(['P','DIV','BR','B','STRONG','I','EM','U','S','STRIKE','DEL','MARK','CODE','H1','H2','H3','UL','OL','LI','BLOCKQUOTE','HR']);function clean(n,p){if(n.nodeType===3){p.append(document.createTextNode(n.textContent));return}if(n.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT'].includes(n.tagName))return;let dest=p;if(allow.has(n.tagName)){dest=document.createElement(n.tagName);p.append(dest)}for(let x of n.childNodes)clean(x,dest)}for(let x of doc.body.childNodes)clean(x,tmp);document.execCommand('insertHTML',false,tmp.innerHTML);richRemember28(el,true)}},true);
 const rich32base=richHtml28;richHtml28=function(raw){
  const markup=rich32base(raw);
  // Only the timestamp decorator needs a second HTML parse.
  if(!raw.includes(':'))return markup;
- let tmp=document.createElement('div');tmp.innerHTML=markup;for(let block of tmp.querySelectorAll('.paragraph,.stamp,h1,h2,h3,li,blockquote')){let t=block.textContent||'',m=t.match(/^\s*(?:【|\[)?\s*(?:(?:\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?)[ T　]+)?(\d{1,2}:\d{2}(?::\d{2})?)(?=\s|[】\]]|$)/);if(!m)continue;let start=m[0].lastIndexOf(m[1]),end=start+m[1].length,w=document.createTreeWalker(block,NodeFilter.SHOW_TEXT),n,pos=0,parts=[];while(n=w.nextNode()){let a=Math.max(0,start-pos),b=Math.min(n.length,end-pos);if(b>a)parts.push([n,a,b]);pos+=n.length;if(pos>=end)break}for(let [node,a,b] of parts.reverse()){if(b<node.length)node.splitText(b);let part=a?node.splitText(a):node,span=document.createElement('span');span.className='timestamp32';part.before(span);span.append(part)}}return tmp.innerHTML};
+ let tmp=document.createElement('div');tmp.innerHTML=markup;
+ decorateTimestampsAstra(tmp);return tmp.innerHTML;
+};
+function decorateTimestampsAstra(tmp){
+ for(let block of tmp.querySelectorAll('.paragraph,.stamp,h1,h2,h3,li,blockquote')){let t=block.textContent||'',m=t.match(/^\s*(?:【|\[)?\s*(?:(?:\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?)[ T　]+)?(\d{1,2}:\d{2}(?::\d{2})?)(?=\s|[】\]]|$)/);if(!m)continue;let start=m[0].lastIndexOf(m[1]),end=start+m[1].length,w=document.createTreeWalker(block,NodeFilter.SHOW_TEXT),n,pos=0,parts=[];while(n=w.nextNode()){let a=Math.max(0,start-pos),b=Math.min(n.length,end-pos);if(b>a)parts.push([n,a,b]);pos+=n.length;if(pos>=end)break}for(let [node,a,b] of parts.reverse()){if(b<node.length)node.splitText(b);let part=a?node.splitText(a):node,span=document.createElement('span');span.className='timestamp32';part.before(span);span.append(part)}}
+}
 // Report and descriptive statistics. No interpretation or recommendations.
 function stats32(){let es=state.entries,days=new Set(es.map(e=>e.date)),vs=es.flatMap(e=>e.vitals||[]),months={};for(let e of es)months[e.date.slice(0,7)]=(months[e.date.slice(0,7)]||0)+1;let last=Object.entries(months).sort().slice(-12),max=Math.max(1,...last.map(x=>x[1]));openModal32('记录统计',`<div class="stats32">${[[es.length,'记录'],[days.size,'记录天数'],[vs.length,'次测量'],[state.hrRecords.length,'心率档案'],[es.filter(e=>e.context?.sleep).length,'有睡眠记录'],[es.filter(e=>e.symptom32).length,'有记录备注']].map(([n,l])=>`<div><strong>${n}</strong><small>${text32(l)}</small></div>`).join('')}</div><h3>${text32('每月记录数量')}</h3><div class="bars32">${last.map(([m,n])=>`<div><small data-user-text>${m}</small><i style="width:${n/max*100}%"></i><span>${n}</span></div>`).join('')||'<p class="muted">暂无记录</p>'}</div><h3>${text32('最近生命体征')}</h3><div class="recent-vitals32">${vs.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,8).map(v=>`<div><small data-user-text>${esc(v.at.replace('T',' '))}</small><span>${v.hrLow!==null?esc(hrText(v))+' bpm':''}${hasSpoB2(v)?' · SpO₂ '+esc(spoTextB2(v))+'%':''}</span></div>`).join('')||'<p class="muted">暂无记录</p>'}</div><p class="muted mini32">${text32('仅统计已记录的数据，不评估健康状况。')}</p>`)}
 function printReport32(k){let e=state.entries.find(x=>x.id===k);if(!e)return;openModal32('打印 / PDF 报告',`<p class="muted mini32">${text32('使用浏览器打印对话框保存为 PDF；文件不自动加密。')}</p>${[['body','正文'],['meta','记录资料'],['vitals','生命体征'],['hr','心率曲线']].map(([k,l])=>`<label class="report-check32"><input type="checkbox" id="report-${k}32" checked><span>${text32(l)}</span></label>`).join('')}<div class="modalrow">${button32('close','取消')}${button32('print32:'+k,'打印','primary')}</div>`)}
@@ -1754,7 +1922,7 @@ function counts33(e){
  const cached=bodySummary(e);
  return cached.chars+' '+tr('字符')+' · '+cached.words+' '+tr('字数');
 }
-function refreshCount33(){let el=app.querySelector('#chars'),e=current();if(el&&e)el.textContent=counts33(e)}
+function refreshCount33(){let el=app.querySelector('#chars'),e=current();if(el&&e)editorLabel119(el,counts33(e))}
 const update33base=updateField;updateField=function(k,v){let r=update33base(k,v);refreshCount33();return r};
 const editor33base=editor;editor=function(){editor33base();refreshCount33()};
 const extra33base=extraActions;extraActions=function(a){if(a==='homeMenu33'){homeMenu33();return true}if(a==='multi32')closeModal();if(['attach32','find32','focus32'].includes(a)||a.startsWith('attachget32:')||a.startsWith('attachdel32:'))return true;return extra33base(a)};
@@ -1852,7 +2020,7 @@ const css35=`
 .scrolltop35 svg{width:17px;height:17px;stroke-width:1.8}
 .scrolltop35.visible37{opacity:1;visibility:visible;pointer-events:auto}
 .scrolltop35:hover{color:var(--accent)}
-#app:has(.editor-shell.selecting34) .scrolltop35{visibility:hidden;opacity:0;pointer-events:none}
+#app > .editor-shell.selecting34 ~ .scrolltop35{visibility:hidden;opacity:0;pointer-events:none}
 .metrics.metrics35{grid-template-columns:repeat(2,minmax(0,1fr))}
 .vital-values35{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:calc(var(--ui-scale,1) * 13px);font-variant-numeric:tabular-nums}
 .vital-values35 b{color:var(--accent)}
@@ -1957,7 +2125,12 @@ function mountInfoGroup39(){
  trigger.onclick=()=>{box.hidden=!box.hidden;trigger.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden){field.value='';refresh()}};field.oninput=refresh;field.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();if(results.querySelectorAll('button').length===1)results.querySelector('button').click()}if(ev.key==='Escape'){ev.stopPropagation();box.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}};refresh();
 }
 const extra39base=extraActions;extraActions=function(a){let result=extra39base(a);if(a==='entryinfo19'&&result)mountInfoGroup39();return result};
-function mountScrollTop37(){let old=app.querySelector(':scope>.scrolltop35');if(!state.settings.scrollTopEnabled37){old?.remove();return}if(!old)app.insertAdjacentHTML('beforeend',`<button type="button" class="scrolltop35" data-act="scrolltop35" aria-label="${esc(tr('返回顶部'))}" title="${esc(tr('返回顶部'))}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></span></button>`);syncScrollTop37()}
+function mountScrollTop37(){
+ // Root :has invalidates an entire long editor on descendant text and clip mutations.
+ // Keep the spacer on the shell itself, including cached pages remounted here.
+ const shell=app.querySelector(':scope>:is(.settings-shell,.editor-shell,.calendar-records32)');
+ shell?.toggleAttribute('data-scroll-space119',!!state.settings.scrollTopEnabled37);
+ let old=app.querySelector(':scope>.scrolltop35');if(!state.settings.scrollTopEnabled37){old?.remove();return}if(!old)app.insertAdjacentHTML('beforeend',`<button type="button" class="scrolltop35" data-act="scrolltop35" aria-label="${esc(tr('返回顶部'))}" title="${esc(tr('返回顶部'))}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></span></button>`);syncScrollTop37()}
 function enhancePassword39(root){for(const input of root.querySelectorAll('input[type=password]')){if(input.closest('.pass-wrap39'))continue;let wrap=document.createElement('div');wrap.className='pass-wrap39';input.before(wrap);wrap.append(input);let eye=document.createElement('button');eye.type='button';eye.className='pass-eye39';eye.setAttribute('aria-pressed','false');const paint=()=>{let visible=input.type==='text',label=tr(visible?'隐藏密码':'显示密码');eye.setAttribute('aria-label',label);eye.title=label;eye.setAttribute('aria-pressed',String(visible));eye.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>${visible?'<path d="m4 4 16 16"/>':''}</svg>`};eye.addEventListener('pointerdown',ev=>ev.preventDefault());eye.addEventListener('mousedown',ev=>ev.preventDefault());eye.onclick=()=>{let focus=document.activeElement===input,a=input.selectionStart,z=input.selectionEnd;input.type=input.type==='password'?'text':'password';if(focus){input.focus({preventScroll:true});try{input.setSelectionRange(a,z)}catch{}}paint()};wrap.append(eye);paint()}}
 const pass39base=passDialog21;passDialog21=function(...args){pass39base(...args);enhancePassword39(overlay)};
 const settings39base=renderSettings;renderSettings=function(){settings39base();mountLock63(app.querySelector('#settings-data .security21'));mountScrollTop37()};
@@ -2384,7 +2557,7 @@ function measureDockTop63(sh,head,z){
  const ht=parseFloat(getComputedStyle(head).top)||0;
  setVar52(sh,'--dock-top46',(ht+head.getBoundingClientRect().height/z+6).toFixed(3)+'px');
 }
-function measureDock46(){let sh=app.querySelector('.editor-shell'),dock=sh?.querySelector('.dock46'),head=sh?.querySelector('.editbar');if(!dock||!head)return;let z=scale52(head);measureDockTop63(sh,head,z);let slot=sh.querySelector('.dock-slot46');if(slot){let r=slot.getBoundingClientRect(),h=dock.getBoundingClientRect().height/z;setVar52(sh,'--dock-left46',r.left/z+'px');setVar52(sh,'--dock-width46',r.width/z+'px');setVar52(sh,'--dock-height46',h+'px');let vv=window.visualViewport,keyboard=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;setVar52(sh,'--dock-keyboard46',keyboard/z+'px')}if(dock.classList.contains('smart46'))dock.classList.toggle('stuck46',stickyDockPinned52(sh,dock.getBoundingClientRect(),getComputedStyle(dock),z));}
+function measureDock46(){let sh=app.querySelector('.editor-shell'),dock=sh?.querySelector('.dock46'),head=sh?.querySelector('.editbar');if(!dock||!head)return;let z=scale52(head);measureDockTop63(sh,head,z);let slot=sh.querySelector('.dock-slot46');if(slot){let r=slot.getBoundingClientRect(),h=dock.getBoundingClientRect().height/z;setVar52(sh,'--dock-left46',r.left/z+'px');setVar52(sh,'--dock-width46',r.width/z+'px');setVar52(sh,'--dock-height46',h+'px');let keyboard=editorPosition115.dockInset();setVar52(sh,'--dock-keyboard46',keyboard/z+'px')}if(dock.classList.contains('smart46'))dock.classList.toggle('stuck46',stickyDockPinned52(sh,dock.getBoundingClientRect(),getComputedStyle(dock),z));}
 // Floating controls are mounted directly under #app. Avoid searching record rows on scroll.
 function appChildB10(className){
  for(const child of app.children)if(child.classList.contains(className))return child;
@@ -2611,7 +2784,7 @@ const update49base=updateTrend18;updateTrend18=function(){let e=document.getElem
 const refresh49base=refreshRecording19;refreshRecording19=function(){refresh49base();let el=document.getElementById('recordStatus19');if(el&&hrSession19?.paused49)el.textContent=tr('已暂停采集')+' · '+elapsed41(hrSession19.start)+' · '+hrSession19.points.length+' pts';let b=document.getElementById('hrPause49');if(b){b.hidden=!hrSession19;bleSetText(b,tr(hrSession19?.paused49?'继续采集':'暂停采集'))}};
 const trend49base=openTrend18;openTrend18=function(){trend49base();let t=document.getElementById('recordToggle19');if(!t)return;let b=document.createElement('button');b.type='button';b.className='secondary compact';b.id='hrPause49';b.onclick=()=>{if(!hrSession19)return;hrSession19.paused49=!hrSession19.paused49;refreshRecording19()};t.after(b);refreshRecording19()};
 // Date/update sort is intentionally based on stored record start / saved timestamp, not a fabricated edit time.
-const archive49base=hrArchive19;hrArchive19=function(){let original=state.hrRecords;state.hrRecords=[...original].sort((a,b)=>(state.settings.hrSort49==='updated'?(a.updated||a.end):(a.start))-(state.settings.hrSort49==='updated'?(b.updated||b.end):b.start));try{archive49base()}finally{state.hrRecords=original}let list=overlay.querySelector('.record-list19');if(list){let row=document.createElement('label');row.className='pref32';row.innerHTML=`<span>${esc(tr('排序'))}</span><select><option value="date">${esc(tr('按记录日期'))}</option><option value="updated">${esc(tr('按修改时间'))}</option></select>`;let sel=row.querySelector('select');sel.value=state.settings.hrSort49;sel.onchange=()=>{state.settings.hrSort49=sel.value;save();hrArchive19()};list.before(row);localize(row)}};
+const archive49base=hrArchive19;hrArchive19=function(){const sorted=[...state.hrRecords].sort((a,b)=>(state.settings.hrSort49==='updated'?(a.updated||a.end):(a.start))-(state.settings.hrSort49==='updated'?(b.updated||b.end):b.start));archive49base(sorted);let list=overlay.querySelector('.record-list19');if(list){let row=document.createElement('label');row.className='pref32';row.innerHTML=`<span>${esc(tr('排序'))}</span><select><option value="date">${esc(tr('按记录日期'))}</option><option value="updated">${esc(tr('按修改时间'))}</option></select>`;let sel=row.querySelector('select');sel.value=state.settings.hrSort49;sel.onchange=()=>{state.settings.hrSort49=sel.value;save();hrArchive19()};list.before(row);localize(row)}};
 
 /* Preview 10 — bounded native sticky edge and independent title formatting. */
 function cleanTitleStyle50(raw){let x=raw&&typeof raw==='object'?raw:{},o={};for(let k of ['bold','italic','underline','strike','highlight','code'])if(typeof x[k]==='boolean')o[k]=x[k];if(['h1','h2','h3','plain','quote'].includes(x.level))o.level=x.level;if(['left','center','right'].includes(x.align))o.align=x.align;if(typeof x.color==='string'&&/^#[0-9a-f]{6}$/i.test(x.color))o.color=x.color;if(typeof x.highlightColor==='string'&&/^#[0-9a-f]{6}$/i.test(x.highlightColor)&&x.highlight)o.highlightColor=x.highlightColor.toLowerCase();if(Number.isFinite(x.size)&&x.size>=10&&x.size<=48)o.size=Math.round(x.size);return o}
@@ -2707,24 +2880,27 @@ function stickyDockPinned52(shell,rect,style,z){
  return Math.abs(rect.top-((parseFloat(style.top)||0)*z+shift))<1.25;
 }
 const theme52base=applyTheme;applyTheme=function(){theme52base();let s=state.settings;document.documentElement.style.setProperty('--divider52',s.border32&&(s.dockBorder49||s.bodyBorder49)?'var(--border)':'transparent')};
+function prepareBodySurface116(body,dock){
+ let cap=body.querySelector(':scope>.body-cap51');
+ const use=!!(state.settings.bodySticky47&&dock?.classList.contains('smart46')&&
+  !(state.settings.workLayout49==='unified'&&dock.nextElementSibling===body));
+ body.classList.toggle('body-native51',use);
+ if(!use){cap?.remove();return null}
+ if(!cap){
+  cap=document.createElement('div');cap.className='body-cap51';
+  cap.setAttribute('aria-hidden','true');body.prepend(cap);
+ }
+ return cap;
+}
 syncBody48=function(){
  const sh=app.querySelector('.editor-shell'),head=sh?.querySelector(':scope>.editbar');
  if(!head)return;
  const body=sh.querySelector(':scope>.line-editor');
  const dock=sh.querySelector(':scope>:is(.dock46:not(.bottom46),.v12-toolbar.sticky-top,.format-stack43.top43)');
  if(!body){sh.querySelector(':scope>.body-shield-b7')?.remove();clipUnderHeader52(sh,head,dock,null,null);return}
- let cap=body.querySelector(':scope>.body-cap51'),edge=null,capRadius=0;
- const useCap=state.settings.bodySticky47&&dock?.classList.contains('smart46')&&
-  !(state.settings.workLayout49==='unified'&&dock.nextElementSibling===body);
- body.classList.toggle('body-native51',!!useCap);
- if(!useCap)cap?.remove();
- else{
-  if(!cap){
-   cap=document.createElement('div');
-   cap.className='body-cap51';
-   cap.setAttribute('aria-hidden','true');
-   body.prepend(cap);
-  }
+ let edge=null,capRadius=0;
+ const cap=prepareBodySurface116(body,dock);
+ if(cap){
   const z=state.settings.uiZoom/100||1,cs=getComputedStyle(body),ds=getComputedStyle(dock);
   const d=dock.getBoundingClientRect(),r=body.getBoundingClientRect();
   const num=k=>parseFloat(cs[k])||0,top=parseFloat(ds.top)||0,gap=parseFloat(ds.marginBottom)||0;
@@ -2847,7 +3023,16 @@ function finishSliderTheme(){
 function scheduleSliderTheme(){
  if(!sliderThemeFrame)sliderThemeFrame=requestAnimationFrame(finishSliderTheme);
 }
-function row54(p,def,refresh){let [k,l,t,max,unit=' px',step=1]=def,e=document.createElement('label');e.className='pref32';let label=document.createElement('span');label.textContent=tr(l);e.append(label);let x=document.createElement(Array.isArray(t)?'select':'input');x.dataset.pref49=k;if(Array.isArray(t)){for(let [v,txt] of t){let o=document.createElement('option');o.value=v;o.textContent=tr(txt);x.append(o)}x.value=state.settings[k]}else if(t==='check'){x.type='checkbox';x.checked=state.settings[k]}else{x.type='range';x.min=t;x.max=max;x.step=step;x.value=state.settings[k]}e.append(x);let o;if(x.type==='range'){o=document.createElement('output');o.textContent=x.value+unit;e.append(o)}p.append(e);function update(){const value=x.type==='checkbox'?x.checked:x.type==='range'?+x.value:x.value;if(state.settings[k]===value)return;state.settings[k]=value;if(o){o.textContent=x.value+unit;scheduleSliderTheme()}else applyTheme();refresh?.();markPrefs49(e)}x.addEventListener('input',update);x.addEventListener('change',()=>{update();finishSliderTheme();save()});return e}
+// These controls are read by the next positioning request only. They have
+// no CSS, palette or system-bar bindings. Keep the normal save barrier.
+let positioningPreference121=false;
+function row54(p,def,refresh){let [k,l,t,max,unit=' px',step=1]=def,e=document.createElement('label');e.className='pref32';let label=document.createElement('span');label.textContent=tr(l);e.append(label);let x=document.createElement(Array.isArray(t)?'select':'input');x.dataset.pref49=k;if(Array.isArray(t)){for(let [v,txt] of t){let o=document.createElement('option');o.value=v;o.textContent=tr(txt);x.append(o)}x.value=state.settings[k]}else if(t==='check'){x.type='checkbox';x.checked=state.settings[k]}else{x.type='range';x.min=t;x.max=max;x.step=step;x.value=state.settings[k]}e.append(x);let o;if(x.type==='range'){o=document.createElement('output');o.textContent=x.value+unit;e.append(o)}p.append(e);function update(){const value=x.type==='checkbox'?x.checked:x.type==='range'?+x.value:x.value;if(state.settings[k]===value)return;state.settings[k]=value;if(o){o.textContent=x.value+unit;if(!local121)scheduleSliderTheme()}else if(!local121)applyTheme();refresh?.();markPrefs49(e)}
+ const local121=['editorLocateA2','editorSmoothA2','editorGapA2','editorTopGapA6','editorNeighborA6'].includes(k);
+ x.addEventListener('input',update);x.addEventListener('change',()=>{
+  update();finishSliderTheme();
+  const prior=positioningPreference121;positioningPreference121=local121;
+  try{save()}finally{positioningPreference121=prior}
+ });return e}
 function reset54(p,keys){let foot=document.createElement('div');foot.className='card-reset47';let b=document.createElement('button');b.type='button';b.className='secondary compact';b.textContent=tr('恢复默认');b.dataset.resetCard47=keys.join(',');b.onclick=()=>{if(!confirm(tr('仅恢复此卡片的设置？')))return;let old=state.settings,d=defaults().settings;state.settings={...old,...Object.fromEntries(keys.map(k=>[k,d[k]]))};if(!save()){state.settings=old;return}applyTheme();rerenderSettings()};foot.append(b);p.append(foot)}
 const settings54base=renderSettings;renderSettings=function(){settings54base();let a=app.querySelector('#settings-appearance');if(!a)return;
  let glass=a.querySelector('.panel:has([data-pref41=glass41])')||a.querySelector('.panel:has([data-pref41=glassOpacity41])');if(glass){let reset=glass.querySelector('.card-reset47');let marker=document.createElement('div');marker.className='appearance54';if(reset)reset.before(marker);else glass.append(marker);row54(marker,['glassHighlight54','表面高光强度',0,100,'%']);row54(marker,['glassShadow54','玻璃阴影强度',0,100,'%']);if(reset)reset.remove();reset54(glass,['glass41','glassOpacity41','glassBlur41','glassHighlight54','glassShadow54']);}
@@ -3084,6 +3269,20 @@ for(let el of [grip,head].filter(Boolean)){el.addEventListener('pointerdown',dow
 // New preferences use original settings components and reset/export machinery.
 const setup57base=setupGroups55;setupGroups55=function(){setup57base();let p=document.createElement('div');p.className='panel appearance54';p.innerHTML='<h3>'+esc(tr('首页多选'))+'</h3>';let defs=[['homeSwipe57','首页横滑多选','check'],['archiveSwipeStyle71','档案横滑效果',[['sweep','卡内扫光'],['shift','整卡位移']]],['calendarSwipeStyle71','日历横滑效果',[['sweep','卡内扫光'],['shift','整卡位移']]],['editorSwipeStyle71','记录行横滑效果',[['shift','整行位移'],['sweep','卡内扫光']]],['homeSwipeDir57','触发方向',[['both','双向'],['left','向左'],['right','向右']]],['homeSwipeDist57','滑动触发距离',20,120,' px',5],['homeMultiBar57','多选工具栏布局',[['replace','替换底部导航栏'],['float','独立悬浮工具栏'],['top','顶部批量工具栏']]]];for(let d of defs)row54(p,d);reset54(p,defs.map(d=>d[0]));sh55.querySelector('#settings-editor').append(p);let nodes=[...p.children];nodes.forEach(n=>n.dataset.group55='homeMulti57');groups55.push({sec:'editor',id:'homeMulti57',title:'首页多选',p,nodes,adv:[]});let valid=groups55.map(g=>g.id),fallback=opts57().quickSlots57;state.settings.quickSlots57=state.settings.quickSlots57.map((id,i)=>valid.includes(id)?id:fallback[i]);wireNumbers49();wireControls54();enhanceSelects();markPrefs49()};
 const cardHome57base=renderHome;renderHome=function(){if(multi32){let existing=new Set(state.entries.map(x=>x.id));for(let id of chosen32)if(!existing.has(id))chosen32.delete(id)}let r=cardHome57base();paintRecordSelection57();return r};
+function paintVirtualCardAstra(card,selected=multi32&&chosen32.has(card.dataset.open)){
+    card.classList.toggle('selected57',selected);
+    // In an isolated flat list, the shell already carries selection mode.
+    // Do not change every outer card's CSS class on entry/exit. ARIA and check state remain per-card.
+    const isolated95=view==='calendar'&&card.hasAttribute('data-t7-block')&&card.parentElement?.matches('.t7-flat-cache[data-isolation94]');
+    if(!isolated95)card.classList.toggle('multi32',multi32);else if(card.classList.contains('multi32'))card.classList.remove('multi32');
+    if(multi32){const pressed=String(selected);if(card.getAttribute('aria-pressed')!==pressed)card.setAttribute('aria-pressed',pressed);}
+    else card.removeAttribute('aria-pressed');
+    const check=card.querySelector('.multi-check32');
+    if(check){
+      if(check.hidden===multi32)check.hidden=!multi32;
+      if(check.checked!==selected)check.checked=selected;
+    }
+}
 function paintRecordSelection57(changedId){
   if(!recordSelectionView57())return;
   const shell=app.querySelector('.home56,.calendar-records32');
@@ -3100,18 +3299,7 @@ function paintRecordSelection57(changedId){
   for(const card of shell.querySelectorAll(selector)){
     const selected=multi32&&chosen32.has(card.dataset.open);
     if(observe96){scanned96++;if(card.classList.contains('selected57')!==selected||card.hasAttribute('aria-pressed')!==multi32)changed96++}
-    card.classList.toggle('selected57',selected);
-    // In an isolated flat list, the shell already carries selection mode.
-    // Do not change every outer card's CSS class on entry/exit. ARIA and check state remain per-card.
-    const isolated95=view==='calendar'&&card.hasAttribute('data-t7-block')&&card.parentElement?.matches('.t7-flat-cache[data-isolation94]');
-    if(!isolated95)card.classList.toggle('multi32',multi32);else if(card.classList.contains('multi32'))card.classList.remove('multi32');
-    if(multi32){const pressed=String(selected);if(card.getAttribute('aria-pressed')!==pressed)card.setAttribute('aria-pressed',pressed);}
-    else card.removeAttribute('aria-pressed');
-    const check=card.querySelector('.multi-check32');
-    if(check){
-      if(check.hidden===multi32)check.hidden=!multi32;
-      if(check.checked!==selected)check.checked=selected;
-    }
+    paintVirtualCardAstra(card,selected);
     if(card.matches('.recent-card35')){
       const mark=card.querySelector('.recent-check57');
       if(multi32&&!mark)card.insertAdjacentHTML('beforeend','<span class="recent-check57" aria-hidden="true"></span>');
@@ -3263,8 +3451,7 @@ window.addEventListener('pointermove',e=>{
     const animation=returningCards57.get(g.card);
     g.indicator70=g.style71==='shift'?g.card:swipeIndicator70(g.card);
     if(animation){
-      const value=getComputedStyle(animation.effect.target).transform;
-      if(animation.effect.target===g.indicator70)g.from=value==='none'?0:new DOMMatrixReadOnly(value).m41;
+      if(animation.effect.target===g.indicator70)resumeSwipeAstra(animation,g);
       if(animation.effect.target===g.indicator70)resumeLight72(g.indicator70,g.from);
       returningCards57.delete(g.card);animation.cancel();animation.light71?.cancel();
       if(animation.effect.target!==g.indicator70){animation.effect.target.style.removeProperty('transform');if(g.style71==='shift')releaseSwipe70(g.card);}
@@ -3288,7 +3475,7 @@ function endHome57(e){
   const g=homeGesture57;
   if(!g||(e.type!=='blur'&&g.id!==e.pointerId))return;
   homeGesture57=null;
-  if(e.type!=='blur'&&g.card.hasPointerCapture?.(g.id)){try{g.card.releasePointerCapture(g.id)}catch{}}
+  if(g.card.hasPointerCapture?.(g.id)){try{g.card.releasePointerCapture(g.id)}catch{}}
   if(g.frame62)cancelAnimationFrame(g.frame62);
   if(!g.locked)return;
   cancelCard19();
@@ -3311,7 +3498,7 @@ function endHome57(e){
   }
   g.card.classList.remove('swipe57');
   g.indicator70.style.removeProperty('transform');
-  if(g.card.isConnected&&motion20()&&state.settings.dragAnim32&&Math.abs(g.offset)>1){
+  if(!document.hidden&&g.card.isConnected&&motion20()&&state.settings.dragAnim32&&Math.abs(g.offset)>1){
     const duration=Math.max(100,Math.min(500,Math.round(duration57()*250/180)));
     const animation=motionEnabled62()?settle62(g.indicator70,'X',g.offset,e.type==='pointerup'&&e.timeStamp-g.stamp62<80?g.speed62:0):g.indicator70.animate([{transform:'translate3d('+g.offset+'px,0,0)'},{transform:'translate3d(0,0,0)'}],
       {duration,easing:'cubic-bezier(.16,1,.3,1)'});
@@ -3327,6 +3514,7 @@ function endHome57(e){
 window.addEventListener('pointerup',endHome57,true);
 window.addEventListener('pointercancel',endHome57,true);
 window.addEventListener('blur',endHome57);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&homeGesture57)endHome57({type:'blur'})});
 document.addEventListener('lostpointercapture',e=>{if(e.target===homeGesture57?.card)endHome57(e)},true);
 
 const batch57base=extraActions;extraActions=function(a){if(a==='homebatch57'){if(!chosenEntries32().length)return true;openModal32(tr('批量操作'),[['homefav57','收藏','star'],['homeunfav57','取消收藏','star'],['homeinvert57','反选','check'],['hometags57','批量添加标签','edit'],['homedate57','批量修改日期','calendar'],['homecopy57','批量复制','copy'],['homejson57','导出所选 JSON','download']].map(([k,l,i])=>button32(k,l,'menuitem',i)).join(''));return true}if(a==='homeinvert57'){let old=new Set(chosen32);chosen32=new Set(selectionScope32().map(e=>e.id).filter(id=>!old.has(id)));closeModal();if(!chosen32.size)exitRecordSelection57();renderRecordSelection57();return true}if(a==='hometags57'||a==='homedate57'){openModal32(tr(a==='hometags57'?'批量添加标签':'批量修改日期'),`<input id="batchValue57" type="${a==='hometags57'?'text':'date'}" ${a==='hometags57'?'placeholder="标签（逗号分隔）"':'value="'+day()+'"'}>${button32(a+'save','保存','primary')}`);return true}if(a==='hometags57save'||a==='homedate57save'){let v=val('batchValue57');if(!v)return true;for(let e of chosenEntries32()){if(a==='hometags57save')e.tags=[...new Set([...e.tags,...v.split(/[,，]/).map(x=>x.trim()).filter(Boolean)])].slice(0,30);else if(/^\d{4}-\d{2}-\d{2}$/.test(v))e.date=v;e.updated=Date.now()}save();closeModal();exitRecordSelection57();renderRecordSelection57();return true}if(a==='homecopy57'){if(!confirm(tr('复制所选记录？')))return true;let list=chosenEntries32();for(let e of list){let n=JSON.parse(JSON.stringify(e));n.id=id();n.title=(n.title||tr('未命名记录'))+'（副本）';n.created=n.updated=Date.now();n.favorite=false;n.pinned32=false;n.versions32=[];n.pos32=null;for(let key of ['substances','vitals','usages','attachments32'])for(let item of n[key]||[])item.id=id();state.entries.push(n)}save();closeModal();exitRecordSelection57();renderRecordSelection57();return true}if(a==='homejson57'){let entries=chosenEntries32();if(entries.length)gate21(()=>exportFile('MomentJournal-selected.json','application/json',JSON.stringify({...defaults(),entries},null,2)));closeModal();return true}if(['sort','groupmode','advapply32','advreset32','advclear32'].includes(a)&&view==='home')exitRecordSelection57();return batch57base(a)};
@@ -3466,6 +3654,7 @@ function returnFromCardB10(){
 }
 const go58base=go;
 go=function(v){
+ if(view!==v&&floatingDrag20)finishFloatingDrag20();
  cardOriginB10=null;
  remember58();
  if(view==='home'&&['settings','calendar'].includes(v))rememberArchiveList(null);
@@ -3513,7 +3702,14 @@ const cal58base=renderCalendar;renderCalendar=function(){let r=cal58base(),g=app
 // Undo only reversible operations, restoring only the affected fields / trash items.
 function toastUndo58(msg,undo){document.querySelector('.toast')?.remove();clearTimeout(toastTimer);let t=document.createElement('div');t.className='toast toast58';t.setAttribute('role','status');let x=document.createElement('span');x.textContent=tr(msg);t.append(x);if(undo){let b=document.createElement('button');b.type='button';b.textContent=tr('撤销');b.onclick=()=>{clearTimeout(toastTimer);t.remove();undo()};t.append(b)}let vp=window.visualViewport,nav=app.querySelector('.nav:not(.nav-hide57)'),bar=app.querySelector('.batch-fixed57');let bottom=Math.max(nav?.offsetHeight||0,bar?.offsetHeight||0,12)+12;if(vp)bottom=Math.max(bottom,window.innerHeight-vp.height-vp.offsetTop+12);t.style.setProperty('--toast-bottom58',bottom+'px');document.body.append(t);toastTimer=setTimeout(()=>t.remove(),undo?6000:2600)}
 const toast58base=toast;toast=function(msg){toastUndo58(msg)};
-function rollbackTrash58(ids){let old=state.trash.slice(),entries=state.entries.slice();let set=new Set(ids);for(let t of old)if(set.has(t.entry.id)&&!state.entries.some(x=>x.id===t.entry.id))state.entries.push(t.entry);state.trash=old.filter(t=>!set.has(t.entry.id));if(!save()){state.entries=entries;state.trash=old;return}render();toast('已撤销操作')}
+function rollbackTrash58(ids){
+ const set=new Set(ids),old=state.trash,entries=state.entries;
+ const rows=old.filter(t=>set.has(t.entry.id));
+ if(!rows.length||!canRestoreTrash115(rows))return;
+ state.entries=entries.concat(rows.map(t=>t.entry));state.trash=old.filter(t=>!set.has(t.entry.id));
+ if(!save()){state.entries=entries;state.trash=old;return}
+ render();toast('已撤销操作')
+}
 const trash58base=trashEntry19;trashEntry19=function(k){let entry=state.entries.find(x=>x.id===k);if(!entry)return;let old=state.entries.slice(),trash=state.trash.slice();state.trash.push({entry,deleted:Date.now()});state.entries=old.filter(x=>x.id!==k);if(!save()){state.entries=old;state.trash=trash;return}closeModal();go('home');toastUndo58('已移至回收站',()=>rollbackTrash58([k]))};
 const actions58base=extraActions;extraActions=function(a){if(a.startsWith('contextedit58:')){let k=a.split(':')[1],e=current(),label={food:'进食情况',place:'体验地点',sleep:'昨晚睡眠'}[k];if(!e||!label)return true;openModal32(tr(label),`<label class="field">${esc(tr(label))}<input id="context58" maxlength="1000" value="${esc(e.context[k]||'')}"></label>${button32('contextsave58:'+k,'保存','primary')}`);return true}if(a.startsWith('contextsave58:')){let k=a.split(':')[1],e=current();if(e&&['food','place','sleep'].includes(k)){updateField('context',{...e.context,[k]:val('context58')});flushWrite58();closeModal();editor()}return true}if(['batchmovesave32','batchtrash32','homefav57','homeunfav57'].includes(a)){const group=overlay.querySelector('#batchGroup32')?.value;if(a==='batchmovesave32'&&group===undefined)return true;let list=chosenEntries32(),ids=list.map(x=>x.id);if(!ids.length)return true;if(a==='batchtrash32'&&!state.settings.skipTrashConfirm&&!batchConfirmA2){confirmModal('移至回收站','将选中记录移至回收站？','batchConfirmA2','移至回收站');return true}let oldEntries=state.entries.slice(),oldTrash=state.trash.slice(),before=list.map(e=>({id:e.id,group:e.group,favorite:e.favorite,updated:e.updated}));if(a==='batchtrash32'){state.trash.push(...list.map(entry=>({entry,deleted:Date.now()})));state.entries=oldEntries.filter(x=>!ids.includes(x.id))}else for(let e of list){if(a==='batchmovesave32'){e.group=group;e.updated=Date.now()}else e.favorite=a==='homefav57'}if(!save()){state.entries=oldEntries;state.trash=oldTrash;for(let b of before){let e=state.entries.find(x=>x.id===b.id);if(e)Object.assign(e,b)}return true}closeModal();exitRecordSelection57();renderRecordSelection57();toastUndo58(a==='batchtrash32'?'已移至回收站':a==='batchmovesave32'?'已移动分组':'已更新收藏',()=>{if(a==='batchtrash32'){rollbackTrash58(ids);return}let changed=[];for(let b of before){let e=state.entries.find(x=>x.id===b.id);if(!e)continue;let k=a==='batchmovesave32'?'group':'favorite';changed.push([e,k,e[k],e.updated]);e[k]=b[k];if(k==='group')e.updated=Date.now()}if(!save()){for(let [e,k,v,u] of changed){e[k]=v;e.updated=u}return}render();toast('已撤销操作')});return true}return actions58base(a)};
 
@@ -3573,24 +3769,44 @@ const style20=document.createElement('style');style20.textContent=`
 :root .home-fab20[data-style20=glass][data-glass20=true]{color:var(--accent);background:linear-gradient(145deg,color-mix(in srgb,var(--reflect55) var(--shine-tint54),transparent),transparent 75%),color-mix(in srgb,var(--soft) max(78%,var(--glass-opacity41)),transparent);border:1px solid color-mix(in srgb,var(--border) 70%,var(--accent));backdrop-filter:var(--glass-frost45);-webkit-backdrop-filter:var(--glass-frost45);box-shadow:0 4px 16px var(--shadow54)}
 :root .home56 [data-act=new][hidden],:root .home-fab20[hidden]{display:none!important}:root .home-fab20.drag20{transform:none!important;outline:1px dashed var(--accent);outline-offset:3px;cursor:grabbing}
 :root .home56.fab-visible20{padding-bottom:max(156px,calc(120px + env(safe-area-inset-bottom)))}
-:root #app:has(>.scrolltop35) > :is(.settings-shell,.editor-shell,.calendar-records32)::after{content:'';display:block;height:54px;pointer-events:none}
+:root #app > :is(.settings-shell,.editor-shell,.calendar-records32)[data-scroll-space119]::after{content:'';display:block;height:54px;pointer-events:none}
 :root #app > :is(.scrolltop35,.home-fab20,#activeHrCapsule41)[data-occluded20]{visibility:hidden!important;pointer-events:none!important}
 html[data-motion=on] .home-fab20:not(.drag20){animation:mj18-fade var(--motion-ms,180ms) ease-out}
 `;document.head.append(style20);
 // Update only the changed row while dragging; full scan is performed by existing settings renders.
 app.addEventListener('input',e=>{if(view==='settings'){let row=e.target.closest?.('.pref32,.setting');if(row)queueMicrotask(()=>{if(row.isConnected){markPrefs49(row);addReset58(row)}})}},false);
 let floatingDrag20=null,fabClickBlock20=0;
-let floatingFrame20=0;
+// A frame owns one viewport sample. Never reuse a box across a rail geometry write.
+const chromeAstra={frame:0,bottom:false,floating:false};
+function scheduleChromeAstra(){
+ if(!chromeAstra.frame&&!document.hidden)chromeAstra.frame=requestAnimationFrame(flushChromeAstra);
+}
+function flushChromeAstra(){
+ const q=chromeAstra;q.frame=0;
+ if(document.hidden||startupLocked39)return;
+ const bottom=q.bottom;q.bottom=false;
+ const sample={};
+ if(bottom)syncBottomViewport329(sample);
+ if(q.floating){
+  q.floating=false;
+  layoutFloatingControls20(sample);
+ }
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  cancelAnimationFrame(chromeAstra.frame);chromeAstra.frame=0;
+ }else{scheduleBottom329();scheduleFloatingLayout20()}
+});
 const floatingElements20=new Set();
 const floatingResize20=new ResizeObserver(()=>{diagPoint88("floating-resize");scheduleFloatingLayout20()});
 const stationaryObstacles20='.nav:not(.nav-preview41),.batch-fixed57,.dock46.bottom46,.float-format44';
 
 function scheduleFloatingLayout20(){
-  if(!floatingFrame20)floatingFrame20=requestAnimationFrame(layoutFloatingControls20);
+  chromeAstra.floating=true;scheduleChromeAstra();
 }
 /* WebView's layout viewport can temporarily expand while a card is translated.
    Both bars use the visible viewport, with dimensions converted through CSS zoom once. */
-let bottomFrame329=0, observedNav329=null, bottomKey329='', bottomNav329=null, bottomBatch329=null;
+let observedNav329=null, bottomKey329='', bottomNav329=null, bottomBatch329=null;
 let bottomSnapshot93=null,archiveGeometry93=null;
 function finishArchiveGeometry93(){if(!archiveGeometry93)return;archiveGeometry93=null;scheduleBottom329();scheduleFloatingLayout20()}
 function invalidateArchiveGeometry93(){bottomSnapshot93=null;finishArchiveGeometry93();scheduleBottom329()}
@@ -3603,10 +3819,9 @@ function useArchiveGeometry93(nav){return recordSelectionView57()&&archiveGeomet
 
 const bottomResize329=new ResizeObserver(()=>{diagPoint88("bottom-resize");scheduleBottom329()});
 function scheduleBottom329(){
-  if(!bottomFrame329)bottomFrame329=requestAnimationFrame(syncBottomViewport329);
+  chromeAstra.bottom=true;scheduleChromeAstra();
 }
-function syncBottomViewport329(){
-  bottomFrame329=0;
+function syncBottomViewport329(sample={}){
   const nav=app.querySelector(':scope>.nav'),cached=useArchiveGeometry93(nav),v=cached?.v||floatingViewport20(),z=v.z;
   if(nav!==observedNav329){
     if(observedNav329)bottomResize329.unobserve(observedNav329);
@@ -3625,7 +3840,10 @@ function syncBottomViewport329(){
   // (and was most visible while the live heart capsule kept the home DOM
   // active). A new nav/batch node still forces one complete pass.
   const key=[v.left,v.top,v.width,v.height,v.z,lift,reserve,clientHeight].join('|');
-  if(key===bottomKey329&&nav===bottomNav329&&batch===bottomBatch329)return;
+  sample.viewport=v;
+  if(key===bottomKey329&&nav===bottomNav329&&batch===bottomBatch329){
+    sample.nav=nav;sample.rect=rect;return;
+  }
   bottomKey329=key;bottomNav329=nav;bottomBatch329=batch;
   for(const el of [nav,batch]){
     if(!el)continue;
@@ -3636,7 +3854,7 @@ function syncBottomViewport329(){
   for(const el of [batch,app.querySelector('.settings-shell.root56')]){
     if(el)setVar52(el,'--rail-nav329',reserve+'px');
   }
-  scheduleFloatingLayout20();
+  chromeAstra.floating=true;
 }
 new MutationObserver(scheduleBottom329).observe(app,{childList:true});
 window.addEventListener('resize',invalidateArchiveGeometry93,{passive:true});
@@ -3692,13 +3910,13 @@ function nearestFloatingPosition20(preferred,area,size,obstacles){
   }
   return best;
 }
-function layoutFloatingControls20(){
-  floatingFrame20=0;
+function layoutFloatingControls20(sample={}){
   if(useArchiveGeometry93(app.querySelector(':scope>.nav'))){detail885('layout','archive-floating-deferred93');return;}
   const fab=app.querySelector(':scope>.home-fab20:not([hidden])');
   const heart=app.querySelector(':scope>#activeHrCapsule41[data-position=float]:not([hidden])');
   const scrollTop=app.querySelector(':scope>.scrolltop35');
-  const viewport=floatingViewport20(),{left,top,right,bottom,width,z}=viewport;
+  if(!fab&&!heart&&!scrollTop&&!floatingElements20.size)return;
+  const viewport=sample.viewport||floatingViewport20(),{left,top,right,bottom,width,z}=viewport;
   const showTop=scrollTop&&floatingTopVisible20(viewport);
   const area={left:left+8,right:right-8,top:top+Math.max(8,insetA2.top+4),bottom:bottom-Math.max(8,insetA2.bottom+4)};
   const fixed=fab||heart||showTop?[...app.querySelectorAll(stationaryObstacles20)]:[];
@@ -3708,7 +3926,7 @@ function layoutFloatingControls20(){
   const obstacles=[];
   let navTop=viewport.bottom;
   for(const el of fixed){
-    const rect=el.getBoundingClientRect();
+    const rect=el===sample.nav&&sample.rect?sample.rect:el.getBoundingClientRect();
     if(rect.width&&rect.height&&getComputedStyle(el).visibility==='visible'){
       obstacles.push(rect);
       if(el.classList.contains('nav'))navTop=rect.top;
@@ -3738,14 +3956,18 @@ function layoutFloatingControls20(){
     scrollTop.toggleAttribute('data-wants-top20',!!showTop);
     const visible=!!showTop&&!scrollTop.hasAttribute('data-occluded20');
     scrollTop.classList.toggle('visible37',visible);
-    scrollTop.tabIndex=visible?0:-1;
-    scrollTop.setAttribute('aria-hidden',String(!visible));
+    if(scrollTop.tabIndex!==(visible?0:-1))scrollTop.tabIndex=visible?0:-1;
+    if(scrollTop.getAttribute('aria-hidden')!==String(!visible))scrollTop.setAttribute('aria-hidden',String(!visible));
     setVar52(scrollTop,'transition-duration',motion20()?'':'0ms');
   }
 }
 function finishFloatingDrag20(commit=false){
   const g=floatingDrag20;
   if(!g)return;
+  if(g.paint116){
+    cancelAnimationFrame(g.paint116);g.paint116=0;
+    if(commit&&g.el.isConnected)paintFloating116(g);
+  }
   floatingDrag20=null;
   clearTimeout(g.holdTimer);
   g.el.classList.remove(g.dragClass);
@@ -3766,8 +3988,16 @@ function finishFloatingDrag20(commit=false){
   scheduleFloatingLayout20();
 }
 function moveFloatingDrag20(g,dx,dy){
-  const v=floatingViewport20(),r=g.el.getBoundingClientRect();
-  g.moved=true;
+  g.moved=true;g.dx=dx;g.dy=dy;
+  if(!g.paint116)g.paint116=requestAnimationFrame(()=>{
+    g.paint116=0;
+    if(floatingDrag20!==g)return;
+    if(!g.el.isConnected||document.hidden){finishFloatingDrag20();return}
+    paintFloating116(g);
+  });
+}
+function paintFloating116(g){
+  const {dx,dy}=g,v=floatingViewport20(),r=g.el.getBoundingClientRect();
   g.x=Math.max(v.left+8,Math.min(v.right-r.width-8,g.left+dx));
   g.y=Math.max(v.top+Math.max(8,insetA2.top+4),Math.min(v.bottom-Math.max(8,insetA2.bottom+4)-r.height,g.top+dy));
   g.el.classList.add(g.dragClass);
@@ -3874,12 +4104,11 @@ const cap20base=refreshCapsule41;refreshCapsule41=function(){let r=cap20base();i
 // modal/selection changes may occur without a home render.
 new MutationObserver(()=>syncFab20()).observe(overlay,{childList:true,subtree:false});
 const closeSelect20base=closeSelect;closeSelect=function(){let r=closeSelect20base();queueMicrotask(syncFab20);return r};
-for(let ev of ['focusin','focusout','input'])app.addEventListener(ev,()=>queueMicrotask(syncFab20));
+for(let ev of ['focusin','focusout','input'])app.addEventListener(ev,()=>{if(view==='home')queueMicrotask(syncFab20)});
 window.addEventListener('scroll',()=>{
   const b=appChildB10('scrolltop35');
   if(b){const possible=state.settings.scrollTopEnabled37&&scrollY>(state.settings.topThresholdA6??240)&&!(view==='editor'&&rowMode34);if(b.hasAttribute('data-wants-top20')!==(possible&&floatingTopVisible20(floatingViewport20())))scheduleFloatingLayout20()}
 },{passive:true});
-window.addEventListener('blur',()=>finishFloatingDrag20());
 window.addEventListener('resize',scheduleFloatingLayout20,{passive:true});
 window.visualViewport?.addEventListener('resize',scheduleFloatingLayout20,{passive:true});
 window.visualViewport?.addEventListener('scroll',scheduleFloatingLayout20,{passive:true});
@@ -3887,7 +4116,7 @@ new MutationObserver(scheduleFloatingLayout20).observe(app,{childList:true});
 document.addEventListener('click',()=>queueMicrotask(syncFab20),true);
 // Avoid card menu opening twice from long-press then native contextmenu. Preserve existing swipe handling.
 
-document.addEventListener('selectionchange',()=>{if(rowMode34)formatState32()});
+
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',()=>applyTheme());
 // Preview 22 — portable snapshots and offline data exchange. No external libraries/network.
 const MJ22_SCHEMA=1, MJ22_MAX=64*1024*1024, MJ22_AUTO='momentJournal.auto32', MJ22_SAFE='momentJournal.beforeImport22';
@@ -3908,7 +4137,7 @@ function mj22ApplyExtras(x){if(x.ble){let localName=pref18.id?pref18.name:x.ble.
 function mj22WriteExtras(x){for(let [k,v] of Object.entries(x)){if(!MJ22_KEYS[k])continue;if(k==='ble')v={...v,id:pref18.id,name:pref18.id?pref18.name:v.name};localStorage.setItem(MJ22_KEYS[k],k==='export'?v:JSON.stringify(v))}}
 function mj22CRC(a){let c=0xffffffff;for(let b of a){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}
 async function mj22Digest(s,alg){let bytes=enc21.encode(s);if(alg==='SHA-256'){if(!subtle21())throw Error('SHA-256 unavailable');return Array.from(new Uint8Array(await subtle21().digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')}return mj22CRC(bytes).toString(16).padStart(8,'0')}
-async function mj22Envelope(type,data){let checksumAlgorithm='CRC32';return {format:'MomentJournal',schemaVersion:MJ22_SCHEMA,appVersion:'1.26.3',exportType:type,exportedAt:new Date().toISOString(),checksumAlgorithm,checksum:await mj22Digest(JSON.stringify(data),checksumAlgorithm),data}}
+async function mj22Envelope(type,data){let checksumAlgorithm='CRC32';return {format:'MomentJournal',schemaVersion:MJ22_SCHEMA,appVersion:'1.26.9',exportType:type,exportedAt:new Date().toISOString(),checksumAlgorithm,checksum:await mj22Digest(JSON.stringify(data),checksumAlgorithm),data}}
 function mj22LegacyFull(raw){return Array.isArray(raw?.entries)&&mj22IsObj(raw.settings)&&Array.isArray(raw.trash)&&Array.isArray(raw.hrRecords)&&Array.isArray(raw.templates)&&Array.isArray(raw.groups)&&mj22IsObj(raw.groupPresets)}
 function mj22ValidateState(raw,full){if(!mj22IsObj(raw)||!Array.isArray(raw.entries))throw Error('invalid records');if(full&&!mj22LegacyFull(raw))throw Error('incomplete backup');for(let k of ['entries','trash','hrRecords','groups','templates'])if(k in raw&&!Array.isArray(raw[k]))throw Error('invalid '+k);if(raw.version>defaults().version)throw Error('newer data version');let all=[...raw.entries,...(raw.trash||[]).map(t=>t?.entry)];if(all.some(e=>!mj22IsObj(e)||typeof e.body!=='string'||typeof e.id!=='string'||!e.id||e.id.length>200))throw Error('invalid entry');for(let k of ['entries','hrRecords','templates']){let a=raw[k]||[];if(a.some(e=>!mj22IsObj(e)||typeof e.id!=='string'||!e.id)||new Set(a.map(e=>e.id)).size!==a.length)throw Error('duplicate/invalid IDs')}if((raw.hrRecords||[]).some(r=>!Array.isArray(r.points)||r.points.some(p=>!Number.isFinite(p?.t)||!Number.isFinite(p?.v)||p.v<=0||p.v>65535)))throw Error('invalid heart-rate data');return sanitize(raw)}
 async function mj22Decode(raw){if(raw?.format==='MomentJournal'){if(raw.schemaVersion!==MJ22_SCHEMA)throw Error('unsupported schema');if(!['full-backup','records'].includes(raw.exportType)||!['CRC32','SHA-256'].includes(raw.checksumAlgorithm)||typeof raw.checksum!=='string')throw Error('invalid envelope');if(await mj22Digest(JSON.stringify(raw.data),raw.checksumAlgorithm)!==raw.checksum)throw Error('checksum mismatch');let full=raw.exportType==='full-backup',data=raw.data;if(!mj22IsObj(data))throw Error('invalid payload');return {full,modern:true,verified:true,state:mj22ValidateState(data.state,full),extras:full?mj22CleanExtras(data.preferences):{},settingKeys:full?Object.keys(data.state.settings):[],...backupSettingInfo82(full,data.state.settings,data.preferences),fields:full?null:mj22CheckFields(data.fields),version:raw.appVersion||'1.26.0'}}
@@ -4027,7 +4256,7 @@ function mj22CommitPrompt(pending,mode,b){if(mj22Busy)return;let target=pending.
  await mj22Commit(pending,mode,p,guard)}catch(e){if(e.message==='quota')toast(tr('本地空间不足，未导入。请先导出完整备份并释放空间。'));else if(e.message==='rollback')toast(tr('恢复失败，请使用导入前安全快照。'));throw e}finally{mj22Busy=false}};if(needs)transferPassword63('RESTORE_COMMIT','使用统一安全密码保护导入前安全快照。',run,bound);else mj23Run(()=>run(null))}
 async function mj22Commit(pending,mode,password,live){if(hrSession19||loadError)throw Error('busy or load error');if(!flushWrite58())throw Error('save failed');let activeModal=overlay.querySelector('.modal'),restoreGrant=password&&typeof password!=='string'?scoped63(password,'RESTORE_COMMIT'):null,checkGrant=()=>{live?.();restoreGrant?.guard()},diskBefore=typeof db253!=='undefined'?localStorage.getItem('momentJournal.v1'):null,before=mj22Snapshot(),oldState=state,oldPrefs=mj22Extras(),next=mode==='config'?{...state,settings:pending.info.state.settings}:mj22Merge(pending.info,mode),extra=mode==='replace'||mode==='config'?portableRestoreExtras80(pending.info.extras):{};if(pending.restoreSettings82&&pending.info.full&&['merge','new'].includes(mode)){next=mergeSettings82(next,pending.info);extra=importSettingsExtras80(pending.info.rawPortableExtras82)}let target=pending.localKey===MJ22_SAFE?MJ22_AUTO:MJ22_SAFE,expected=mj24SecRaw(),oldBackup=await mj24ProtectExisting(target,password,'RESTORE_COMMIT');checkGrant();let env=await mj22Envelope('full-backup',before),snap=JSON.stringify(env);if(mj24Policy(security21)){let material=restoreGrant?restoreGrant.material:password?await mj24Material(password):mj24SessionReady()?mj24Session.material:null;if(!material)throw Error('password');snap=await mj24Encrypt(snap,material)}if(sources705.has(pending))await sources705.get(pending)();checkGrant();if(mj24SecRaw()!==expected||localStorage.getItem(target)!==oldBackup)throw Error('snapshot changed');if(!activeModal?.isConnected||hrSession19||JSON.stringify(mj22Snapshot().state)!==JSON.stringify(before.state))throw Error('data changed or cancelled');let oldVals={};for(let [k,key] of Object.entries(MJ22_KEYS))oldVals[key]=localStorage.getItem(key);let key=pending.localKey===MJ22_SAFE?MJ22_AUTO:MJ22_SAFE;const restoreRows85=[];try{mj25Put(key,JSON.stringify({at:Date.now(),data:snap}),oldBackup,restoreRows85)}catch{throw Error('quota')}
  if(typeof db253!=='undefined'){checkGrant();if(diskBefore!==mj25Disk)throw Error('data changed');const rows=[{key:'momentJournal.v1',expected:diskBefore,next:JSON.stringify(next)}];for(const [k,v] of Object.entries(extra)){if(!MJ22_KEYS[k])continue;const value=k==='ble'?{...v,id:pref18.id,name:pref18.id?pref18.name:v.name}:v;rows.push({key:MJ22_KEYS[k],expected:oldVals[MJ22_KEYS[k]],next:k==='export'?value:JSON.stringify(value)})}rows.push(...restoreRows85);atomicWrite68(rows,expected);state=next;mj25Disk=rows[0].next;clearAuxiliaryT7B6();invalidateRouteDataT7B2();settingsCacheA5=null;markSaved58(true);mj22ApplyExtras(extra);scheduleAutomaticT7B5()}else try{state=next;if(!writeState58())throw Error('write failed');mj22WriteExtras(extra);mj22ApplyExtras(extra)}catch(e){state=oldState;let restored=writeState58();try{for(let [k,v] of Object.entries(oldVals)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}mj22ApplyExtras(oldPrefs)}catch{restored=false}if(!restored)throw Error('rollback');throw e}lastSnapshot32=null;mj22Pending=null;closeCommittedMenus80();applyTheme();if(view==='editor'&&!current()){view='home';entryId=null}render();toast(tr('导入完成'))}
-function mj22AutoSnapshot(){if(!state.settings.backup32||mj22Protected()||native()||Date.now()-backupAt32<300000)return;try{let data=mj22Snapshot(),env={format:'MomentJournal',schemaVersion:1,appVersion:'1.26.3',exportType:'full-backup',exportedAt:new Date().toISOString(),checksumAlgorithm:'CRC32',checksum:mj22CRC(enc21.encode(JSON.stringify(data))).toString(16).padStart(8,'0'),data};localStorage.setItem(MJ22_AUTO,JSON.stringify({at:Date.now(),data:JSON.stringify(env)}));backupAt32=Date.now()}catch{backupAt32=Date.now();toast(tr('本地备份空间不足；请导出完整备份。'))}}
+function mj22AutoSnapshot(){if(!state.settings.backup32||mj22Protected()||native()||Date.now()-backupAt32<300000)return;try{let data=mj22Snapshot(),env={format:'MomentJournal',schemaVersion:1,appVersion:'1.26.9',exportType:'full-backup',exportedAt:new Date().toISOString(),checksumAlgorithm:'CRC32',checksum:mj22CRC(enc21.encode(JSON.stringify(data))).toString(16).padStart(8,'0'),data};localStorage.setItem(MJ22_AUTO,JSON.stringify({at:Date.now(),data:JSON.stringify(env)}));backupAt32=Date.now()}catch{backupAt32=Date.now();toast(tr('本地备份空间不足；请导出完整备份。'))}}
 function mj22LocalBackup(){let rows=[['auto',MJ22_AUTO,'自动本地备份'],['safe',MJ22_SAFE,'导入前安全快照']];modal('本地备份管理',rows.map(([k,key,label])=>{let o;try{o=JSON.parse(localStorage.getItem(key)||'null')}catch{};return `<div class="mj22-local"><strong>${esc(tr(label))}</strong>${o?`<p class="muted" data-user-text>${esc(formatModified18(o.at))} · ${Math.round(o.data.length/1024)} KB${mj23IsEncrypted(o.data)?' · '+esc(tr('加密备份')):' · '+esc(tr('明文备份'))}</p><div class="line wrap32"><button class="secondary compact" data-act="mj22localrestore:${k}">${esc(tr('恢复备份'))}</button><button class="secondary compact" data-act="mj22localexport:${k}">${esc(tr('导出'))}</button><button class="secondary compact danger" data-act="mj22localdelete:${k}">${esc(tr('删除备份'))}</button></div>`:`<p class="muted">${esc(tr('暂无本地备份'))}</p>`}</div>`}).join('')+`<p class="muted">${esc(tr('浏览器存储空间有限；清理浏览器数据会丢失本地备份。'))}</p><div class="modalrow"><button class="secondary" data-act="close">${esc(tr('关闭'))}</button><button class="primary" data-act="mj22localnow">${esc(tr('立即备份'))}</button></div>`)}
 function mj22LocalAction(a){let [,k]=a.split(':'),key=k==='safe'?MJ22_SAFE:MJ22_AUTO;let o;try{o=JSON.parse(localStorage.getItem(key)||'null')}catch{}if(!o){toast(tr('暂无本地备份'));return}if(a.startsWith('mj22localdelete:')){if(confirm(tr('删除本地备份？'))){localStorage.removeItem(key);mj22LocalBackup()}return}mj22Gate(()=>{if(a.startsWith('mj22localrestore:'))mj22Receive(JSON.parse(o.data),tr('本地备份'),key);else if(a.startsWith('mj22localexport:'))mj22Download(`MomentJournal-local-${day(new Date(o.at))}.json`,'application/json',o.data)})}
 function mj22LocalNow(){let run=async p=>{let obj=await mj22Envelope('full-backup',mj22Snapshot()),txt=JSON.stringify(obj);if(p)txt=await encrypt21(txt,p);try{localStorage.setItem(MJ22_AUTO,JSON.stringify({at:Date.now(),data:txt}));backupAt32=Date.now();mj22LocalBackup();toast(tr('已创建备份'))}catch{toast(tr('本地备份空间不足；请导出完整备份。'))}};if(mj22Protected()){let verify=security21.guard||security21.appLock39;passDialog21('加密备份',verify?'验证当前应用密码，用于保护本地备份。':'设置备份密码。',async p=>{if(verify&&!await verify21(p))throw Error('password');await run(p)},!verify)}else run(null).catch(mj22Fail)}
@@ -4428,7 +4657,11 @@ new MutationObserver(records=>{
  const list=app.querySelector('.list.view-grid:has(>.grid-section-trial01,>.pin-wrap-trial02,>.group-fold-b8)');
  if(list!==gridListTrial01){queueGridTrial01();return}
  if(!list)return;
+ // ResizeObserver owns all geometry inside the active virtual waterfall.
+ // Its window churn must never put the separate pinned grid back in flow.
+ const virtual=virtualActive98?.list===list&&virtualActive98.masonry?virtualActive98.section102:null;
  for(const r of records){
+  if(virtual&&virtual.contains(r.target))continue;
   if(r.type==='childList'&&list.contains(r.target)){
    const nodes=[...r.addedNodes,...r.removedNodes];
    if(r.target.closest?.('.swipe-track70')||(nodes.length&&nodes.every(n=>n.nodeType===1&&n.classList.contains('swipe-track70'))))continue;
@@ -4951,9 +5184,10 @@ clipUnderHeader52=function(sh,head,dock,body,bodyEdge,capRadius=0){
   // Once a metadata mask covers its entire border box, scrolling farther cannot change it.
   return [item,(item===body||item.matches('.v12-toolbar')?cut:Math.min(cut,rect.height))/z,rect];
  });
+ const measuredScrollAstra=scrollY;
  for(const [item,cut,rect] of cuts){
   if(item===body){
-   editorClipBounds105.set(body,{edge:rect.top+cut*z,y:scrollY,bodyTop:rect.top});
+   editorClipBounds105.set(body,{edge:rect.top+cut*z,y:measuredScrollAstra,bodyTop:rect.top});
    paintEditorClip(body,rect,z,cut,bodyEdge,capRadius,useShield);
    continue;
   }

@@ -1,6 +1,7 @@
 /* Local original build gate. No external dependency; uses the JDK already
    required for Gradle. Only extracts assets/public from our own build APK. */
 import fs from 'node:fs';
+import {verifyEntries} from './release-policy.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
@@ -33,7 +34,9 @@ if(mode==='stamp'){
  const apk=resolve(apkArg),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'mj-apk-gate-'));
  const jar=process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin',process.platform==='win32'?'jar.exe':'jar'):'jar';
  try{
-  const entries=execFileSync(jar,['tf',apk],{encoding:'utf8',maxBuffer:16*1024*1024}).split(/\r?\n/).filter(x=>x.startsWith('assets/public/')&&!x.endsWith('/'));
+  const allEntries=execFileSync(jar,['tf',apk],{encoding:'utf8',maxBuffer:16*1024*1024}).split(/\r?\n/);
+  verifyEntries(allEntries);
+  const entries=allEntries.filter(x=>x.startsWith('assets/public/')&&!x.endsWith('/'));
   if(entries.some(x=>x.includes('\\')||x.split('/').includes('..'))||entries.length!==new Set(entries).size)throw Error('Unsafe or duplicate APK asset path');
   execFileSync(jar,['xf',apk,'assets/public'],{cwd:tmp,stdio:'pipe'});
   const packaged=manifest(path.join(tmp,'assets','public'));

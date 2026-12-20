@@ -1,0 +1,206 @@
+[
+  {
+    "case": "masonry scroll 0",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 14,
+      "visible": 4,
+      "overlaps": 0,
+      "unique": 14,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 14,
+      "rows": 571,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "masonry scroll 0.2",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 23,
+      "visible": 8,
+      "overlaps": 0,
+      "unique": 23,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 99,
+      "last": 122,
+      "rows": 571,
+      "scrollY": 12346
+    }
+  },
+  {
+    "case": "masonry scroll 0.5",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 23,
+      "visible": 7,
+      "overlaps": 0,
+      "unique": 23,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 267,
+      "last": 290,
+      "rows": 571,
+      "scrollY": 30905
+    }
+  },
+  {
+    "case": "masonry scroll 0.9",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 22,
+      "visible": 6,
+      "overlaps": 0,
+      "unique": 22,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 499,
+      "last": 521,
+      "rows": 571,
+      "scrollY": 56299
+    }
+  },
+  {
+    "case": "masonry scroll 1",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 12,
+      "visible": 6,
+      "overlaps": 0,
+      "unique": 12,
+      "full": 337,
+      "sectionWidth": 337,
+      "first": 559,
+      "last": 571,
+      "rows": 571,
+      "scrollY": 63519
+    }
+  },
+  {
+    "case": "masonry scroll 0.4",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 23,
+      "visible": 7,
+      "overlaps": 0,
+      "unique": 23,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 219,
+      "last": 242,
+      "rows": 571,
+      "scrollY": 25845
+    }
+  },
+  {
+    "case": "masonry scroll 0",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 14,
+      "visible": 4,
+      "overlaps": 0,
+      "unique": 14,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 14,
+      "rows": 571,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "small masonry legacy fallback",
+    "detail": null
+  },
+  {
+    "case": "restore big masonry",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 15,
+      "visible": 4,
+      "overlaps": 0,
+      "unique": 15,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 15,
+      "rows": 571,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "calendar masonry",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 16,
+      "visible": 2,
+      "overlaps": 0,
+      "unique": 16,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 16,
+      "rows": 573,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "archive masonry return",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 15,
+      "visible": 4,
+      "overlaps": 0,
+      "unique": 15,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 15,
+      "rows": 571,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "smart enables masonry",
+    "detail": {
+      "active": true,
+      "logical": 573,
+      "mounted": 14,
+      "visible": 4,
+      "overlaps": 0,
+      "unique": 14,
+      "full": null,
+      "sectionWidth": 337,
+      "first": 0,
+      "last": 14,
+      "rows": 571,
+      "scrollY": 0
+    }
+  },
+  {
+    "case": "fixed-height remains legacy",
+    "detail": null
+  },
+  {
+    "case": "60 paced synthetic events",
+    "detail": {
+      "raw": 60,
+      "reads": 12,
+      "discard": 0,
+      "pending": 0
+    }
+  }
+]

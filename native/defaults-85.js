@@ -196,6 +196,7 @@ const recommended85=Object.freeze({
  "subinfoAlphaA5": 100,
  "subinfoBorderA5": 1,
  "subinfoStyleA4": "inherit",
+ "ctxNoteFilled123": "theme",
  "noteinfoFontA4": 12,
  "noteinfoIconA4": 14,
  "noteinfoPadA4": 8,

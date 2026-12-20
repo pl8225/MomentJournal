@@ -1,0 +1,46 @@
+import {start,browser} from '../885/browser.mjs';
+import assert from 'node:assert/strict';
+try{
+ const {page,run,wait,errors}=await start(process.argv[2]||'.');
+ await run(`Object.assign(state.settings,{scrollTopEnabled37:true,topThresholdA6:120,motion62:true,animations:true});
+ state.entries[0].body=Array(75).fill('**sample**').join('\\n');openEntry(state.entries[0].id)`);
+ await wait(400);await run("scrollTo(0,800);mountScrollTop37();scheduleFloatingLayout20()");await wait(380);
+ const selector='#app>.scrolltop35',btn=page.locator(selector),r=await btn.boundingBox();
+ assert.ok(r&&r.width&&r.height);
+ await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await wait(445);
+ const result=await run(`const g=floatingDrag20;
+ if(!g?.armed)throw Error('hold not armed');
+ window.initial116=[state.settings.topX78,state.settings.topY78];
+ const read=g.el.getBoundingClientRect.bind(g.el);window.reads116=0;
+ g.el.getBoundingClientRect=()=>{reads116++;return read()};
+ for(let i=1;i<=36;i++)g.el.dispatchEvent(new PointerEvent('pointermove',{pointerId:g.id,clientX:g.startX-i,clientY:g.startY-i,pointerType:'mouse'}));
+ return reads116`);
+ await wait(75);
+ const total=await run('return reads116');console.log('36 moves sync reads / incl frames',result,total);
+ if(!process.argv[2])assert.equal(result,0);
+ await page.mouse.up();await wait(100);
+ assert.ok(await run("return !floatingDrag20&&scrollY>300&&state.settings.topX78!=null&&state.settings.topY78!=null"));
+ await run(`const b=app.querySelector('.scrolltop35');
+ window.savedPos116=JSON.stringify([state.settings.topX78,state.settings.topY78]);
+ b.dispatchEvent(new TouchEvent('touchstart',{changedTouches:[new Touch({identifier:99,target:b,clientX:80,clientY:300})],touches:[new Touch({identifier:99,target:b,clientX:80,clientY:300})]}))`);
+ await wait(425);
+ assert.ok(await run(`const g=floatingDrag20;if(!g?.armed)return false;
+ moveFloatingDrag20(g,90,140);g.el.dispatchEvent(new TouchEvent('touchcancel',{changedTouches:[new Touch({identifier:99,target:g.el,clientX:170,clientY:440})]}));
+ return !floatingDrag20&&JSON.stringify([state.settings.topX78,state.settings.topY78])===savedPos116`),'touch cancel');
+ await run("formatEntry29=current().id;mountFormat29();boldMenu78(app.querySelector('.inline-format29'))");
+ await wait(340);
+ const bold=await run(`const b=document.getElementById('boldSlider78');if(!b)return false;
+ window.beforeBold=state.settings.boldStrength78;window.stateCalls116=0;const orig=formatState32;formatState32=function(){stateCalls116++;return orig.apply(this,arguments)};
+ for(let i=0;i<=170;i++){b.value=i;b.dispatchEvent(new Event('input',{bubbles:true}))}
+ return state.settings.boldStrength78===beforeBold`);
+ assert.ok(bold,'bold menu');await run('return new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))');
+ const slider=await run(`const b=document.getElementById('boldSlider78');
+ const label=document.getElementById('boldValue78').textContent;const fill=b.style.getPropertyValue('--range-fill54');
+ b.dispatchEvent(new PointerEvent('pointercancel'));const reset=+b.value===beforeBold;
+ b.value=132;b.dispatchEvent(new Event('change',{bubbles:true}));return [label,fill,reset,state.settings.boldStrength78,JSON.parse(MJStore253.getItem('momentJournal.v1')).settings.boldStrength78]`);console.log(slider);assert.deepEqual(slider,['170%','85%',true,132,132]);
+ await run("stateCalls116=0;for(let i=0;i<30;i++)document.dispatchEvent(new Event('selectionchange'))");
+ await run("return new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))");
+ const updates=await run("return stateCalls116");console.log('30 selection events, final formatter updates',updates);
+ if(!process.argv[2])assert.equal(updates,1);
+ assert.deepEqual(errors,[]);console.log('PASS editor top drag, release, cancel, slider burst/rollback/commit');
+}finally{await browser.close()}

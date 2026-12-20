@@ -49,7 +49,7 @@
 :root[data-motion=off] .nav button * { transition: none !important; animation: none !important; }
 
 /* 7) 手势期间只冻结被标记的元素（行/工具条/坞），保留 mj-gesture 类名但收窄影响范围 */
-:root[data-motion=on] body :is([data-mj-drag], [data-mj-drag] *) { transition: none !important; animation: none !important; }
+:root[data-motion=on] body :is([data-mj-drag="1"], [data-mj-drag="1"] *) { transition: none !important; animation: none !important; }
 :root[data-motion=on] body.mj-gesture :is(.grip32, .row-select34, .a2-order, .a2-order *) { transition: none !important; }
 
 /* 8) 尊重减少动态：与既有规则叠加，不冲突 */
@@ -107,7 +107,25 @@
     if (dragActive) return;
     dragActive = true;
     if (gestureTimer) { clearTimeout(gestureTimer); gestureTimer = 0; }
-    document.body.classList.add('mj-gesture');
+    // A toolbar pan already marks its own rail and dock. A body-wide
+    // selector would restyle every unrelated row handle before scrollLeft.
+    var rail = startEl.closest('.v12-toolbar');
+    if (rail && !rail.querySelector('.tool.drag-tool')) {
+      // A retake during the release grace period already owns this rail.
+      // Do not invalidate the dock, its siblings or every toolbar descendant twice.
+      if (markedEls.length === 1 && markedEls[0] === rail && rail.getAttribute(MARK)==='pan') return;
+      if (markedEls.length) {
+        document.body.classList.remove('mj-gesture');
+        clearDrag();
+      }
+      // A pan writes scrollLeft directly. No transform on a dragged child
+      // needs suppression, unlike the long-press reorder path below.
+      rail.setAttribute(MARK, 'pan');
+      markedEls.push(rail);
+      return;
+    } else {
+      document.body.classList.add('mj-gesture');
+    }
     var list = containersFor(startEl);
     for (var i = 0; i < list.length; i++) markDrag(list[i]);
   }

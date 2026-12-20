@@ -1,0 +1,322 @@
+[
+  {
+    "case": "V101 toolbar repeated touch",
+    "detail": {
+      "samples": 4,
+      "firstMoveP50": 18.85,
+      "p95Median": 6.699999999999999,
+      "rows": [
+        {
+          "id": 2,
+          "kind": "toolbar-scroll",
+          "target": "toolbar-scroll",
+          "route": "editor",
+          "segment": 1,
+          "start": 920.5,
+          "serial": 1,
+          "status": "idle-estimate",
+          "inputAt": 898.4,
+          "release": 1138.8,
+          "inputToFirstScrollMs": 22.1,
+          "effectiveMoveToFirstScrollMs97": 18.2,
+          "lastScroll": 1807.4,
+          "observedDistancePx": 226,
+          "distanceComplete97": false,
+          "positionSamples101": 21,
+          "coalescedEvents101": 59,
+          "eventCount97": 80,
+          "maxEventGapMs": 47.4,
+          "maxSpeedPxMs": 0.58,
+          "directionChanges": 0,
+          "postReleaseMs": 668.6,
+          "end": 1807.4,
+          "durationMs": 886.9,
+          "windows": [
+            {
+              "phase": "active",
+              "longTasksOverlapping": 0,
+              "maxLongTaskMs": null,
+              "frameCount": 148,
+              "p95CallbackMs": 6.8,
+              "maxCallbackMs": 9.3
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "kind": "toolbar-scroll",
+          "target": "toolbar-scroll",
+          "route": "editor",
+          "segment": 1,
+          "start": 2833.2,
+          "serial": 2,
+          "status": "idle-estimate",
+          "inputAt": 2811.9,
+          "release": 3009.8,
+          "inputToFirstScrollMs": 21.3,
+          "effectiveMoveToFirstScrollMs97": 18.7,
+          "lastScroll": 3764.5,
+          "observedDistancePx": 269,
+          "distanceComplete97": false,
+          "positionSamples101": 21,
+          "coalescedEvents101": 71,
+          "eventCount97": 92,
+          "maxEventGapMs": 36.4,
+          "maxSpeedPxMs": 0.79,
+          "directionChanges": 0,
+          "postReleaseMs": 754.7,
+          "end": 3764.5,
+          "durationMs": 931.3,
+          "windows": [
+            {
+              "phase": "active",
+              "longTasksOverlapping": 0,
+              "maxLongTaskMs": null,
+              "frameCount": 155,
+              "p95CallbackMs": 6.9,
+              "maxCallbackMs": 7.6
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "toolbar-scroll",
+          "target": "toolbar-scroll",
+          "route": "editor",
+          "segment": 1,
+          "start": 4711.7,
+          "serial": 3,
+          "status": "idle-estimate",
+          "inputAt": 4688.1,
+          "release": 4904.1,
+          "inputToFirstScrollMs": 23.6,
+          "effectiveMoveToFirstScrollMs97": 19,
+          "lastScroll": 5607,
+          "observedDistancePx": 226,
+          "distanceComplete97": false,
+          "positionSamples101": 20,
+          "coalescedEvents101": 60,
+          "eventCount97": 80,
+          "maxEventGapMs": 42.4,
+          "maxSpeedPxMs": 0.67,
+          "directionChanges": 0,
+          "postReleaseMs": 702.9,
+          "end": 5607,
+          "durationMs": 895.3,
+          "windows": [
+            {
+              "phase": "active",
+              "longTasksOverlapping": 0,
+              "maxLongTaskMs": null,
+              "frameCount": 149,
+              "p95CallbackMs": 6.4,
+              "maxCallbackMs": 8.1
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "kind": "toolbar-scroll",
+          "target": "toolbar-scroll",
+          "route": "editor",
+          "segment": 1,
+          "start": 6603.1,
+          "serial": 4,
+          "status": "idle-estimate",
+          "inputAt": 6579.2,
+          "release": 6823.7,
+          "inputToFirstScrollMs": 23.9,
+          "effectiveMoveToFirstScrollMs97": 19.5,
+          "lastScroll": 7588.6,
+          "observedDistancePx": 266,
+          "distanceComplete97": false,
+          "positionSamples101": 23,
+          "coalescedEvents101": 69,
+          "eventCount97": 92,
+          "maxEventGapMs": 46.3,
+          "maxSpeedPxMs": 0.55,
+          "directionChanges": 0,
+          "postReleaseMs": 764.9,
+          "end": 7588.6,
+          "durationMs": 985.5,
+          "windows": [
+            {
+              "phase": "active",
+              "longTasksOverlapping": 0,
+              "maxLongTaskMs": null,
+              "frameCount": 165,
+              "p95CallbackMs": 6.6,
+              "maxCallbackMs": 14.5
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case": "V101 reverse after boundary",
+    "detail": {
+      "scrollAfter30pxReverse": 30
+    }
+  },
+  {
+    "case": "V101 command samples",
+    "detail": [
+      {
+        "id": 1,
+        "kind": "toolbar-command99",
+        "target": "editor.toolbar",
+        "route": "editor",
+        "segment": 1,
+        "start": 902.3,
+        "serial": 1,
+        "status": "released",
+        "moves": 6,
+        "writes": 6,
+        "maxMoveToWriteMs": 18,
+        "dispatchMax100": 12.5,
+        "queueMax100": 9.4,
+        "scope": "event timestamp to JS scrollLeft write; not physical movement or presentation",
+        "firstMoveToWriteMs": 18,
+        "end": 1141.9,
+        "durationMs": 239.6,
+        "windows": [
+          {
+            "phase": "active",
+            "longTasksOverlapping": 0,
+            "maxLongTaskMs": null,
+            "frameCount": 38,
+            "p95CallbackMs": 7.3,
+            "maxCallbackMs": 8.1
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "kind": "toolbar-command99",
+        "target": "editor.toolbar",
+        "route": "editor",
+        "segment": 1,
+        "start": 2814.5,
+        "serial": 2,
+        "status": "released",
+        "moves": 6,
+        "writes": 6,
+        "maxMoveToWriteMs": 18.7,
+        "dispatchMax100": 12.2,
+        "queueMax100": 7.9,
+        "scope": "event timestamp to JS scrollLeft write; not physical movement or presentation",
+        "firstMoveToWriteMs": 18.7,
+        "end": 3013.5,
+        "durationMs": 199,
+        "windows": [
+          {
+            "phase": "active",
+            "longTasksOverlapping": 0,
+            "maxLongTaskMs": null,
+            "frameCount": 33,
+            "p95CallbackMs": 7.6,
+            "maxCallbackMs": 14.1
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "kind": "toolbar-command99",
+        "target": "editor.toolbar",
+        "route": "editor",
+        "segment": 1,
+        "start": 4692.7,
+        "serial": 3,
+        "status": "released",
+        "moves": 6,
+        "writes": 6,
+        "maxMoveToWriteMs": 18.9,
+        "dispatchMax100": 12.2,
+        "queueMax100": 7.6,
+        "scope": "event timestamp to JS scrollLeft write; not physical movement or presentation",
+        "firstMoveToWriteMs": 18.9,
+        "end": 4910.4,
+        "durationMs": 217.7,
+        "windows": [
+          {
+            "phase": "active",
+            "longTasksOverlapping": 0,
+            "maxLongTaskMs": null,
+            "frameCount": 36,
+            "p95CallbackMs": 8.1,
+            "maxCallbackMs": 13.9
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "kind": "toolbar-command99",
+        "target": "editor.toolbar",
+        "route": "editor",
+        "segment": 1,
+        "start": 6583.6,
+        "serial": 4,
+        "status": "released",
+        "moves": 6,
+        "writes": 6,
+        "maxMoveToWriteMs": 19.5,
+        "dispatchMax100": 13.6,
+        "queueMax100": 8,
+        "scope": "event timestamp to JS scrollLeft write; not physical movement or presentation",
+        "firstMoveToWriteMs": 19.5,
+        "end": 6825.4,
+        "durationMs": 241.8,
+        "windows": [
+          {
+            "phase": "active",
+            "longTasksOverlapping": 0,
+            "maxLongTaskMs": null,
+            "frameCount": 40,
+            "p95CallbackMs": 6.9,
+            "maxCallbackMs": 14.5
+          }
+        ]
+      },
+      {
+        "id": 21,
+        "kind": "toolbar-command99",
+        "target": "editor.toolbar",
+        "route": "editor",
+        "segment": 1,
+        "start": 8250.3,
+        "serial": 5,
+        "status": "cancelled",
+        "moves": 5,
+        "writes": 2,
+        "maxMoveToWriteMs": 18.6,
+        "dispatchMax100": 11.8,
+        "queueMax100": 7.5,
+        "scope": "event timestamp to JS scrollLeft write; not physical movement or presentation",
+        "firstMoveToWriteMs": 18.6,
+        "end": 8492,
+        "durationMs": 241.7,
+        "windows": [
+          {
+            "phase": "active",
+            "longTasksOverlapping": 0,
+            "maxLongTaskMs": null,
+            "frameCount": 40,
+            "p95CallbackMs": 7.1,
+            "maxCallbackMs": 13.9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "case": "V101 next toolbar click once",
+    "detail": {
+      "action": "stamp"
+    }
+  },
+  {
+    "case": "V101 toolbar hold-to-pin preserved",
+    "detail": null
+  }
+]

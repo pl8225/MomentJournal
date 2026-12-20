@@ -6,7 +6,14 @@ const virtualHeights99=new Map(),virtualGeometry101=new Map(),virtualProfiles103
 function clearVirtualHeights99(){virtualHeights99.clear();virtualGeometry101.clear();virtualProfiles103.clear();virtualDecision103=null}
 function virtualHeightKeyFor99(){const key=calendarSizeKey95();if(!virtualGeometry101.has(key)){if(virtualGeometry101.size>=8){virtualGeometry101.clear();virtualHeights99.clear();virtualProfiles103.clear()}virtualGeometry101.set(key,++virtualGeometrySeq101)}return virtualGeometry101.get(key)}
 function virtualRowKey99(p,r){return JSON.stringify([p.route,p.layoutKey,p.grid,p.masonry&&p.fullLast102&&r===p.rows.at(-1),r.items.map(e=>[e.id,e.updated??null,e.date]),r.label])}
-function virtualProfileKey103(p,r){return JSON.stringify([p.route,p.layoutKey,p.grid,p.masonry,r.items.length,r.label,p.masonry&&r.column102==='full'])}
+function virtualProfileKey103(p,r){
+ // Route and layout are immutable for this mount. Preserve label value and
+ // cell count in the profile, and keep all keys scoped to this list.
+ const keys=p.keys121??=new Map(),full=p.masonry&&r.column102==='full';
+ const shape=r.items.length+':'+typeof r.label+':'+r.label+':'+full;
+ if(!keys.has(shape))keys.set(shape,JSON.stringify([p.route,p.layoutKey,p.grid,p.masonry,r.items.length,r.label,full]));
+ return keys.get(shape);
+}
 function virtualEstimate103(p,r){const key=virtualProfileKey103(p,r);if(p.profileMemo103.has(key))return p.profileMemo103.get(key);const a=virtualProfiles103.get(key),v=a&&a.size>=4?[...a.values()].sort((x,y)=>x-y):null,h=v?v[Math.floor(v.length/2)]:null;p.profileMemo103.set(key,h);return h}
 function rememberVirtualHeight99(p,r){if(p.search)return;const pk=virtualProfileKey103(p,r);let a=virtualProfiles103.get(pk);if(!a){if(virtualProfiles103.size>=64)virtualProfiles103.delete(virtualProfiles103.keys().next().value);a=new Map();virtualProfiles103.set(pk,a)}a.delete(r.entry.id);a.set(r.entry.id,r.height);while(a.size>48)a.delete(a.keys().next().value);const key=virtualRowKey99(p,r);virtualHeights99.delete(key);virtualHeights99.set(key,r.height);while(virtualHeights99.size>4096)virtualHeights99.delete(virtualHeights99.keys().next().value)}
 const virtualStyle98=document.createElement('style');virtualStyle98.textContent=`
@@ -108,21 +115,62 @@ const virtualListBase98=renderList;renderList=function(list,group=true){
  return pinned+normalLabel+`<div aria-hidden="true" class="virtual-spacer98 virtual-top98" data-virtual98="${p.id}" style="height:${p.prefix[p.start]}px"></div>`+Array.from({length:p.end-p.start},(_,i)=>virtualCard98(p,p.start+i)).join('')+`<div aria-hidden="true" class="virtual-spacer98 virtual-bottom98" style="height:${p.prefix.at(-1)-p.prefix[p.end]}px"></div>`;
 };
 function virtualStop98(){if(virtualFrame98)cancelAnimationFrame(virtualFrame98);virtualActive98?.observer99?.disconnect();virtualFrame98=0;virtualActive98=null;virtualPending98=null}
-function virtualTrack99(p,i,ns){p.dirty99.add(i);for(const n of ns)if(p.observer99){try{p.observer99.observe(n,{box:'border-box'})}catch{p.observer99.observe(n)}}}
+// A window shift changes no global selection, pin, toolbar or FAB state.
+function virtualTrack99(p,i,ns){
+ if(multi32)for(const node of ns){
+  if(node.matches('.entry[data-open]'))paintVirtualCardAstra(node);
+  else for(const card of node.querySelectorAll('.entry[data-open]'))paintVirtualCardAstra(card);
+ }
+ p.dirty99.add(i);for(const n of ns)if(p.observer99){try{p.observer99.observe(n,{box:'border-box'})}catch{p.observer99.observe(n)}}}
 function virtualUntrack99(p,i,ns){p.dirty99.delete(i);for(const n of ns)p.observer99?.unobserve(n)}
 function virtualNote98(p,kind,extra={}){if(diagOn57&&deep885('layout'))detail885('layout',kind,{route:p.route,logicalCards:virtualLogical101(p),mountedCards:p.list.querySelectorAll('.entry').length,windowStart:p.start,windowEnd:p.end,created:p.created,removed:p.removed,...extra})}
 // Masonry uses provisional per-card height and fixed column assignments for the
 // mounted session. Only active cards enter DOM; offscreen positions are numeric.
 function virtualMasonryPins102(items){const prefs=gridPrefsTrial01(state.settings);return `<div class="grid-section-trial01" data-height-trial01="waterfall" data-single-trial01="${prefs.gridSingleTrial01}" data-dates-trial01="${prefs.gridDatesTrial01}">${items.map(gridCardTrial01).join('')}</div>`}
-function virtualMasonryPlace102(p,gap,assign=false){let ends=[0,0];for(let i=0;i<p.rows.length;i++){const r=p.rows[i],full=p.fullLast102&&i===p.rows.length-1;if(assign||r.column102==null)r.column102=full?'full':ends[0]<=ends[1]?0:1;const c=r.column102;r.top102=c==='full'?Math.max(...ends):ends[c];const end=r.top102+Math.max(1,r.height-gap)+gap;if(c==='full')ends=[end,end];else ends[c]=end}p.height102=Math.max(0,Math.max(...ends)-gap)}
+// Column membership stays fixed when measured heights replace estimates.
+// Keep row indices, never DOM, in geometric order for viewport queries.
+function visibleAstra(p,lo,hi){
+ const result=[];
+ for(const column of p.columnsAstra){
+  let a=0,b=column.length;
+  while(a<b){
+   const mid=(a+b)>>>1,row=p.rows[column[mid]];
+   if(row.top102+row.height<lo)a=mid+1;else b=mid;
+  }
+  for(;a<column.length&&p.rows[column[a]].top102<=hi;a++)result.push(column[a]);
+ }
+ return result;
+}
+function virtualMasonryPlace102(p,gap,assign=false){let ends=[0,0];
+ if(assign||!p.columnsAstra)p.columnsAstra=[[],[],[]];
+ const index=!p.columnsAstra.some(c=>c.length);
+for(let i=0;i<p.rows.length;i++){const r=p.rows[i],full=p.fullLast102&&i===p.rows.length-1;if(assign||r.column102==null)r.column102=full?'full':ends[0]<=ends[1]?0:1;const c=r.column102;if(index)p.columnsAstra[c==='full'?2:c].push(i);r.top102=c==='full'?Math.max(...ends):ends[c];const end=r.top102+Math.max(1,r.height-gap)+gap;if(c==='full')ends=[end,end];else ends[c]=end}p.height102=Math.max(0,Math.max(...ends)-gap)}
 function virtualMasonryCard102(p,i){const r=p.rows[i];return gridCardTrial01(r.entry).replace(/^<article /,`<article data-virtual-row98="${i}" data-column-trial01="${r.column102}" `)}
 function virtualMasonryPaint102(p,i,n){const r=p.rows[i],top=r.top102+'px';if(n.style.getPropertyValue('--grid-top-trial01')!==top)n.style.setProperty('--grid-top-trial01',top)}
 function virtualMasonryMarkup102(p){const prefs=gridPrefsTrial01(state.settings);p.fullLast102=prefs.gridSingleTrial01==='full'&&p.rows.length%2===1;virtualMasonryPlace102(p,12,true);return `<div aria-hidden="true" class="virtual-spacer98 virtual-top98" data-virtual98="${p.id}" style="height:0px"></div><div class="grid-section-trial01" data-height-trial01="waterfall" data-single-trial01="${prefs.gridSingleTrial01}" data-dates-trial01="${prefs.gridDatesTrial01}" data-ready-trial01 data-virtual-masonry102 style="--grid-section-height-trial01:${p.height102}px">${Array.from({length:p.end},(_,i)=>virtualMasonryCard102(p,i)).join('')}</div><div aria-hidden="true" class="virtual-spacer98 virtual-bottom98" style="height:0px"></div>`}
 function virtualMasonryUpdate102(p){const t=performance.now(),scrollBefore103=scrollY,base=p.section102.getBoundingClientRect().top,gap=parseFloat(getComputedStyle(p.list).rowGap)||0,y=Math.max(0,-base/p.z),vh=innerHeight/p.z;let anchor=-1,anchorTop=-Infinity;for(const [i] of p.nodes){const r=p.rows[i];if(r.top102<=y&&r.top102+r.height>y&&r.top102>anchorTop){anchor=i;anchorTop=r.top102}}
  let changed=p.lastGap99!==gap,measured=0;for(const i of p.dirty99){const n=p.nodes.get(i)?.[0];if(!n)continue;const h=p.sizes102?.get(n);if(!Number.isFinite(h)||h<=0)continue;const v=h+gap,r=p.rows[i];measured++;r.measured=true;if(Math.abs(v-r.height)>.25){r.height=v;changed=true}rememberVirtualHeight99(p,r)}p.dirty99.clear();p.lastGap99=gap;if(changed)virtualMasonryPlace102(p,gap);
- const correction=anchor>=0&&!p.restoreAnchor&&y>0?p.rows[anchor].top102-anchorTop:0,at=Math.max(0,y+correction),lo=Math.max(0,at-vh*1.25),hi=at+vh*2.5,needed=[];for(let i=0;i<p.rows.length;i++){const r=p.rows[i];if(r.top102+r.height>=lo&&r.top102<=hi)needed.push(i)}if(!needed.length&&p.rows.length)needed.push(p.rows.length-1);const keep=new Set(needed);for(const [i,ns] of p.nodes)if(ns[0].matches('.swipe57,.swipe-paint64')||ns[0].contains(document.activeElement))keep.add(i);
- let mutated=false;for(const [i,ns] of p.nodes)if(!keep.has(i)){virtualUntrack99(p,i,ns);ns[0].remove();p.nodes.delete(i);p.removed++;mutated=true}let cursor=p.section102.firstChild;for(const i of [...keep].sort((a,b)=>a-b)){let ns=p.nodes.get(i);if(!ns){const tpl=document.createElement('template');tpl.innerHTML=virtualMasonryCard102(p,i);ns=[tpl.content.firstElementChild];p.nodes.set(i,ns);virtualTrack99(p,i,ns);localize(ns[0]);p.created++;mutated=true}const n=ns[0];virtualMasonryPaint102(p,i,n);if(n!==cursor)p.section102.insertBefore(n,cursor);cursor=n.nextSibling}
- p.start=Math.min(...keep);p.end=Math.max(...keep)+1;if(changed)p.section102.style.setProperty('--grid-section-height-trial01',p.height102+'px');if(mutated)paintRecordSelection57();const beforeScroll103=scrollY;if(Math.abs(correction)>.5){const desired=Math.max(0,scrollBefore103+correction*p.z);window.scrollTo({top:desired,behavior:'instant'})}if((changed||mutated)&&diagOn57&&deep885('layout'))virtualNote98(p,'virtual-window98',{durationMs:diagRound57(performance.now()-t),anchorCorrectionPx:diagRound57(correction),measuredRows99:measured,unmeasuredRows:p.rows.filter(r=>!r.measured).length,estimateHits99:p.estimateHits99,overscanExtraPx99:0,masonry102:true,anchorAppliedPx103:diagRound57(scrollY-beforeScroll103),profileHits103:p.profileHits103});
+ const correction=anchor>=0&&!p.restoreAnchor&&y>0?p.rows[anchor].top102-anchorTop:0,at=Math.max(0,y+correction),lo=Math.max(0,at-vh*1.25),hi=at+vh*2.5,needed=visibleAstra(p,lo,hi);if(!needed.length&&p.rows.length)needed.push(p.rows.length-1);const keep=new Set(needed);for(const [i,ns] of p.nodes)if(!keep.has(i)&&(ns[0].matches('.swipe57,.swipe-paint64')||ns[0].contains(document.activeElement)))keep.add(i);
+ let mutated=false;for(const [i,ns] of p.nodes)if(!keep.has(i)){virtualUntrack99(p,i,ns);ns[0].remove();p.nodes.delete(i);p.removed++;mutated=true}
+ // Retained cards are already in logical order. Build entering runs off-tree
+ // and attach each run once. Never move a retained swipe or focused node.
+ if(keep.size!==p.nodes.size){
+  const order=[...keep].sort((a,b)=>a-b),tpl=document.createElement('template');
+  for(let j=0;j<order.length;){
+   if(p.nodes.has(order[j])){j++;continue}
+   const fragment=document.createDocumentFragment(),added=[];
+   while(j<order.length&&!p.nodes.has(order[j])){
+    const i=order[j++];tpl.innerHTML=virtualMasonryCard102(p,i);
+    const n=tpl.content.firstElementChild;
+    localize(n);virtualMasonryPaint102(p,i,n);fragment.append(n);
+    p.nodes.set(i,[n]);added.push(i);p.created++;mutated=true;
+   }
+   p.section102.insertBefore(fragment,p.nodes.get(order[j])?.[0]??null);
+   for(const i of added)virtualTrack99(p,i,p.nodes.get(i));
+  }
+ }
+ if(changed)for(const [i,ns] of p.nodes)virtualMasonryPaint102(p,i,ns[0]);
+ p.start=Math.min(...keep);p.end=Math.max(...keep)+1;if(changed)setVar52(p.section102,'--grid-section-height-trial01',p.height102+'px');const beforeScroll103=scrollBefore103;if(Math.abs(correction)>.5){const desired=Math.max(0,scrollBefore103+correction*p.z);window.scrollTo({top:desired,behavior:'instant'})}if((changed||mutated)&&diagOn57&&deep885('layout'))virtualNote98(p,'virtual-window98',{durationMs:diagRound57(performance.now()-t),anchorCorrectionPx:diagRound57(correction),measuredRows99:measured,unmeasuredRows:p.rows.filter(r=>!r.measured).length,estimateHits99:p.estimateHits99,overscanExtraPx99:0,masonry102:true,anchorAppliedPx103:diagRound57(scrollY-beforeScroll103),profileHits103:p.profileHits103});
  if(p.restoreAnchor){const a=p.restoreAnchor,target=p.nodes.get(a.index)?.[0];if(target?.isConnected){const error=target.getBoundingClientRect().top-a.top;if(Math.abs(error)>.5)window.scrollBy({top:error,behavior:'instant'})}else window.scrollTo({top:Math.max(0,scrollY+base+p.rows[a.index].top102*p.z-a.top),behavior:'instant'});if(--a.attempts>0)virtualQueue98();else p.restoreAnchor=null}}
 function virtualBind98(){const p=virtualPending98;virtualPending98=null;if(!p)return;const list=recordList95(),top=list?.querySelector(`:scope>.virtual-top98[data-virtual98="${p.id}"]`),bottom=list?.querySelector(':scope>.virtual-bottom98');if(!top||!bottom)throw Error('virtual spacer missing');
  p.list=list;p.top=top;p.bottom=bottom;p.section102=p.masonry?list.querySelector('[data-virtual-masonry102]'):null;p.sizes102=new WeakMap();p.pins=list.querySelectorAll('.pin-wrap-trial02 .entry').length;p.observer99=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{if(virtualActive98!==p)return;for(const e of entries){const i=Number(e.target.dataset.virtualRow98??e.target.dataset.virtualLabel98);if(Number.isInteger(i)&&p.nodes.has(i)){const size=e.borderBoxSize?.[0]?.blockSize??e.borderBoxSize?.blockSize;const h=Number.isFinite(size)?size:e.target.getBoundingClientRect().height/p.z;if(Number.isFinite(h)&&h>0)p.sizes102.set(e.target,h);p.dirty99.add(i)}}virtualQueue98()}):null;
@@ -143,7 +191,7 @@ function virtualUpdate98(){const p=virtualActive98;if(!p||!p.list.isConnected||v
  const correction=!p.restoreAnchor&&oldY>0&&anchor>=p.start&&anchor<p.end?p.prefix[anchor]-prior:0;
  const y=Math.max(0,oldY+correction),vh=innerHeight/p.z,dt=Math.max(16,t-(p.lastAt99??t)),speed=dt<250?(oldY-(p.lastY99??oldY))/dt:0;p.lastAt99=t;p.lastY99=oldY;const extra=Math.min(vh*(p.grid?.65:1.5),Math.abs(speed)*100),ahead=speed>0?extra:0,behind=speed<0?extra:0,start=Math.max(0,virtualIndex98(p.prefix,Math.max(0,y-vh*1.25-behind))-1),end=Math.min(p.rows.length,Math.max(start+8,virtualIndex98(p.prefix,y+vh*(p.grid?1.8:2.5)+ahead)+2));
  // Do not remove an actively swiped/animating card. Existing gesture code owns it.
- let a=start,b=end;for(const [i,ns] of p.nodes)if(ns.at(-1).matches('.swipe57,.swipe-paint64')||ns.at(-1).querySelector('.swipe57,.swipe-paint64')||ns.at(-1).contains(document.activeElement)){if(Math.abs(i-start)<80){a=Math.min(a,i);b=Math.max(b,i+1)}}
+ let a=start,b=end;for(const [i,ns] of p.nodes)if((i<start||i>=end)&&(ns.at(-1).matches('.swipe57,.swipe-paint64')||ns.at(-1).querySelector('.swipe57,.swipe-paint64')||ns.at(-1).contains(document.activeElement))){if(Math.abs(i-start)<80){a=Math.min(a,i);b=Math.max(b,i+1)}}
  if(a!==p.start||b!==p.end){
   for(const [i,ns] of p.nodes)if(i<a||i>=b){virtualUntrack99(p,i,ns);ns.forEach(n=>n.remove());p.nodes.delete(i);p.removed++}
   let cursor=p.top.nextSibling;const template=document.createElement('template');
@@ -151,9 +199,9 @@ function virtualUpdate98(){const p=virtualActive98;if(!p||!p.list.isConnected||v
   for(let i=a;i<b;){let ns=p.nodes.get(i);if(ns){for(const n of ns){if(n!==cursor)p.list.insertBefore(n,cursor||p.bottom);cursor=n.nextSibling}i++;continue}
    const fragment=document.createDocumentFragment(),added=[];while(i<b&&!p.nodes.has(i)){template.innerHTML=virtualCard98(p,i);ns=[...template.content.children];p.nodes.set(i,ns);p.created++;for(const n of ns){localize(n);fragment.append(n)}added.push([i,ns]);i++}p.list.insertBefore(fragment,cursor||p.bottom);for(const [index,nodes] of added)virtualTrack99(p,index,nodes);
   }
-  p.start=a;p.end=b;p.updates++;paintRecordSelection57();changed=true;
+  p.start=a;p.end=b;p.updates++;changed=true;
  }
- if(changed){p.top.style.height=p.prefix[p.start]+'px';p.bottom.style.height=Math.max(0,p.prefix.at(-1)-p.prefix[p.end])+'px';if(Math.abs(correction)>.5){p.correction+=Math.abs(correction);window.scrollTo({top:Math.max(0,scrollBefore103+correction*p.z),behavior:'instant'})}if(diagOn57&&deep885('layout'))virtualNote98(p,'virtual-window98',{durationMs:diagRound57(performance.now()-t),anchorCorrectionPx:diagRound57(correction),unmeasuredRows:p.rows.filter(r=>!r.measured).length,measuredRows99:measured99,estimateHits99:p.estimateHits99,overscanExtraPx99:diagRound57(extra)});if(p.nodes.size&&p.updates<100000)virtualQueue98()}
+ if(changed){setVar52(p.top,'height',p.prefix[p.start]+'px');setVar52(p.bottom,'height',Math.max(0,p.prefix.at(-1)-p.prefix[p.end])+'px');if(Math.abs(correction)>.5){p.correction+=Math.abs(correction);window.scrollTo({top:Math.max(0,scrollBefore103+correction*p.z),behavior:'instant'})}if(diagOn57&&deep885('layout'))virtualNote98(p,'virtual-window98',{durationMs:diagRound57(performance.now()-t),anchorCorrectionPx:diagRound57(correction),unmeasuredRows:p.rows.filter(r=>!r.measured).length,measuredRows99:measured99,estimateHits99:p.estimateHits99,overscanExtraPx99:diagRound57(extra)});if(p.nodes.size&&p.updates<100000)virtualQueue98()}
  if(p.restoreAnchor){const a=p.restoreAnchor,c=p.nodes.get(a.index)?.at(-1);const target=p.grid?c?.querySelector(`.entry[data-open="${CSS.escape(a.id)}"]`):c;if(target?.isConnected){const error=target.getBoundingClientRect().top-a.top;if(Math.abs(error)>.5)window.scrollBy({top:error,behavior:'instant'})}else{const dest=scrollY+p.top.getBoundingClientRect().top+p.prefix[a.index]*p.z-a.top;window.scrollTo({top:Math.max(0,dest),behavior:'instant'})}if(--a.attempts>0)virtualQueue98();else p.restoreAnchor=null}
 }
 const virtualScopeBase98=archiveScope94;archiveScope94=function(list){return !list?.querySelector(':scope>.virtual-top98')&&virtualScopeBase98(list)};
