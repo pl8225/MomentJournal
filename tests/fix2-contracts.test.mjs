@@ -106,8 +106,8 @@ test('初次或过渡中的安全区读取沿用最近已上报值', () => {
 
 test('交付配置：正式版版本号，versionCode 递增，调试开关为布尔值', () => {
   assert.equal(typeof cfg.android.webContentsDebuggingEnabled, 'boolean');
-  assert.match(pkg.version, /^1\.0$/);
-  assert.match(gradle, /versionName "1\.0"/);
+  assert.match(pkg.version, /^1\.27\.0$/);
+  assert.match(gradle, /versionName "1\.27\.0"/);
   const code = Number((gradle.match(/versionCode (\d+)/) || [])[1]);
   assert.ok(code >= 13, `versionCode 应 >= 13，实际 ${code}`);
 });

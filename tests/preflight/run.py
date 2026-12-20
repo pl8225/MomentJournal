@@ -7,6 +7,7 @@ os.environ.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')
 if not Path('www/js/app-alpha1.js').is_file() or not Path(os.environ['CHROMIUM_PATH']).is_file():
     raise SystemExit('Build web and set CHROMIUM_PATH first')
 checks=[
+ ('version124','124/version.mjs'),
  ('export','preflight/export.py'),('recycle','preflight/recycle.mjs'),('journal','preflight/journal.mjs'),
  ('save','trial07-b16-save.py','save'),('atomic','b31/atomic.py'),('auth','91/auth_browser.py','auth'),
  ('perfetto','109/browser.py','perfetto.json'),('panel','110/browser.py','panel.json'),

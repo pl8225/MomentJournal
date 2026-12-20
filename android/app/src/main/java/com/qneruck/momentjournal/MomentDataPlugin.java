@@ -122,26 +122,30 @@ public class MomentDataPlugin extends Plugin {
         if(text.length()>150000){call.reject("Text too long for system share; export a file instead");return;}
         getActivity().runOnUiThread(()->{try{Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text).putExtra(Intent.EXTRA_SUBJECT,call.getString("title","Moment Journal"));getActivity().startActivity(Intent.createChooser(send,null));call.resolve();}catch(Exception e){call.reject("Cannot open share sheet",e);}});
     }
+    // V123 used a test versionName. Keep the user's enabled flag, but never
+    // let the test build's throttle or ignored release suppress stable checks.
+    private static final String RELEASE_LAST = "lastStable";
+    private static final String RELEASE_IGNORE = "ignoreStable";
     private android.content.SharedPreferences updatePrefsStore122(){return getContext().getSharedPreferences("mj_release_122",Context.MODE_PRIVATE);}
     @PluginMethod public void updatePrefs122(PluginCall call){
         android.content.SharedPreferences p=updatePrefsStore122();android.content.SharedPreferences.Editor e=p.edit();
         Boolean enabled=call.getBoolean("enabled");String ignore=call.getString("ignore");
-        if(enabled!=null)e.putBoolean("enabled",enabled);if(ignore!=null&&versionParts122(ignore)!=null)e.putString("ignore123",ignore);
+        if(enabled!=null)e.putBoolean("enabled",enabled);if(ignore!=null&&versionParts122(ignore)!=null)e.putString(RELEASE_IGNORE,ignore);
         if(!e.commit()){call.reject("Preference write failed");return;}JSObject r=new JSObject();r.put("enabled",p.getBoolean("enabled",true));call.resolve(r);
     }
     static int[] versionParts122(String s){if(s==null||!s.matches("[vV]?[0-9]{1,8}\\.[0-9]{1,8}(?:\\.[0-9]{1,8})?"))return null;String[] a=s.replaceFirst("^[vV]","").split("\\.");return new int[]{Integer.parseInt(a[0]),Integer.parseInt(a[1]),a.length>2?Integer.parseInt(a[2]):0};}
     static int compareRelease122(String a,String b){int[] x=versionParts122(a),y=versionParts122(b);if(x==null||y==null)throw new IllegalArgumentException("Unsupported version");for(int i=0;i<3;i++)if(x[i]!=y[i])return Integer.compare(x[i],y[i]);return 0;}
     private final java.util.concurrent.atomic.AtomicBoolean checkingRelease122=new java.util.concurrent.atomic.AtomicBoolean(false);
     @PluginMethod public void checkRelease122(PluginCall call){
-        final boolean manual=Boolean.TRUE.equals(call.getBoolean("manual",false));final android.content.SharedPreferences p=updatePrefsStore122();long now=System.currentTimeMillis(),last=p.getLong("last123",0);
+        final boolean manual=Boolean.TRUE.equals(call.getBoolean("manual",false));final android.content.SharedPreferences p=updatePrefsStore122();long now=System.currentTimeMillis(),last=p.getLong(RELEASE_LAST,0);
         if((!manual&&(!p.getBoolean("enabled",true)||(now>=last&&now-last<86400000L)))||!checkingRelease122.compareAndSet(false,true)){JSObject r=new JSObject();r.put("skipped",true);call.resolve(r);return;}
         new Thread(()->{java.net.HttpURLConnection c=null;try{
-            p.edit().putLong("last123",System.currentTimeMillis()).apply();
+            p.edit().putLong(RELEASE_LAST,System.currentTimeMillis()).apply();
             c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/pl8225/MomentJournal/releases/latest").openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","MomentJournal-update");
             int status=c.getResponseCode();if(status!=200)throw new IOException(status==404?"HTTP 404: no public stable Release or repository unavailable":status==403||status==429?"HTTP "+status+": GitHub access or rate limit":"HTTP "+status);
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();try(java.io.InputStream in=c.getInputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>1048576)throw new IOException("Response too large");bytes.write(buf,0,n);}}
             org.json.JSONObject j=new org.json.JSONObject(bytes.toString("UTF-8"));String latest=j.getString("tag_name"),current=getContext().getPackageManager().getPackageInfo(getContext().getPackageName(),0).versionName;
-            if(j.optBoolean("draft")||j.optBoolean("prerelease"))throw new IOException("Not a stable release");boolean newer=compareRelease122(latest,current)>0;String ignored=p.getString("ignore123","");
+            if(j.optBoolean("draft")||j.optBoolean("prerelease"))throw new IOException("Not a stable release");boolean newer=compareRelease122(latest,current)>0;String ignored=p.getString(RELEASE_IGNORE,"");
             if(!manual&&versionParts122(ignored)!=null&&compareRelease122(latest,ignored)<=0){JSObject r=new JSObject();r.put("skipped",true);call.resolve(r);return;}
             String url=j.getString("html_url");if(!url.startsWith("https://github.com/pl8225/MomentJournal/releases/tag/"))throw new IOException("Unexpected release URL");
             JSObject r=new JSObject();r.put("newer",newer);r.put("latest",latest);r.put("current",current);r.put("url",url);String body=j.optString("body","");r.put("body",body.substring(0,Math.min(body.length(),12000)));call.resolve(r);

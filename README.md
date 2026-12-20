@@ -10,6 +10,8 @@
   <a href="https://github.com/pl8225/MomentJournal/issues">问题反馈</a>
 </p>
 
+构建产物为 `MomentJournal-1.27.0-V124.apk`。GitHub Actions 在 `test/v124` 分支推送或手动触发时生成 `MomentJournal-1.27.0-original-signed`。测试标签为 `test-v124`，正式发布预留标签为 `v1.27.0`。创建标签不会触发重复构建。详见[发布说明草稿](./RELEASE_V124.md)。
+
 ## 在一天里，随时写下几行
 
 早上记下昨晚的睡眠，午后补一句灵感，晚上再写一篇长日记。时记让每一行都可以单独编辑，也可以把相关记录连起来，日后按日期、分组或关键词找回。
@@ -24,7 +26,7 @@
 
 ## 安装与更新
 
-正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前源码为 1.26.9（V121）测试候选，尚未完成设备验收。** 变更见[更新日志](./CHANGELOG.md)。
+正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前源码版本为 1.27.0（V124，versionCode 124），尚未完成设备验收。** 变更见[更新日志](./CHANGELOG.md)。
 
 - **首次安装**　从发布页下载 APK。页面上的 Source code 压缩包供开发使用，无法直接安装。
 - **覆盖升级**　先将独立备份保存到应用之外，再安装应用 ID 和签名一致的新版本。若提示签名冲突，请保留旧应用，先确认安装包来源。
