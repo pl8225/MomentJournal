@@ -1,0 +1,12 @@
+// Standalone, fixed-purpose Android framework test. Does not change the app build.
+gradle.beforeProject { p ->
+ if (p.path == ':app') {
+  p.plugins.withId("com.android.application") {
+   p.androidComponents.finalizeDsl { dsl ->
+    dsl.defaultConfig.testInstrumentationRunner = "com.qneruck.imefixture.ImeRunner"
+    dsl.sourceSets.androidTest.java.setSrcDirs([new File(p.rootDir,"../tests/ime125/android")])
+    p.configurations.androidTestImplementation.dependencies.clear()
+   }
+  }
+ }
+}

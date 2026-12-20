@@ -65,3 +65,21 @@ test('scrollend hands control back without another fixed wait',()=>{
  assert.equal(r.moves.length,0);r.emit('scrollend',{target:r.c.document});r.tick(16);
  assert.equal(r.steps.length,1);r.tick(500);assert.equal(r.steps.length,1);
 });
+
+for(const valid of [true,false])test('only a matching, current native layout may claim a clipped bottom row / '+valid,()=>{
+ const r=fixture('center',573,62);r.c.window.devicePixelRatio=3;
+ r.emit('focusin');r.c.innerHeight=462;r.resize(462);
+ r.emit('editorFrame125',{height:1386,epoch:r.c.imeEpoch-(valid?0:1)});r.tick(32);
+ assert.equal(r.moves.length>0,valid);
+ if(valid)assert.ok(r.row.getBoundingClientRect().bottom<=460);
+ r.tick(600);assert.equal(r.steps.length,1);
+ assert.ok(r.moves.every((v,i)=>v>=(r.moves[i-1]??600)));
+ assert.ok(Math.abs(r.row.getBoundingClientRect().top-263)<=2);
+});
+test('unmatched visual height or real external pan takes precedence over a native frame',()=>{
+ const r=fixture('center',573,62);r.c.window.devicePixelRatio=3;
+ r.emit('focusin');r.c.innerHeight=462;r.resize(170);
+ r.emit('editorFrame125',{height:1386,epoch:r.c.imeEpoch});r.tick(32);
+ assert.deepEqual(r.moves,[]);r.c.scrollY+=20;r.emit('scroll',{target:r.c.document});r.resize(462);
+ r.tick(32);assert.deepEqual(r.moves,[]);
+});

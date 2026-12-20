@@ -126,10 +126,24 @@ public class MomentSecurityPlugin extends Plugin {
         out.put("statusArgb",getActivity().getWindow().getStatusBarColor());
         return out;
     }
+    private int editorEpoch, editorHeight;
     private void reportInsets(){
         JSObject r=insetsResult();
         if(r==null)return;
         int top=r.optInt("top"),bottom=r.optInt("bottom");
+        // Only hand over a fully resized native frame. Heights are in physical
+        // pixels. Closing the keyboard or switching focus invalidates this token.
+        int height=r.optInt("webHeightPx"), ime=r.optInt("imeBottomPx");
+        if (editorEpoch!=0 && height!=editorHeight) {
+            editorHeight=height;
+            int covered=r.optInt("decorHeightPx")+r.optInt("decorY")-r.optInt("webY")-height;
+            if (ime>0 && r.optBoolean("ime") && Math.abs(covered-ime)<=1) {
+                JSObject frame=new JSObject();
+                frame.put("epoch",editorEpoch);
+                frame.put("height",height);
+                notifyListeners("editorFrame125",frame);
+            }
+        }
         if(top!=lastTop||bottom!=lastBottom){
             lastTop=top;
             lastBottom=bottom;
@@ -140,11 +154,15 @@ public class MomentSecurityPlugin extends Plugin {
     @PluginMethod public void editorIme125(PluginCall call) {
         final Activity act = getActivity();
         final boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
+        final int epoch = call.getInt("epoch",0);
         if (act == null) { call.resolve(); return; }
         act.runOnUiThread(() -> {
             if (!act.isDestroyed() && !act.isFinishing() && getBridge() != null) {
                 WebView web = getBridge().getWebView();
+                editorEpoch=active?epoch:0;
+                editorHeight=0;
                 if (web instanceof ImeWebView125) ((ImeWebView125)web).editorFocus(active);
+                if (active) scheduleInsetReport();
             }
             call.resolve();
         });

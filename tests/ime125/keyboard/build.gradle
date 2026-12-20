@@ -1,0 +1,8 @@
+buildscript { repositories { google(); mavenCentral() }; dependencies { classpath 'com.android.tools.build:gradle:8.13.0' } }
+apply plugin: 'com.android.application'
+android {
+ namespace 'org.example.mjtestime'
+ compileSdk 36
+ defaultConfig { applicationId 'org.example.mjtestime'; minSdk 30; targetSdk 36; versionCode 1; versionName '1' }
+}
+repositories { google(); mavenCentral() }

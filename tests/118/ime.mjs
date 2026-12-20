@@ -42,7 +42,7 @@ try{
   assert.deepEqual(writes,[]);assert.equal(JSON.stringify(rows).includes('private'),false);
  }
  assert.ok(await run(`document.scrollingElement.scrollTop=scrollY;
-  return sample885.details.data.some(x=>x.stage==='scrollTop')&&diagReport57().capabilities.editorWindow==='V125-IME-B'`));
+  return sample885.details.data.some(x=>x.stage==='scrollTop')&&diagReport57().capabilities.editorWindow==='V125-IME-C'`));
  const probe=await run(`original118[0].call(window,0,scrollY+90);scrollBy(0,-1);scrollTo(0,scrollY);row118.scrollIntoView({block:'nearest'});
  return sample885.details.data.filter(x=>x.name==='ime118'&&x.stack)`);
  assert.equal(probe.length,3);

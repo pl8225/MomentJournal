@@ -234,6 +234,26 @@ const editorPosition115=(()=>{
   const {top,bottom,box}=area;
   const root=document.scrollingElement,from=scrollY;
   const clamp=y=>Math.max(0,Math.min(root.scrollHeight-root.clientHeight,y));
+  if(!settled&&t.nativeHeight&&t.kind==='focus'&&!t.moves&&!t.panLive&&!t.panCount&&
+     t.shrunk&&!t.closing&&!t.awaitPan&&sz.offset===0&&sz.height===sz.layout&&
+     Math.abs(t.nativeHeight/(window.devicePixelRatio||1)-sz.layout)<=1&&
+     state.settings.editorLocateA2==='center'&&box.top>=bottom&&box.bottom-box.top<=bottom-top){
+   // A fully clipped field has to become visible before WebView starts a
+   // separate reveal. Enter the final trajectory at its first visible point.
+   const to=clamp(from+scrollPlan115(t,area,z));
+   const visible=clamp(from+box.bottom-bottom);
+   if(to>=visible&&visible>from){
+    const smooth=state.settings.editorSmoothA2&&motion20()&&to-visible>1;
+    log(t,'native-handover');place(t,to,smooth,area,sz,now);
+    if(smooth){
+     const m=t.motion;
+     // Continue on the same cubic segment instead of starting a second animation.
+     m.at=now-m.duration*(1-Math.cbrt((to-visible)/(to-from)));
+     write(t,visible);
+    }
+    t.key=null;queue(t);return;
+   }
+  }
   if(t.motion){
    const m=t.motion;
    // A pin transition or reflow can change geometry without any resize event.
@@ -274,7 +294,7 @@ const editorPosition115=(()=>{
      // Yield that edge until stable; keep immediate rescue above the sticky
      // header and normal smart placement on an unambiguous resize.
      const yieldLower=t.kind==='focus'&&t.shrunk&&delta>0&&
-      (t.awaitPan||(!t.openAtStart&&!hidden));
+      (t.awaitPan||(sz.layout<t.reference&&!t.openAtStart&&!hidden));
      // Until the first resize, a partially visible row at the top is
      // still readable. A fully hidden row never waits for keyboard startup.
      const beforeResize=t.kind==='focus'&&!t.shrunk&&!external&&!hidden&&delta<0;
@@ -360,9 +380,17 @@ const editorPosition115=(()=>{
   return range?.isCollapsed===false&&f.contains(range.anchorNode)&&f.contains(range.focusNode)||
     f.tagName==='TEXTAREA'&&f.selectionStart!==f.selectionEnd;
  }
+ let epoch125=0;
+ // One live session. No remembered keyboard size or prediction on a new tap.
+ window.MJSecurityNative?.addListener?.('editorFrame125',frame125=>{
+  const t=job;
+  if(!t||frame125.epoch!==epoch125||t.kind!=='focus'||!live(t)||t.openAtStart||t.moves||t.panLive||t.panCount)return;
+  t.nativeHeight=frame125.height;
+  t.inspect=true;log(t,'native-frame',{webHeightPx:t.nativeHeight});queue(t);
+ })?.catch?.(()=>{});
  function editorInsets(active){
   // Never block focus, keyboard opening or typing on a bridge round trip.
-  window.MJSecurityNative?.editorIme125?.({active})?.catch?.(()=>{});
+  window.MJSecurityNative?.editorIme125?.({active,epoch:++epoch125})?.catch?.(()=>{});
  }
  app.addEventListener('focusin',e=>{
   if(!isField(e.target))return;
