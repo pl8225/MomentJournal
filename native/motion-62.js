@@ -81,6 +81,30 @@ function playPath116(owner,id,from,to,velocity,role,project,target=owner){
 // Never translate them, including while the first synchronous restore is measuring.
 // Carry only the outgoing editor's button silhouettes across the DOM swap.
 // No record, field, title, save label, handler or bitmap enters the proxy.
+// A cold compositor can consume a whole short transition before the second
+// callback. Hand playback to WAAPI after a bounded opening third. Never
+// block editing and never continue a detached or superseded flight.
+function easeColdStart125(owner,companions,element){
+ const duration=owner.effect.getTiming().duration;
+ if(duration>180||duration<=0)return;
+ const group=[owner,...companions],handover=duration*.36;
+ let elapsed=0,previous=performance.now(),raf=0;
+ for(const fx of group)fx.playbackRate=0;
+ function release(){
+  cancelAnimationFrame(raf);
+  for(const fx of group)if(fx.playbackRate===0)fx.playbackRate=1;
+ }
+ function frame(now){
+  if(document.hidden||!element.isConnected||owner.playState!=='running'||
+     flights116.get(app)?.a!==owner){release();return}
+  elapsed=Math.min(handover,elapsed+Math.max(0,Math.min(now-previous,16)));
+  previous=now;
+  for(const fx of group)if(fx.playState==='running'&&fx.playbackRate===0)fx.currentTime=elapsed;
+  if(elapsed>=handover)release();else raf=requestAnimationFrame(frame);
+ }
+ raf=requestAnimationFrame(frame);
+ owner.finished.then(release,release);
+}
 let exitFlight121=null;
 function exitChrome121(){
  if(document.hidden||startupLocked39||!motionEnabled62()||!state.settings.pageAnim32)return;
@@ -116,13 +140,14 @@ function enterRoute116(el,previous,exit){
  // continue the prior envelope. Do not inherit a near-opaque editor transition.
  const start=editor ? .26 : back ? .35 : old?.value.alpha??.86;
  const a=playPath116(app,'route116',{alpha:start,y:0},{alpha:1,y:0},
-  editor||back?{alpha:0}:old?.velocity,role,({alpha})=>({opacity:alpha}),el);
+  editor||back?{alpha:.68*(1-start)/timing62(role).duration}:old?.velocity,role,({alpha})=>({opacity:alpha}),el);
+ const companions125=[];
  if(back&&exit){
   document.body.append(exit);
   const flight=exitFlight121=watch116(exit.animate(
    [{opacity:Math.min(1,old?.value.alpha??1),transform:'translateY(0)'},{opacity:0,transform:'translateY(-12px)'}],
    {duration:Math.round(timing62('archive').duration*.83),easing:'cubic-bezier(.32,.06,.32,1)'}));
-  flight.id='exitChrome121';
+  flight.id='exitChrome121';companions125.push(flight);
   const release=()=>{exit.remove();if(exitFlight121===flight)exitFlight121=null};
   flight.finished.then(release,release);
   a.finished.then(()=>flight.cancel(),()=>flight.cancel());
@@ -135,11 +160,12 @@ function enterRoute116(el,previous,exit){
    if(node.classList.contains('line-editor'))break;
    if(!node.matches('.datebar,.titleinput,.tagline'))continue;
    const effect=watch116(node.animate([{transform:'translateY(11px)'},{transform:'none'}],{...timing62('entry'),easing:'cubic-bezier(.28,.08,.24,1)'}));
-   effect.id='metadata118';header.push(effect);
+   effect.id='metadata118';header.push(effect);companions125.push(effect);
   }
   a.finished.then(()=>{for(const item of header)if(item.playState==='running')item.finish()},
    ()=>{for(const item of header)item.cancel()});
  }
+ if(editor||back)easeColdStart125(a,companions125,el);
  if(diagOn57&&live885()&&deep885('layout')){
   const epoch=sample885,segment=epoch.segment,started=performance.now(),owner=diagActive57?.r?.id??null;
   const record=phase=>{

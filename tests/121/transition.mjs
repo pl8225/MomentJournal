@@ -8,7 +8,7 @@ try{
  applyTheme();go("home");window.read121=()=>{const el=app.querySelector('.editor-shell,.shell'),a=flights116.get(app)?.a;
  return [performance.now(),view,+getComputedStyle(el).opacity,a?.currentTime,el.getBoundingClientRect().top,scrollY,!!document.querySelector('[data-exit121]'),getComputedStyle(el).transform]}`);
  await wait(470);
- for(const ms of [260,100,240,600])for(const back of [false,true]){
+ for(const ms of [100,260,240,600])for(const back of [false,true]){
   const data=await run(`state.settings.animationSpeed=${ms};const t=performance.now();${back?'returnFromCardB10()':'openEntry(state.entries[0].id)'};
    const samples=[read121()];return new Promise(ok=>requestAnimationFrame(function track(){
     samples.push(read121());if(performance.now()-t<${ms*1.4+180})requestAnimationFrame(track);else ok({t,samples})}))`);
@@ -27,6 +27,7 @@ try{
   assert.ok(s[0][2]<=.4&&s.at(-1)[2]===1&&s.every(x=>x[7]==='none'));
   assert.equal(s[0][6],back);assert.ok(!s.at(-1)[6]);
   assert.ok(s.some(x=>x[2]>.41&&x[2]<.98));
+  assert.ok(s.every((x,i)=>!i||x[2]+.001>=s[i-1][2]),'opacity reversal');
  }
  console.log('PASS eight transitions and ten reversals');
 }finally{await browser.close()}
