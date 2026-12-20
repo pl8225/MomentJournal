@@ -147,8 +147,10 @@ public class MomentDataPlugin extends Plugin {
             org.json.JSONObject j=new org.json.JSONObject(bytes.toString("UTF-8"));String latest=j.getString("tag_name"),current=getContext().getPackageManager().getPackageInfo(getContext().getPackageName(),0).versionName;
             if(j.optBoolean("draft")||j.optBoolean("prerelease"))throw new IOException("Not a stable release");boolean newer=compareRelease122(latest,current)>0;String ignored=p.getString(RELEASE_IGNORE,"");
             if(!manual&&versionParts122(ignored)!=null&&compareRelease122(latest,ignored)<=0){JSObject r=new JSObject();r.put("skipped",true);call.resolve(r);return;}
-            String url=j.getString("html_url");if(!url.startsWith("https://github.com/pl8225/MomentJournal/releases/tag/"))throw new IOException("Unexpected release URL");
-            JSObject r=new JSObject();r.put("newer",newer);r.put("latest",latest);r.put("current",current);r.put("url",url);String body=j.optString("body","");r.put("body",body.substring(0,Math.min(body.length(),12000)));call.resolve(r);
+            String url=j.getString("html_url");if(!url.equals("https://github.com/pl8225/MomentJournal/releases/tag/"+latest))throw new IOException("Unexpected release URL");
+            JSObject r=new JSObject();r.put("newer",newer);r.put("latest",latest);r.put("current",current);r.put("url",url);String body=j.optString("body","");int limit=Math.min(body.length(),12000);
+            if(limit>0&&Character.isHighSurrogate(body.charAt(limit-1)))limit--;
+            r.put("body",body.substring(0,limit));r.put("truncated",body.length()>limit);call.resolve(r);
         }catch(Exception e){call.reject("Release check: "+(e instanceof java.net.SocketTimeoutException?"connection timeout":e instanceof java.net.UnknownHostException?"DNS lookup failed":e.getMessage()),e);}finally{if(c!=null)c.disconnect();checkingRelease122.set(false);}},"mj-release-check").start();
     }
     @PluginMethod public void openExternal(PluginCall call){

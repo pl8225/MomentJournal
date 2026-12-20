@@ -19,7 +19,21 @@ const style122=document.createElement('style');style122.textContent=`
 :is(#app,#overlay) .update122 .menuitem{min-height:44px;display:flex;align-items:center;gap:10px;text-align:start}
 :is(#app,#overlay) .update122 .menuitem>span{flex:1}:is(#app,#overlay) .update122 .menuitem small{display:block;color:var(--muted);font-weight:400}
 :is(#app,#overlay) .update122 input{accent-color:var(--accent);width:20px;height:20px}
-.update-body122{white-space:pre-wrap;overflow-wrap:anywhere;max-height:35vh;overflow:auto}
+#overlay .modal.release-modal125{display:flex;flex-direction:column;max-height:calc(88vh / var(--release-zoom,1) - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(88dvh / var(--release-zoom,1) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+.release125{display:flex;flex-direction:column;min-height:0;gap:10px}
+.release125>*{flex:none;min-width:0;margin:0}
+.release-id125{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere;padding-block:6px}
+.release-id125>span{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:30%}
+.release-id125 svg{width:24px;height:24px}
+.release-id125 strong{font-size:1.45em;line-height:1.25}
+.release-id125 .muted{font-size:.86em}
+.release125 h3{font-size:1em}
+.release125 .update-body122{flex:1 1 auto;min-height:3em;max-height:39vh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;line-height:1.65;padding-inline-end:4px}
+.update-body122 :is(h4,p,ul){margin:0 0 .55em}
+.update-body122 ul{padding-inline-start:1.3em}
+.release-other125{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#overlay .release125 button{width:100%;min-width:0;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:10px 6px}
+#overlay .release-other125 button{font-size:.92em}
 `;document.head.append(style122);
 const updateWords122={
  'zh-CN':['应用更新','检查更新','自动检查更新','启动后最多每24小时检查一次','正在检查…','已是最新版本','无法检查更新，请检查网络后重试','发现新版本','当前版本','前往下载','暂不更新','忽略此版本','设置保存失败'],
@@ -32,14 +46,124 @@ function updateCard123(){return `<div class="mj22-about-card about82-project upd
 const changesUpdate123=ensureChanges81;ensureChanges81=function(el){changesUpdate123(el);if(!el.previousElementSibling?.matches(".update122"))el.insertAdjacentHTML("beforebegin",updateCard123());paintUpdate122()};
 function paintUpdate122(){for(const n of document.querySelectorAll("[data-update-label122]"))n.textContent=uw122(Number(n.dataset.updateLabel122));for(const n of document.querySelectorAll('[data-update-auto122]')){n.checked=updateAuto122;n.disabled=!updateReady122}for(const n of document.querySelectorAll('[data-update-status122]'))n.textContent=updateStatus122<0?'':updateStatus122===6&&updateError123?updateError123:uw122(updateStatus122)}
 const updateSettingsBase122=showSettings55;showSettings55=function(...args){const r=updateSettingsBase122(...args);paintUpdate122();return r};
-function updateSafe122(manual=false){return !startupLocked39&&!document.hidden&&!document.body.classList.contains('mj-background252')&&(!overlay.querySelector('.modal')||(manual&&!!overlay.querySelector('.changes78')))}
-async function updateCheck122(manual){if(updateBusy122||!ND260||!updateSafe122(manual)||(!manual&&!updateAuto122))return;updateBusy122=true;if(manual){updateError123='';updateStatus122=4;paintUpdate122()}try{const r=await ND260.checkRelease122({manual});if(!updateSafe122(manual)||(!manual&&(!updateAuto122||view==='editor')))return;if(r.skipped)return;if(!r.newer){if(manual){updateStatus122=5;toast(uw122(5))}return}updateStatus122=-1;modal(uw122(7),`<h3 data-user-text>${esc(r.latest)}</h3><p class="muted" data-user-text>${esc(uw122(8))}: ${esc(r.current)}</p><div class="update-body122" data-user-text>${esc(r.body||'')}</div><div class="modalrow"><button class="primary" data-act="updateDownload122" data-user-text>${esc(uw122(9))}</button><button class="secondary" data-act="updateLater122" data-user-text>${esc(uw122(10))}</button><button class="secondary" data-act="updateIgnore122" data-user-text>${esc(uw122(11))}</button></div>`);updateRelease122=r}catch(e){if(manual&&updateSafe122(true)){updateStatus122=6;updateError123=String(e?.message||uw122(6));toast(updateError123)}}finally{updateBusy122=false;paintUpdate122()}}
+// Parse in a document with no browsing context. Never adopt parsed nodes,
+// attributes or URLs. Output consists solely of locally created text and tags.
+function releaseNotes125(target,body,truncated=false){
+ const strings=releaseStrings125(),raw=typeof body==='string'?body:'';
+ const lines=[];let count=0,cut=truncated||raw.length>12000;
+ const newline=()=>{if(lines.length&&lines.at(-1)!=='\n')lines.push('\n')};
+ function walk(n,depth){
+  if(++count>1800||depth>40){cut=true;return}
+  if(n.nodeType===3){lines.push(n.data);return}
+  if(n.nodeType!==1&&n.nodeType!==11)return;
+  const tag=n.localName||'';
+  if(n.namespaceURI&&n.namespaceURI!=='http://www.w3.org/1999/xhtml')return;
+  if(/^(head|title|script|style|template|noscript|iframe|object|embed|canvas|form|input|textarea|button|select|audio|video|img|picture|link|meta|base|svg|math|xmp|noembed|plaintext)$/.test(tag))return;
+  const block=/^(h[1-6]|div|p|li|ul|ol|section|article|br|tr|hr|pre|blockquote)$/.test(tag);
+  if(block)newline();
+  if(/^h[1-6]$/.test(tag))lines.push('## ');
+  if(tag==='li')lines.push('- ');
+  const bold=tag==='strong'||tag==='b';
+  if(bold)lines.push('**');
+  for(let c=n.firstChild;c&&count<=1800;c=c.nextSibling)walk(c,depth+1);
+  if(bold)lines.push('**');
+  if(block)newline();
+ }
+ const result=document.createDocumentFragment();
+ try{
+  const inert=document.implementation.createHTMLDocument('');
+  const range=inert.createRange();range.selectNodeContents(inert.body);
+  walk(range.createContextualFragment(raw.slice(0,12000)),0);
+  let list=null,budget=360;
+  for(let text of lines.join('').split(/\r?\n/)){
+   text=text.trim();if(!text)continue;
+   if(--budget<0){cut=true;break}
+   const heading=/^#{1,6}\s+/.test(text),bullet=/^[-*+]\s+/.test(text);
+   if(bullet&&!list){list=document.createElement('ul');result.append(list)}
+   if(!bullet)list=null;
+   const el=document.createElement(heading?'h4':bullet?'li':'p');
+   text=text.replace(/^(?:#{1,6}|[-*+])\s+/,'').replace(/!?\[([^\]\n]{1,512})\]\([^()\n]{1,2048}\)/g,'$1');
+   for(const part of text.split(/(\*\*[^*\n]+\*\*)/g)){
+    if(!part)continue;
+    if(--budget<0){cut=true;break}
+    if(part.length>4&&part.startsWith('**')&&part.endsWith('**')){
+     const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);el.append(strong)
+    }else el.append(part);
+   }
+   (list||result).append(el);
+  }
+ }catch{result.replaceChildren()}
+ if(!result.textContent.trim()||cut){
+  const p=document.createElement('p');p.className='muted';p.textContent=strings[1];result.append(p)
+ }
+ target.replaceChildren(result)
+}
+function releaseStrings125(){
+ return ({
+ 'zh-CN':['更新内容','请前往发布页查看完整说明。','暂无正式版本','访问受限，请稍后重试','请求超时，请重试','更新信息格式异常','网络不可用，请检查连接','更新服务暂不可用'],
+ 'zh-TW':['更新內容','請前往發布頁查看完整說明。','暫無正式版本','存取受限，請稍後重試','請求逾時，請重試','更新資訊格式異常','網路無法使用，請檢查連線','更新服務暫時無法使用'],
+ ja:['更新内容','詳細はリリースページをご覧ください。','正式版がありません','アクセス制限中です','タイムアウトしました','更新情報を読み取れません','ネットワークを確認してください','更新サービスを利用できません'],
+ en:['What’s new','See the release page for full details.','No public release found','Access limited. Try again later.','Request timed out','Invalid release information','Check your internet connection','Update service unavailable']
+ })[uiLocale()]||['Release notes','See the release page.']
+}
+function updateSafe122(manual=false){
+ return !startupLocked39&&!document.hidden&&!document.body.classList.contains('mj-background252')&&
+  view!=='editor'&&(!overlay.querySelector('.modal')||(manual&&!!overlay.querySelector('.changes78')))
+}
+function validRelease125(r){
+ return typeof r?.latest==='string'&&/^[vV]?\d{1,8}\.\d{1,8}(?:\.\d{1,8})?$/.test(r.latest)&&
+  r.url==='https://github.com/pl8225/MomentJournal/releases/tag/'+r.latest
+}
+function showRelease125(r){
+ if(!validRelease125(r))throw Error('Invalid release');
+ modal(uw122(7),`<div class="release125" data-user-text>
+ <div class="release-id125"><span>${icon('history')}</span><div><strong>${esc(r.latest)}</strong>
+ <div class="muted">${esc(uw122(8))} · ${esc(r.current)}</div></div></div>
+ <h3>${esc(releaseStrings125()[0])}</h3>
+ <div class="update-body122" tabindex="0"></div>
+ <button class="primary" data-act="updateDownload122">${esc(uw122(9))}</button>
+ <div class="release-other125"><button class="secondary" data-act="updateLater122">${esc(uw122(10))}</button>
+ <button class="secondary" data-act="updateIgnore122">${esc(uw122(11))}</button></div></div>`);
+ const host=overlay.querySelector('.release125');
+ const dialog=host.closest('.modal');
+ dialog.style.setProperty('--release-zoom',Math.max(1,(Number(state.settings.uiZoom)||100)/100));
+ dialog.classList.add('release-modal125');
+ releaseNotes125(host.querySelector('.update-body122'),r.body,r.truncated);
+ updateRelease122={latest:r.latest,url:r.url}
+}
+let releaseGeneration125=0;
+async function updateCheck122(manual){
+ if(updateBusy122||!ND260||!updateSafe122(manual)||(!manual&&!updateAuto122))return;
+ const generation=++releaseGeneration125,origin=view,card=document.querySelector('.update122');
+ const valid=()=>generation===releaseGeneration125&&updateSafe122(manual)&&
+  (manual?view===origin&&(!card||card.isConnected&&card.getClientRects().length):updateAuto122);
+ updateBusy122=true;
+ if(manual){updateError123='';updateStatus122=4;paintUpdate122()}
+ try{
+  const r=await ND260.checkRelease122({manual});
+  if(!valid()||r.skipped)return;
+  if(!r.newer){if(manual){updateStatus122=5;toast(uw122(5))}return}
+  updateStatus122=-1;showRelease125(r)
+ }catch(e){
+  if(manual&&valid()){
+   const message=String(e?.message||'');
+   const idx=/HTTP 404/.test(message)?2:/HTTP (403|429)/.test(message)?3:/timeout/i.test(message)?4:/DNS|connect|network|host/i.test(message)?6:/HTTP 5/.test(message)?7:5;
+   updateStatus122=6;updateError123=releaseStrings125()[idx]||uw122(6);toast(updateError123)
+  }
+ }finally{if(updateStatus122===4)updateStatus122=-1;updateBusy122=false;paintUpdate122()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseGeneration125++});
 let updateRelease122=null;
-const updateActionsBase122=extraActions;extraActions=function(a){if(a==='updateCheck122'){updateCheck122(true);return true}if(a==='updateLater122'){closeModal();return true}if(a==='updateDownload122'){const r=updateRelease122;if(r)ND260.openExternal({url:r.url}).catch(()=>toast(uw122(6)));closeModal();return true}if(a==='updateIgnore122'){const r=updateRelease122;if(r)ND260.updatePrefs122({ignore:r.latest}).catch(()=>toast(uw122(12)));closeModal();return true}return updateActionsBase122(a)};
+const updateActionsBase122=extraActions;extraActions=function(a){if(a==='updateCheck122'){updateCheck122(true);return true}if(a==='updateLater122'){closeModal();return true}if(a==='updateDownload122'){const r=updateRelease122;if(validRelease125(r))ND260.openExternal({url:r.url}).catch(()=>toast(uw122(6)));closeModal();return true}if(a==='updateIgnore122'){const r=updateRelease122;if(validRelease125(r))ND260.updatePrefs122({ignore:r.latest}).catch(()=>toast(uw122(12)));closeModal();return true}return updateActionsBase122(a)};
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-update-auto122]'))return;const old=updateAuto122;updateAuto122=e.target.checked;try{await ND260.updatePrefs122({enabled:updateAuto122})}catch{updateAuto122=old;toast(uw122(12))}paintUpdate122()});
-async function startUpdate122(){if(updateStarted122||!ND260)return;if(!updateSafe122()||view==='editor'){setTimeout(startUpdate122,5000);return;}updateStarted122=true;try{const p=await ND260.updatePrefs122({});updateAuto122=p.enabled;updateReady122=true;paintUpdate122();if(updateAuto122)await updateCheck122(false)}catch{}}
-setTimeout(startUpdate122,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!updateStarted122)setTimeout(startUpdate122,3000)});
-const unlockUpdateBase122=finishUnlock252;finishUnlock252=function(...args){const r=unlockUpdateBase122(...args);setTimeout(startUpdate122,3000);return r};
+let releaseTimer125;
+function queueUpdate125(delay=3000){
+ clearTimeout(releaseTimer125);
+ if(!document.hidden&&!updateStarted122)releaseTimer125=setTimeout(startUpdate122,delay)
+}
+async function startUpdate122(){if(updateStarted122||!ND260||document.hidden)return;if(!updateSafe122()){queueUpdate125(5000);return;}updateStarted122=true;try{const p=await ND260.updatePrefs122({});updateAuto122=p.enabled;updateReady122=true;paintUpdate122();if(updateAuto122)await updateCheck122(false)}catch{}}
+queueUpdate125();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!updateStarted122)queueUpdate125()});
+const unlockUpdateBase122=finishUnlock252;finishUnlock252=function(...args){const r=unlockUpdateBase122(...args);queueUpdate125();return r};
 
 function noteStyle123(){const v=state.settings.ctxNoteFilled123;return ['theme','preview','dot'].includes(v)?v:'theme'}
 function noteMarkup123(value){const text=String(value||'').trim(),style=noteStyle123(),preview=!!text&&style==='preview'&&state.settings.ctxNoteA3!=='row';return icon('file')+`<span class="note-label123" data-user-text>${esc(preview?text.split(/\r?\n/)[0]:tr('记录备注'))}</span>`+(text&&style==='dot'?'<span class="note-dot123" aria-hidden="true"></span>':'')}
