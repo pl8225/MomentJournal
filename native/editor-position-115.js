@@ -19,6 +19,10 @@ function settled115(t,now,sz){
  // Never commit a scroll to an intermediate keyboard size. A real small
  // viewport still settles, even if Android never emits a second resize.
  if(t.confirming)return t.samples>=2;
+ // A document scrollend can hand the viewport back early. It is not evidence
+ // that a split visual viewport, closing keyboard or a new focus is ready.
+ if(t.panEnd===sz.key&&t.shrunk&&!t.closing&&!splitViewport120(t.reference,sz)&&
+    t.panCount>=2&&t.samples>=2)return true;
  // Shorten the quiet interval only after a sustained, decelerating pan.
  // A single early resize or a stalled middle frame is not a landing.
  const hold=splitViewport120(t.reference,sz)?250:sz.height<t.reference*.5?125:
@@ -106,7 +110,8 @@ function scrollPlan115(t,area,z){
  }
  // A neighbor or gap may influence a necessary move, never initiate one.
  if(mode==='smart'&&rect.top>=area.top-1&&rect.bottom<=area.bottom+1)return 0;
- if(mode==='top'||mode==='smart')lead=s.editorTopGapA6*z;
+ // Smart uses only its safety margin; the larger top-alignment offset belongs to top mode.
+ if(mode==='top')lead=s.editorTopGapA6*z;
  if(mode==='smart'&&s.editorNeighborA6&&t.kind==='focus'){
   const prev=t.row.previousElementSibling;
   if(prev?.matches('.journal-line')){
@@ -153,7 +158,7 @@ const editorPosition115=(()=>{
  function write(t,to){
   writer121=t.serial;
   try{window.scrollTo({top:to,behavior:'instant'})}finally{writer121=null}
-  t.last=scrollY;
+  t.last=t.lastWrite=scrollY;t.panLive=false;t.panEnd=null;
   log(t,'write',{targetY:Math.round(to),actualY:Math.round(t.last)});
  }
  function place(t,to,smooth,area,sz,now){
@@ -165,6 +170,23 @@ const editorPosition115=(()=>{
    top:area.top,bottom:area.bottom,anchor:area.box.top+from,height:area.box.bottom-area.box.top};
   else write(t,to);
  }
+ // Programmatic writes update t.last synchronously. Only foreign document
+ // displacement owns this channel; nested toolbars and textareas do not.
+ function documentPan(e){
+  const t=job;
+  if(e.target!==document||!t||t.kind!=='focus'||!live(t))return;
+  if(e.type==='scrollend'){
+   if(t.panLive&&Math.abs(scrollY-t.last)<=2){
+    t.panLive=false;t.panEnd=viewport115().key;
+    log(t,'pan-end');queue(t);
+   }
+  }else if(Math.abs(scrollY-t.last)>.5||t.panCount&&t.lastWrite!==scrollY){
+   if(!t.panLive)log(t,'pan-start');
+   t.panLive=true;t.panEnd=null;
+  }
+ }
+ document.addEventListener('scroll',documentPan,{passive:true});
+ document.addEventListener('scrollend',documentPan,{passive:true});
  function tick(t,now){
   if(now-t.start>1500){stop('timeout');return}
   const sz=viewport115(),z=Number(state.settings.uiZoom)/100||1;
@@ -173,7 +195,7 @@ const editorPosition115=(()=>{
   const changed=sz.height!==t.h||sz.offset!==t.offset||innerWidth!==t.width||sz.layout!==t.layout;
   if(split)t.awaitPan=true;
   if(changed||external){
-   t.confirming=false;
+   t.confirming=false;t.panEnd=null;
    if(changed){t.panRun=0;t.openAtStart=false;t.landed=false}
    if(external){
     const dy=scrollY-t.last;
@@ -200,6 +222,9 @@ const editorPosition115=(()=>{
     phase:split?'split':t.closing?'closing':t.shrunk?'opening':'full',y:Math.round(scrollY)});
   }
   const settled=settled115(t,now,sz);
+  // Do not predict an endpoint from one slow frame. On WebViews without
+  // scrollend the existing stable-geometry check is the fallback handover.
+  if(!settled&&t.panLive&&t.panCount>=2){queue(t);return}
   if(settled&&!t.ready){t.ready=true;log(t,'stable',{waitMs:Math.round(now-t.start),height:Math.round(sz.height)})}
   if(!settled&&(split||(!t.inspect&&!t.motion&&!t.coverSince))){queue(t);return}
   t.inspect=false;
@@ -248,7 +273,8 @@ const editorPosition115=(()=>{
      // A lower-edge rescue races WebView's continuing visibility pan.
      // Yield that edge until stable; keep immediate rescue above the sticky
      // header and normal smart placement on an unambiguous resize.
-     const yieldLower=t.kind==='focus'&&t.shrunk&&delta>0&&t.awaitPan;
+     const yieldLower=t.kind==='focus'&&t.shrunk&&delta>0&&
+      (t.awaitPan||(!t.openAtStart&&!hidden));
      // Until the first resize, a partially visible row at the top is
      // still readable. A fully hidden row never waits for keyboard startup.
      const beforeResize=t.kind==='focus'&&!t.shrunk&&!external&&!hidden&&delta<0;
@@ -282,7 +308,7 @@ const editorPosition115=(()=>{
   place(t,to,smooth,area,sz,now);t.key=null;queue(t);
  }
  function begin(kind,field,row){
-  if(view!=='editor'||!row||!row.isConnected||document.hidden||startupLocked39||state.settings.editorLocateA2==='off')return;
+  if(composing||view!=='editor'||!row||!row.isConnected||document.hidden||startupLocked39||state.settings.editorLocateA2==='off')return;
   if(job?.field===field&&field){
    if(kind==='input'){
     // Preserve pending focus intent, but never restart an unchanged trajectory per keystroke.
@@ -329,19 +355,31 @@ const editorPosition115=(()=>{
   }
  }
  function edit(e){if(isField(e.target)&&!composing&&!e.isComposing)begin('input',e.target,e.target.closest('.journal-line'))}
- app.addEventListener('focusin',e=>{if(isField(e.target)&&!dragged)begin('focus',e.target,e.target.closest('.journal-line'))});
- app.addEventListener('focusout',e=>{if(job?.field===e.target||watch?.field===e.target)stop('blur');composing=false});
- app.addEventListener('click',e=>{const f=e.target.closest?.('[data-index]');if(!dragged&&f===document.activeElement&&isField(f))begin('focus',f,f.closest('.journal-line'))},true);
+ function selectionOwns(f){
+  const range=f.isContentEditable?getSelection():null;
+  return range?.isCollapsed===false&&f.contains(range.anchorNode)&&f.contains(range.focusNode)||
+    f.tagName==='TEXTAREA'&&f.selectionStart!==f.selectionEnd;
+ }
+ function editorInsets(active){
+  // Never block focus, keyboard opening or typing on a bridge round trip.
+  window.MJSecurityNative?.editorIme125?.({active})?.catch?.(()=>{});
+ }
+ app.addEventListener('focusin',e=>{
+  if(!isField(e.target))return;
+  // Cancel renderer restoration even in off mode, without creating a job.
+  locateGeneration104++;editorInsets(true);
+  if(!dragged)begin('focus',e.target,e.target.closest('.journal-line'));
+ });
+ app.addEventListener('focusout',e=>{if(isField(e.target))editorInsets(false);if(job?.field===e.target||watch?.field===e.target)stop('blur');composing=false});
+ app.addEventListener('click',e=>{const f=e.target.closest?.('[data-index]');if(!dragged&&f===document.activeElement&&isField(f)&&!selectionOwns(f))begin('focus',f,f.closest('.journal-line'))},true);
  app.addEventListener('input',edit);
  document.addEventListener('selectionchange',()=>{
   const f=job?.field||watch?.field;
   if(!f||composing||f!==document.activeElement)return;
-  const range=f.isContentEditable?getSelection():null;
-  if(range?.isCollapsed===false&&f.contains(range.anchorNode)&&f.contains(range.focusNode)||
-     f.tagName==='TEXTAREA'&&f.selectionStart!==f.selectionEnd)stop('selection');
+  if(selectionOwns(f))stop('selection');
  });
- app.addEventListener('compositionstart',()=>{composing=true});
- app.addEventListener('compositionend',e=>{composing=false;edit(e)});
+ app.addEventListener('compositionstart',e=>{if(isField(e.target)){composing=true;stop('composition')}});
+ app.addEventListener('compositionend',e=>{if(e.target===document.activeElement){composing=false;edit(e)}});
  window.addEventListener('pointerdown',e=>{stop('pointer');dragged=false;contact={x:e.clientX,y:e.clientY}},true);
  window.addEventListener('pointermove',e=>{if(contact&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>6){dragged=true;contact=null;stop('drag')}},{passive:true,capture:true});
  window.addEventListener('pointerup',()=>{contact=null},true);
@@ -351,8 +389,8 @@ const editorPosition115=(()=>{
  window.addEventListener('resize',resize,{passive:true});
  window.visualViewport?.addEventListener('resize',resize,{passive:true});
  window.visualViewport?.addEventListener('scroll',resize,{passive:true});
- window.addEventListener('pagehide',()=>{resetSplit();stop('pagehide')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSplit();stop('hidden')}});
+ window.addEventListener('pagehide',()=>{editorInsets(false);resetSplit();stop('pagehide')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){editorInsets(false);resetSplit();stop('hidden')}else if(isField(document.activeElement))editorInsets(true)});
  return {stop,dockInset,get writer(){return writer121},get active(){return !!job},append:row=>begin('append',null,row)};
 })();
 function newRowAnchor104(){editorPosition115.stop();return {y:scrollY}}

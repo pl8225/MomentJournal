@@ -52,3 +52,16 @@ test('focus moving to another row cancels the original task and viewport watch',
  r.emit('focusout');r.c.document.activeElement=second;r.emit('focusin',{target:second});const n=r.moves.length;r.tick(500);
  assert.equal(r.moves.length,n);
 });
+
+test('a single resize and then a native pan do not fight over a partly visible lower row',()=>{
+ const r=fixture('smart',410,90);r.emit('focusin');r.c.innerHeight=462;r.resize(462);r.tick(32);
+ for(const y of [610,630,660,685]){r.c.scrollY=y;r.emit('scroll',{target:r.c.document});r.tick(16)}
+ r.emit('scrollend',{target:r.c.document});r.tick(400);assert.equal(r.moves.length,0);
+});
+test('scrollend hands control back without another fixed wait',()=>{
+ const r=fixture('smart',285,64);r.c.state.settings.editorSmoothA2=false;
+ r.emit('focusin');r.c.innerHeight=462;r.resize(170);r.tick(32);r.resize(462);
+ for(const y of [620,690,760,810,845]){r.c.scrollY=y;r.emit('scroll',{target:r.c.document});r.tick(16)}
+ assert.equal(r.moves.length,0);r.emit('scrollend',{target:r.c.document});r.tick(16);
+ assert.equal(r.steps.length,1);r.tick(500);assert.equal(r.steps.length,1);
+});
