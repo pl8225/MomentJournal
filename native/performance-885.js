@@ -176,9 +176,7 @@ function observeIme118(){
    const metrics={bridgeMs:round(performance.now()-start)};
    for(const key of ['parentBottomPx','parentHeightPx','webScrollPx','webHeightPx','decorHeightPx','ime','imeBottomPx','softInputMode','webY','decorY','density','top','bottom'])
     if(Number.isFinite(r?.[key])||typeof r?.[key]==='boolean')metrics[key]=r[key];
-   detail885('editor','ime118',{stage,serial,
-   mode125:['smart','center','top','bottom','off'].includes(state.settings.editorLocateA2)?state.settings.editorLocateA2:null,
-   rich125:!!active.isContentEditable,...metrics});
+   detail885('editor','ime118',{stage,serial,...metrics});
   }).catch(()=>{}).finally(()=>{
    pending=false;
    const q=deferred;deferred=null;

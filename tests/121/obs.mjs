@@ -21,13 +21,15 @@ try{
    for(let i=0;i<30;i++){window.dispatchEvent(new Event('resize'));window.scrollTo(0,scrollY)}
    return {probeMs:performance.now()-start}`);
   await wait(245);
-  const info=await run(`const d=diagReport57().details||[];
+  const info=await run(`const report=diagReport57(),d=report.details||[];
+   const focus=report.focus125?.find(x=>x.stage==='focus'&&x.name==='ime118');
    const spans=d.filter(x=>x.name==='ime118'&&x.stage==='insets-sample');
-   const stat={peak:peak121,reads:spans.length,detail:d.length,routeSamples:d.filter(x=>x.name==='route-motion121').length,
+   const stat={focusMode:focus?.mode125,hasNative:d.some(x=>x.name==='ime118'&&Number.isFinite(x.bridgeMs)),peak:peak121,reads:spans.length,detail:d.length,routeSamples:d.filter(x=>x.name==='route-motion121').length,
     safe:!JSON.stringify(d).includes("secret")&&!JSON.stringify(d).includes("synthetic XYZ")};
    diagSet57(false);stat.clean=window.scrollTo===baseScroll121&&!stopIme118;
    document.activeElement?.blur();returnFromCardB10();return stat`);
   rows.push({mode,...r,...meta,...info});fs.writeFileSync(out,JSON.stringify(rows));
+  if(root==='.'&&r.hooked)assert.ok(info.hasNative&&info.focusMode==='off',JSON.stringify(info));
   assert.ok(info.safe&&info.clean&&info.reads<=12);await wait(400);
  }
  assert.deepEqual(errors,[]);

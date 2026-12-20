@@ -42,7 +42,7 @@ for f in fs:
     ev.append([a,'observed',y])
   if 'inner' in x:timeline.append([a,k,x['y'],x['inner'],x['vh'],x['rowTop'],x['rowBottom'],x['usableTop'],x['usableBottom'],x.get('caretVisible')])
  dt=lambda xs,k:next((ts(x) for x in xs if x['stage']==k),None)
- results.append(dict(serial=s,task=task,at=start,mode='off' if f['off'] else f.get('mode125','enabled-unknown'),initialHeight=f['inner'],rowHeight=f['rowBottom']-f['rowTop'],op=f['op'],
+ results.append(dict(serial=s,task=task,at=start,mode='off' if f['off'] else (f.get('mode125') or 'enabled-unknown'),initialHeight=f['inner'],rowHeight=f['rowBottom']-f['rowTop'],op=f['op'],
   resize=ev[0][0] if ev and ev[0][1]=='size' else None,nativeImeFirst=next((ts(x) for x in ir if x.get('ime')),None),
   externalNet=external,peakExternal=peak,appNet=sum(moves) if not writes else sum(x['actualY']-a['y'] for x,a in zip(writes,[r for r in ir if r['stage']=='scrollTo' and r.get('task')==task])),
   stable=dt(lr,'stable'),firstWrite=dt(writes,'write'),lastWrite=ts(writes[-1]) if writes else None,writes=len(writes),placements=moves,
@@ -55,7 +55,7 @@ for f in fs:
 save('ime-tasks.json',results);save('numeric-replay.json',replay)
 store=[x for x in rows if x['name']=='sync-bridge']
 groups={}
-for m in ['off','enabled-unknown']:
+for m in sorted({r['mode'] or 'enabled-unknown' for r in results}):
  for h in sorted(set(r['initialHeight'] for r in results)):
   a=[x for x in results if x['mode']==m and x['initialHeight']==h]
   groups[m+str(h)]={k:q(x[k] for x in a) for k in ['firstWrite','lastWrite','stable','elapsed','writes','peakExternal']}

@@ -26,11 +26,12 @@ try{
   await wait(550);
   const box=await page.locator('.v12-toolbar').first().boundingBox(),x=box.x+Math.min(box.width-25,270),y=box.y+box.height/2;
   const touch=(type,dx=0)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:['touchEnd','touchCancel'].includes(type)?[]:[{x:x-dx,y,id:1}]});
-  for(let j=0;j<4;j++){
+  for(let j=0;j<(base?12:4);j++){
+   const requestedHz=[60,90,120][Math.floor(j/4)];
    await run('stopRail86();rail.scrollLeft=0');await wait(220);
    await run('marks.length=io.length=gaps.length=0');
    await touch('touchStart');
-   for(let k=1;k<=(j%2?10:3);k++){await touch('touchMove',k*(j%2?22:15));await wait(14)}
+   for(let k=1;k<=(j%2?10:3);k++){await touch('touchMove',k*(j%2?22:15));await wait(base?1000/requestedHz:14)}
    await touch('touchEnd');await wait(64);
    if(j===2){
     await touch('touchStart');assert.ok(await run('return !railMomentum86&&Math.abs(gesture17.scroll-rail.scrollLeft)<=1'));
@@ -44,11 +45,12 @@ try{
    const first=r.io.findIndex(a=>a[0]==='write');assert.ok(first>=0);
    const before=r.io.slice(0,first+1);
    r.afterStyle=before.some(a=>a[3]&&['scrollWidth','clientWidth','write'].includes(a[0]));
-   data.push({trial,v:root===base?120:121,j,...r});fs.writeFileSync(out,JSON.stringify(data));
+   data.push({trial,requestedHz:base?requestedHz:null,v:root===base?124:125,j,...r});fs.writeFileSync(out,JSON.stringify(data));
    console.log(trial,j,r.command.firstMoveToWriteMs,r.command.queueMax100,r.afterStyle,JSON.stringify(before.slice(-4)));
    if(!base||root==='.'){
     assert.ok(r.marks.includes('rail')&&!r.marks.includes('dock'));
     assert.ok(!r.afterStyle,'first write must precede grabbing style invalidation');
+    assert.equal(before.find(row=>row[0]==='scrollWidth')?.[6],false,'measure before marking drag');
     assert.deepEqual(r.io[first].slice(5),[false,true],'scope drag styles to toolbar');
     assert.ok(await run("return !document.body.classList.contains('mj-gesture')&&!rail.hasAttribute('data-mj-drag')"));
    }

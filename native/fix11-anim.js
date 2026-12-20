@@ -171,6 +171,8 @@
     var onHandle = startEl && startEl.closest && startEl.closest(dragHandles);
     /* 非把手区域要求横向位移达标：纵向滚动不进入手势态 */
     if (!onHandle && Math.abs(dx) < DRAG_THRESHOLD) return;
+    // Measure before the first drag marker invalidates toolbar styles.
+    if (dock && typeof primeRail125==='function') primeRail125(e);
     beginGesture();
   }, {passive: true});
 

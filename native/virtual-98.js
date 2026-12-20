@@ -58,7 +58,11 @@ function virtualDestination101(kind){
  const list=kind==='home'?visibleEntries():kind==='calendar'?calendarEntries32():[];return !virtualPolicy101(list,kind)}
 function virtualHasDOM101(node){return !!node?.querySelector('.virtual-top98')}
 function virtualLogical101(p){return p.logical}
-function virtualPrefix98(p){p.prefix=[0];for(let i=0;i<p.rows.length;i++)p.prefix.push(p.prefix[i]+p.rows[i].height)}
+function virtualPrefix98(p,start=0){
+ // ResizeObserver only invalidates sums after the first changed row.
+ if(!start||p.prefix?.length!==p.rows.length+1){p.prefix=[0];start=0}
+ for(let i=start;i<p.rows.length;i++)p.prefix[i+1]=p.prefix[i]+p.rows[i].height;
+}
 function virtualIndex98(prefix,y){let lo=0,hi=prefix.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(prefix[m]<=y)lo=m;else hi=m-1}return Math.min(prefix.length-2,Math.max(0,lo))}
 function virtualGridSection101(items,attrs=''){const prefs=gridPrefsTrial01(state.settings);return `<div class="grid-section-trial01" data-height-trial01="row" data-single-trial01="${prefs.gridSingleTrial01}" data-dates-trial01="${prefs.gridDatesTrial01}" ${attrs}>${items.map(gridCardTrial01).join('')}</div>`}
 function virtualCard98(p,i){const r=p.rows[i],old=groupedRender56;groupedRender56=p.route==='home'&&p.group&&!p.grid;try{return p.grid?virtualGridSection101(r.items,`data-virtual-row98="${i}"`):(r.label?`<div class="daylabel" data-virtual-label98="${i}">${esc(niceDay(r.entry.date))}</div>`:'')+card(r.entry).replace(/^<article /,`<article data-virtual-row98="${i}" `)}finally{groupedRender56=old}}
@@ -158,12 +162,16 @@ function virtualMasonryUpdate102(p){const t=performance.now(),scrollBefore103=sc
   const order=[...keep].sort((a,b)=>a-b),tpl=document.createElement('template');
   for(let j=0;j<order.length;){
    if(p.nodes.has(order[j])){j++;continue}
-   const fragment=document.createDocumentFragment(),added=[];
-   while(j<order.length&&!p.nodes.has(order[j])){
-    const i=order[j++];tpl.innerHTML=virtualMasonryCard102(p,i);
-    const n=tpl.content.firstElementChild;
-    localize(n);virtualMasonryPaint102(p,i,n);fragment.append(n);
-    p.nodes.set(i,[n]);added.push(i);p.created++;mutated=true;
+   const added=[];
+   while(j<order.length&&!p.nodes.has(order[j]))added.push(order[j++]);
+   // One inert parse per adjacent range. Preserve retained nodes and their gestures.
+   tpl.innerHTML=added.map(i=>virtualMasonryCard102(p,i)).join('');
+   const fragment=tpl.content;
+   let n=fragment.firstElementChild;
+   for(const i of added){
+    if(!n||Number(n.dataset.virtualRow98)!==i)throw Error('Invalid virtual card order');
+    localize(n);virtualMasonryPaint102(p,i,n);
+    p.nodes.set(i,[n]);p.created++;mutated=true;n=n.nextElementSibling;
    }
    p.section102.insertBefore(fragment,p.nodes.get(order[j])?.[0]??null);
    for(const i of added)virtualTrack99(p,i,p.nodes.get(i));
@@ -186,8 +194,8 @@ function virtualFail98(){const y=scrollY;virtualEnabled98=false;virtualReason100
 function virtualUpdate98(){const p=virtualActive98;if(!p||!p.list.isConnected||view!==p.route||recordList95()!==p.list||!p.top.isConnected||!p.bottom.isConnected){virtualStop98();return}if(homeGesture57?.locked||floatingDrag20||p.list.contains(document.activeElement)&&document.activeElement?.matches('input:not([type=checkbox]),textarea,[contenteditable=true]'))return;if(p.masonry){virtualMasonryUpdate102(p);return}
  const t=performance.now(),scrollBefore103=scrollY,base=p.top.getBoundingClientRect().top,gap=parseFloat(getComputedStyle(p.list).rowGap)||0,oldY=Math.max(0,-base/p.z),anchor=virtualIndex98(p.prefix,oldY);let changed=false;
  // Read only mounted rows in one phase, then write spacers once. Include the grid gap.
- let measured99=0;const dirty=p.observer99&&p.lastGap99===gap?[...p.dirty99]:[...p.nodes.keys()];p.lastGap99=gap;p.dirty99.clear();for(const i of dirty){const ns=p.nodes.get(i);if(!ns)continue;const sizes=ns.map(n=>p.sizes102.get(n));if(p.observer99&&!sizes.every(Number.isFinite))continue;const h=p.observer99?sizes.reduce((a,b)=>a+b,0)+gap*ns.length:(ns.at(-1).getBoundingClientRect().bottom-ns[0].getBoundingClientRect().top)/p.z+gap;measured99++;if(h>gap){p.rows[i].measured=true;if(Math.abs(p.rows[i].height-h)>.25){p.rows[i].height=h;changed=true}rememberVirtualHeight99(p,p.rows[i])}}
- const prior=p.prefix[anchor];if(changed)virtualPrefix98(p);
+ let measured99=0,firstChanged125=p.rows.length;const dirty=p.observer99&&p.lastGap99===gap?[...p.dirty99]:[...p.nodes.keys()];p.lastGap99=gap;p.dirty99.clear();for(const i of dirty){const ns=p.nodes.get(i);if(!ns)continue;const sizes=ns.map(n=>p.sizes102.get(n));if(p.observer99&&!sizes.every(Number.isFinite))continue;const h=p.observer99?sizes.reduce((a,b)=>a+b,0)+gap*ns.length:(ns.at(-1).getBoundingClientRect().bottom-ns[0].getBoundingClientRect().top)/p.z+gap;measured99++;if(h>gap){p.rows[i].measured=true;if(Math.abs(p.rows[i].height-h)>.25){p.rows[i].height=h;firstChanged125=Math.min(firstChanged125,i);changed=true}rememberVirtualHeight99(p,p.rows[i])}}
+ const prior=p.prefix[anchor];if(changed)virtualPrefix98(p,firstChanged125);
  const correction=!p.restoreAnchor&&oldY>0&&anchor>=p.start&&anchor<p.end?p.prefix[anchor]-prior:0;
  const y=Math.max(0,oldY+correction),vh=innerHeight/p.z,dt=Math.max(16,t-(p.lastAt99??t)),speed=dt<250?(oldY-(p.lastY99??oldY))/dt:0;p.lastAt99=t;p.lastY99=oldY;const extra=Math.min(vh*(p.grid?.65:1.5),Math.abs(speed)*100),ahead=speed>0?extra:0,behind=speed<0?extra:0,start=Math.max(0,virtualIndex98(p.prefix,Math.max(0,y-vh*1.25-behind))-1),end=Math.min(p.rows.length,Math.max(start+8,virtualIndex98(p.prefix,y+vh*(p.grid?1.8:2.5)+ahead)+2));
  // Do not remove an actively swiped/animating card. Existing gesture code owns it.

@@ -36,7 +36,7 @@ try{
    await wait(350);const a=await layouts(),r=await run('return edit121()');r.layouts=await layouts()-a;
    await wait(350);
    const back=await run(`const t=performance.now();returnFromCardB10();return {exit:performance.now()-t,pref121,route:view}`);
-   rows.push({v:root==='.'?121:120,trial,n,format,line,z,...r,...back});fs.writeFileSync(out,JSON.stringify(rows));
+   rows.push({v:root==='.'?125:124,trial,n,format,line,z,...r,...back});fs.writeFileSync(out,JSON.stringify(rows));
    assert.equal(r.count,n);assert.ok(r.typed);assert.equal(back.route,'home');assert.ok(back.pref121<=1);
    await wait(400)
   }

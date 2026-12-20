@@ -2,7 +2,7 @@
 import {start,browser} from '../885/browser.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const [out,mode='quick',base='../MomentJournal-V120']=process.argv.slice(2);
+const [out,mode='quick',base='../MomentJournal-V124']=process.argv.slice(2);
 const data=[],quick=mode==='quick';
 const configs=[[30,'compact','off',0],[59,'normal','prism',0],[300,'grid','quality',4],
  [1000,'waterfall','prism',8],[1000,'waterfall','off',8],[1000,'waterfall','quality',0],
@@ -37,11 +37,11 @@ try{
   for(const cfg of (quick?[configs[1],configs[3]]:configs)){
    const [n,layout,glass,pins]=cfg;
    await run('plan121('+JSON.stringify(cfg)+')');await wait(420);
-   for(const op of (mode==='gpu'?['scroll']:mode==='route'&&n===59?['calendar','home','settings','home']:quick?['calendar','home','scroll']:['calendar','home'])){
+   for(const op of (mode==='full'?['calendar','home',...(n===59?['settings','home']:[]),'scroll']:mode==='gpu'?['scroll']:mode==='route'&&n===59?['calendar','home','settings','home']:quick?['calendar','home','scroll']:['calendar','home'])){
     const a=await metrics(),r=await run('return sample121("'+op+'")');await wait(140);const b=await metrics();
     const extra=await run('return {long:slow121.slice(),nodes:app.querySelectorAll(".entry").length,reason:virtualReason100}');
     const perf={};for(const k of ['LayoutCount','RecalcStyleCount','LayoutDuration','RecalcStyleDuration','TaskDuration','JSHeapUsedSize'])perf[k]=b[k]-a[k];
-    data.push({trial,v:root==='.'?121:120,n,layout,glass,pins,op,...r,...extra,perf});fs.writeFileSync(out,JSON.stringify(data));
+    data.push({trial,v:root==='.'?125:124,n,layout,glass,pins,op,...r,...extra,perf});fs.writeFileSync(out,JSON.stringify(data));
     assert.equal(r.route,op==='scroll'?'home':op);if(op!=='calendar'&&op!=='settings')assert.ok(extra.nodes>0);
     if(op==='scroll')assert.ok(Math.max(...r.positions)>300);
     await wait(210);

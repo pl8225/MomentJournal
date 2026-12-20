@@ -306,6 +306,7 @@ html[data-motion="on"] .tool-setting.dragging,html[data-motion="on"] .v12-toolba
 .journal-line .grip32{touch-action:none!important;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center;min-width:28px;min-height:26px}
 .journal-line .grip32:active{cursor:grabbing;transform:none}
 .grip-dots33{display:grid;grid-template-columns:repeat(2,4px);grid-template-rows:repeat(2,4px);gap:4px;place-content:center;width:18px;height:18px}
+.grip-dots33 i.quad125{--dx125:calc(var(--gripSizeA6,4px) + var(--gripGapA6,2px));--dy125:calc(4px + var(--gripGapA6,2px));box-shadow:var(--dx125) 0 currentColor,0 var(--dy125) currentColor,var(--dx125) var(--dy125) currentColor}
 .grip-dots33 i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.88}
 .line-input,.rich-edit28{user-select:text;-webkit-user-select:text}
 </style>
@@ -713,7 +714,9 @@ function editorRows705(e,lines){
  const linked=linkedRows103(e,lines);
  // Share only invariant markup for this render, never data or DOM across visits.
  linked.chrome121={check:icon('check'),heart:icon('heart'),select:esc(tr('选择记录栏')),
-  dots:'<i></i>'.repeat(Number(state.settings.gripA3))};
+  // Rounded grid tracks can differ from shadow offsets at fractional zoom.
+  dots:lines.length>=49&&state.settings.gripA3==='4'&&state.settings.uiZoom===100&&
+   state.settings.gripSizeA6===5&&state.settings.gripGapA6===2?'<i class="quad125"></i>':'<i></i>'.repeat(Number(state.settings.gripA3))};
  return lines.map((t,i)=>rowHtml(e,t,i,linked,true)).join('');
 }
 function rowHtml(e,t,i,linked,bulk=false){
@@ -984,7 +987,16 @@ function writeRail99(g){if(g.lastCommand99===g.target)return;const start=g.probe
  g.bar.scrollLeft=g.target;g.lastCommand99=g.target;g.lastWriteAt101=performance.now();
  if(g.probe99){g.probe99.firstSetterMs??=diagRound57(g.lastWriteAt101-start);g.probe99.writes++;const d=Math.max(0,performance.now()-g.moveStamp99);g.probe99.firstMoveToWriteMs??=diagRound57(d);g.probe99.maxMoveToWriteMs=Math.max(g.probe99.maxMoveToWriteMs,d);g.probe99.queueMax100=Math.max(g.probe99.queueMax100,Math.max(0,performance.now()-g.moveObserved100))}}
 function queueRail86(g){if(g.toolbar99&&g.lastCommand99!==g.target&&(!g.firstWrite98||performance.now()-(g.lastWriteAt101??-Infinity)>=8)){if(railFrame86)cancelAnimationFrame(railFrame86);railFrame86=0;g.firstWrite98=true;writeRail99(g);return}if(railFrame86||g.toolbar99&&g.lastCommand99===g.target)return;railFrame86=requestAnimationFrame(()=>{railFrame86=0;if(gesture17===g&&g.bar.isConnected)writeRail99(g)})}
-function railProbeStart99(g,e){if(!g.toolbar99||!lifeLive96('touch')||!deep885('touch'))return;const r=lifeNew96('toolbar-command99','editor.toolbar',diagOffset57(diagStamp57(e)));r.moves=0;r.writes=0;r.maxMoveToWriteMs=0;r.dispatchMax100=0;r.queueMax100=0;r.scope='event timestamp to JS scrollLeft write; not physical movement or presentation';g.probe99=r;g.probeEpoch99=diagStart57;g.probeSegment99=sample885.segment?.id}
+function primeRail125(ev){
+ const g=gesture17;
+ if(!g||g.pid!==ev.pointerId||g.mode!=='pending'||!g.toolbar99||g.max98!=null)return;
+ const dx=Math.abs(ev.clientX-g.x);
+ if(dx<6||dx<Math.abs(ev.clientY-g.y))return;
+ const t=diagOn57?performance.now():null;
+ g.max98=Math.max(0,g.bar.scrollWidth-g.bar.clientWidth);
+ if(t!==null)g.range125=diagRound57(performance.now()-t);
+}
+function railProbeStart99(g,e){if(!g.toolbar99||!lifeLive96('touch')||!deep885('touch'))return;const r=lifeNew96('toolbar-command99','editor.toolbar',diagOffset57(diagStamp57(e)));r.moves=0;r.writes=0;if(g.range125!=null)r.rangeReadMs=g.range125;r.maxMoveToWriteMs=0;r.dispatchMax100=0;r.queueMax100=0;r.scope='event timestamp to JS scrollLeft write; not physical movement or presentation';g.probe99=r;g.probeEpoch99=diagStart57;g.probeSegment99=sample885.segment?.id}
 function railProbeEnd99(g,cancel){if(g.probe99&&g.probeEpoch99===diagStart57&&g.probeSegment99===sample885.segment?.id&&lifeAttached96&&lifeLive96('touch')){g.probe99.maxMoveToWriteMs=diagRound57(g.probe99.maxMoveToWriteMs);g.probe99.dispatchMax100=diagRound57(g.probe99.dispatchMax100);g.probe99.queueMax100=diagRound57(g.probe99.queueMax100);lifeFinish96(g.probe99,cancel?'cancelled':'released')}}
 // Weight by elapsed time rather than number of delivered events.
 function filterVelocityAstra(prior,v,dt,tau){
