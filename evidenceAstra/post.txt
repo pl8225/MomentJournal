@@ -1,0 +1,13 @@
+PASS post-swipe page control (trusted touch, native click suppressed) home new False
+PASS post-swipe page control (trusted touch, native click suppressed) home new True
+PASS post-swipe page control (trusted touch, native click suppressed) home sort False
+PASS post-swipe page control (trusted touch, native click suppressed) home sort True
+PASS post-swipe page control (trusted touch, native click suppressed) calendar calsort25 False
+PASS post-swipe page control (trusted touch, native click suppressed) calendar calsort25 True
+PASS post-swipe page control (trusted touch, native click suppressed) calendar today False
+PASS post-swipe page control (trusted touch, native click suppressed) calendar today True
+PASS post-swipe page control (trusted touch, native click suppressed) calendar nextmonth False
+PASS post-swipe page control (trusted touch, native click suppressed) calendar nextmonth True
+PASS post-swipe page control (trusted touch, native click suppressed) calendar date False
+PASS post-swipe page control (trusted touch, native click suppressed) calendar date True
+PASS normal compatibility click de-duplicated

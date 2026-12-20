@@ -1,0 +1,6 @@
+normal 6500 [ false, true, false, true ]
+normal 13500 [ false, true, false, true ]
+normal 0 [ false, true, true, true ]
+grid 6500 [ true, true, false, true ]
+grid 13500 [ true, true, false, true ]
+grid 0 [ true, true, true, true ]

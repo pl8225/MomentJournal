@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/widget_new75" android:layout_width="match_parent"
+ android:layout_height="match_parent" android:gravity="center"
+ android:text="@string/widget_new75" android:textColor="#F1EEFF"
+ android:background="@drawable/widget_bg75" android:textSize="15sp"
+ android:padding="8dp" android:maxLines="2" />

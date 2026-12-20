@@ -1,0 +1,15 @@
+PASS test digest adapter only
+PASS no previous password session
+AUTH state {'eligible': True, 'protected': True, 'verifier': True, 'appLock': True, 'weak': False, 'modal': '验证安全密码', 'btn': True, 'pass': True, 'share': 0, 'record': True, 'locked': False}
+PASS plain record share has cold strong approval
+PASS cancel denied
+PASS wrong denied
+PASS missing denied
+PASS replay denied
+PASS invalid denied
+PASS unsupported denied
+PASS one scoped share, no session key
+PASS stale approval denied
+PASS weak mode cannot use existing button
+PASS encrypted export still requires password session
+No page errors. Synthetic JS bridge only. No device or database touched.

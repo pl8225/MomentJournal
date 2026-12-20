@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const code=readFileSync(new URL('../native/data-bootstrap.js',import.meta.url),'utf8');
+const history='momentJournal.backupHistory25.auto.100.abcdef012345';
+const disk=new Map([['momentJournal.v1','{"entries":[{"id":"native-new"}]}']]);
+const old=new Map([['momentJournal.v1','{"entries":[{"id":"old"}]}'],['momentJournal.export22','xlsx'],[history,'{"at":100,"data":"{}"}'],['foreign.secret','secret']]);
+const ok=value=>JSON.stringify({ok:true,value});let fail=false, init=false, submitted;
+const db={initialize(s){submitted=JSON.parse(s);if(fail)return '{"ok":false}';if(!init){for(const [k,v] of Object.entries(submitted))if(!disk.has(k))disk.set(k,v);init=true}return ok(true)},getItem:k=>ok(disk.get(k)??null),setItem(k,v){if(fail)return '{"ok":false}';disk.set(k,v);return ok(true)},removeItem(k){disk.delete(k);return ok(true)},listKeys:()=>ok([...disk.keys()].sort())};
+function context(){let nodes={app:{innerHTML:''},retry253:{}};return vm.createContext({window:{MJAndroidNative:true,MJDataNative:{},MJEncryptedStore253:db,localStorage:{get length(){return old.size},key:i=>[...old.keys()][i],getItem:k=>old.get(k)??null}},document:{getElementById:k=>nodes[k]},location:{reload(){}},nodes})}
+let c=context();vm.runInContext(code,c);assert.match(vm.runInContext("MJStore253.getItem('momentJournal.v1')",c),/native-new/);assert.equal(submitted['foreign.secret'],undefined);assert.equal(old.size,4);assert.equal(vm.runInContext("MJStore253.getItem('momentJournal.export22')",c),'xlsx');assert.ok(vm.runInContext('Array.from({length:MJStore253.length},(_,i)=>MJStore253.key(i))',c).includes(history));vm.runInContext("MJStore253.setItem('momentJournal.export22','csv')",c);c=context();vm.runInContext(code,c);assert.equal(vm.runInContext("MJStore253.getItem('momentJournal.export22')",c),'csv');fail=true;assert.throws(()=>vm.runInContext("MJStore253.setItem('momentJournal.export22','md')",c));c=context();assert.throws(()=>vm.runInContext(code,c));assert.match(c.nodes.app.innerHTML,/无法读取本地数据库/);assert.equal(old.size,4);console.log('PASS: mock store authority, additional keys, history enumeration, restart and failure protection.');

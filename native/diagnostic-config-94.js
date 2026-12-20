@@ -1,0 +1,11 @@
+/* Isolated numeric/enum preferences. Reports remain in memory; no auto export. */
+function normalizeDiagConfig94(c){if(!c||!['standard','deep','target'].includes(c.mode)||!['auto','A','B'].includes(c.label)||typeof c.trace!=='boolean'||typeof c.monitor!=='boolean'||!Array.isArray(c.scopes)||!c.scopes.length||c.scopes.some(k=>!scopes885.includes(k))||new Set(c.scopes).size!==c.scopes.length)return null;return {mode:c.mode,label:c.label,trace:c.trace,monitor:c.monitor,scopes:[...c.scopes]}}
+function currentDiagConfig94(){return {mode:mode885,label:label885,trace:traceEnabled91,monitor:diagFloat57,scopes:[...scopesOn885]}}
+function saveDiagConfig94(){try{return result253('setDiagnosticConfig94',JSON.stringify(currentDiagConfig94()))===true}catch{return false}}
+let restoredMonitor94=false,configRestored94=false;
+function loadDiagConfig94(){try{const c=normalizeDiagConfig94(JSON.parse(result253('getDiagnosticConfig94')));if(!c)return false;mode885=c.mode;label885=c.label;traceEnabled91=c.trace;scopesOn885=new Set(c.scopes);restoredMonitor94=c.monitor;configRestored94=true;return true}catch{return false}}
+const prepareDiagBase94=prepareNextDiagnosticT7B6;prepareNextDiagnosticT7B6=function(){loadDiagConfig94();return prepareDiagBase94()};
+const startDiagBase94=startNextDiagnosticT7B6;startNextDiagnosticT7B6=function(...args){if(configRestored94&&!startupLocked39&&!document.hidden&&!loadError){configRestored94=false;diagFloat57=restoredMonitor94}const r=startDiagBase94.apply(this,args);if(diagFloat57&&!startupLocked39&&!document.hidden)diagMonitorStart57();return r};
+const armDiagBase94=setNextDiagnosticT7B6;setNextDiagnosticT7B6=function(on){if(on&&!saveDiagConfig94())return false;return armDiagBase94(on)};
+document.addEventListener('visibilitychange',()=>{if(configRestored94&&!document.hidden&&!startupLocked39)startNextDiagnosticT7B6(false)});
+const controlsConfigBase94=controls885;controls885=function(p){controlsConfigBase94(p);for(const b of p.querySelectorAll('[data-title885],[data-trace91=toggle],[data-perf-toggle=monitor]')){const old=b.onclick;if(!old)continue;b.onclick=function(...a){const before=JSON.stringify(currentDiagConfig94());const r=old.apply(this,a);if(before!==JSON.stringify(currentDiagConfig94())&&!saveDiagConfig94())toast(tr('无法保存下次启动采样设置'));return r}}};

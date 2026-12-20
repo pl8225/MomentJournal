@@ -1,0 +1,170 @@
+[
+  {
+    "case": "editor baseline rich 10",
+    "detail": {
+      "mode": "rich",
+      "n": 10,
+      "syncMs": 24.9,
+      "twoRafMs": 118.5,
+      "mounted": 10,
+      "modelLines": 10
+    }
+  },
+  {
+    "case": "editor baseline rich 30",
+    "detail": {
+      "mode": "rich",
+      "n": 30,
+      "syncMs": 18.7,
+      "twoRafMs": 110.7,
+      "mounted": 30,
+      "modelLines": 30
+    }
+  },
+  {
+    "case": "editor baseline rich 60",
+    "detail": {
+      "mode": "rich",
+      "n": 60,
+      "syncMs": 10.8,
+      "twoRafMs": 73.7,
+      "mounted": 60,
+      "modelLines": 60
+    }
+  },
+  {
+    "case": "editor baseline rich 100",
+    "detail": {
+      "mode": "rich",
+      "n": 100,
+      "syncMs": 11.9,
+      "twoRafMs": 89.4,
+      "mounted": 100,
+      "modelLines": 100
+    }
+  },
+  {
+    "case": "editor baseline rich 300",
+    "detail": {
+      "mode": "rich",
+      "n": 300,
+      "syncMs": 17.2,
+      "twoRafMs": 218.6,
+      "mounted": 300,
+      "modelLines": 300
+    }
+  },
+  {
+    "case": "editor baseline rich 500",
+    "detail": {
+      "mode": "rich",
+      "n": 500,
+      "syncMs": 19.5,
+      "twoRafMs": 337.3,
+      "mounted": 500,
+      "modelLines": 500
+    }
+  },
+  {
+    "case": "editor baseline rich 1000",
+    "detail": {
+      "mode": "rich",
+      "n": 1000,
+      "syncMs": 31,
+      "twoRafMs": 684.9,
+      "mounted": 1000,
+      "modelLines": 1000
+    }
+  },
+  {
+    "case": "editor baseline markdown 10",
+    "detail": {
+      "mode": "markdown",
+      "n": 10,
+      "syncMs": 15.5,
+      "twoRafMs": 31.5,
+      "mounted": 10,
+      "modelLines": 10
+    }
+  },
+  {
+    "case": "editor baseline markdown 30",
+    "detail": {
+      "mode": "markdown",
+      "n": 30,
+      "syncMs": 13,
+      "twoRafMs": 39,
+      "mounted": 30,
+      "modelLines": 30
+    }
+  },
+  {
+    "case": "editor baseline markdown 60",
+    "detail": {
+      "mode": "markdown",
+      "n": 60,
+      "syncMs": 26,
+      "twoRafMs": 71.6,
+      "mounted": 60,
+      "modelLines": 60
+    }
+  },
+  {
+    "case": "editor baseline markdown 100",
+    "detail": {
+      "mode": "markdown",
+      "n": 100,
+      "syncMs": 37,
+      "twoRafMs": 110.3,
+      "mounted": 100,
+      "modelLines": 100
+    }
+  },
+  {
+    "case": "editor baseline markdown 300",
+    "detail": {
+      "mode": "markdown",
+      "n": 300,
+      "syncMs": 95.4,
+      "twoRafMs": 308.8,
+      "mounted": 300,
+      "modelLines": 300
+    }
+  },
+  {
+    "case": "editor baseline markdown 500",
+    "detail": {
+      "mode": "markdown",
+      "n": 500,
+      "syncMs": 153.2,
+      "twoRafMs": 497.8,
+      "mounted": 500,
+      "modelLines": 500
+    }
+  },
+  {
+    "case": "editor baseline markdown 1000",
+    "detail": {
+      "mode": "markdown",
+      "n": 1000,
+      "syncMs": 300.1,
+      "twoRafMs": 989.3,
+      "mounted": 1000,
+      "modelLines": 1000
+    }
+  },
+  {
+    "case": "1000-line markdown edit preserves other 999 lines",
+    "detail": null
+  },
+  {
+    "case": "synthetic coalesced scroll accounting",
+    "detail": {
+      "rawEvents": 20,
+      "positionReads": 1,
+      "discardedEvents": 0,
+      "pendingEvents": 0,
+      "policy": "raw scroll event timing, positions batched at 32ms or scrollend; geometry read cost separately measured; distance/speed/direction sampled estimates, intermediate reversals may be missed"
+    }
+  }
+]
