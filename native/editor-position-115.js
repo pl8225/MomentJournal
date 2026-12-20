@@ -161,7 +161,7 @@ const editorPosition115=(()=>{
   if(t.direction&&dir!==t.direction)t.reversals++;
   t.direction=dir;t.moves++;
   log(t,'move',{delta:Math.round(delta),height:Math.round(sz.height),smooth});
-  if(smooth)t.motion={from,to,at:now,duration:Math.min(230,115+Math.abs(delta)*.23),
+  if(smooth)t.motion={from,to,at:now,duration:Math.min(230,Math.min(115,60+Math.abs(delta)*1.4)+Math.abs(delta)*.23),
    top:area.top,bottom:area.bottom,anchor:area.box.top+from,height:area.box.bottom-area.box.top};
   else write(t,to);
  }
@@ -177,6 +177,7 @@ const editorPosition115=(()=>{
    if(changed){t.panRun=0;t.openAtStart=false;t.landed=false}
    if(external){
     const dy=scrollY-t.last;
+    t.panCount=(t.panCount||0)+1;
     t.panRun=dy*t.previousPan>0?t.panRun+1:1;
     t.landed=t.panRun>=3&&Math.abs(dy)<=10&&Math.abs(dy)<Math.abs(t.previousPan);
     t.previousPan=dy;
@@ -200,7 +201,7 @@ const editorPosition115=(()=>{
   }
   const settled=settled115(t,now,sz);
   if(settled&&!t.ready){t.ready=true;log(t,'stable',{waitMs:Math.round(now-t.start),height:Math.round(sz.height)})}
-  if(!settled&&(split||(!t.inspect&&!t.motion))){queue(t);return}
+  if(!settled&&(split||(!t.inspect&&!t.motion&&!t.coverSince))){queue(t);return}
   t.inspect=false;
   syncDock46Now();
   const area=safeArea115(t.row,sz,z);
@@ -213,7 +214,16 @@ const editorPosition115=(()=>{
    // A pin transition or reflow can change geometry without any resize event.
    if(Math.abs(top-m.top)>2||Math.abs(bottom-m.bottom)>2||
      Math.abs(box.top+from-m.anchor)>2||Math.abs(box.bottom-box.top-m.height)>2){
-    t.motion=null;t.key=null;t.inspect=true;log(t,'reflow');queue(t);return;
+    // A small sticky inset change can be folded into the remaining motion.
+    // Preserve direction and the original deadline, never animate to stale geometry.
+    const next=clamp(from+scrollPlan115(t,area,z));
+    if(Math.abs(box.top+from-m.anchor)<=2&&Math.abs(box.bottom-box.top-m.height)<=2&&
+       Math.abs(next-m.to)<=12&&(next-from)*t.direction>0){
+     m.duration=Math.max(1,m.duration-(now-m.at));m.from=from;m.to=next;m.at=now;
+     m.top=top;m.bottom=bottom;log(t,'retarget');
+    }else{
+     t.motion=null;t.key=null;t.inspect=true;log(t,'reflow');queue(t);return;
+    }
    }
    const u=Math.min(1,(now-m.at)/m.duration);
    const next=clamp(m.from+(m.to-m.from)*(1-(1-u)**3));
@@ -242,7 +252,15 @@ const editorPosition115=(()=>{
      // Until the first resize, a partially visible row at the top is
      // still readable. A fully hidden row never waits for keyboard startup.
      const beforeResize=t.kind==='focus'&&!t.shrunk&&!external&&!hidden&&delta<0;
-     if(!beforeResize&&!yieldLower&&delta&&(smart||hidden&&external)&&(!t.rescued||external||hidden)&&t.moves<4){
+     // In split-resize sessions WebView may continue its own absolute pan
+     // after a write. Never spend the whole placement budget fighting it.
+     const yielding=t.awaitPan&&t.kind==='focus'&&delta<0;
+     if(yielding&&hidden)t.coverSince??=now;else t.coverSince=null;
+     const tail=t.panCount>=3&&Math.abs(t.previousPan)<=5;
+     const yieldUpper=yielding&&(!hidden||t.rescued||
+      (t.panCount>=2&&!tail&&now-t.coverSince<50));
+     if(!beforeResize&&!yieldLower&&!yieldUpper&&delta&&(smart||hidden&&(external||yielding))&&(!t.rescued||external||hidden)&&t.moves<3){
+      t.coverSince=null;
       const to=clamp(from+(smart&&delta<0&&state.settings.editorNeighborA6?scrollPlan115(t,area,z):delta));
       if(Math.abs(to-from)>1){place(t,to,false,area,sz,now);t.rescued=true;t.key=null}
      }

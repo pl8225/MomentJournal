@@ -11,7 +11,7 @@ function channel885(limit){
 // O(1) overwrite for large diagnostic channels; materialize ordered rows only on read/export.
 function ring95(limit){const rows=[];let cursor=0;return {limit,dropped:0,get data(){return cursor?rows.slice(cursor).concat(rows.slice(0,cursor)):rows},add(x){if(rows.length<limit){rows.push(x);return}rows[cursor]=x;cursor=(cursor+1)%limit;this.dropped++}}}
 function session885(){
- return {gestures:channel885(512),details:ring95(4096),slowDetails95:ring95(256),slowSpans95:ring95(256),segments:channel885(128),frames:ring95(12288),
+ return {gestures:channel885(512),details:ring95(4096),focus125:ring95(768),slowDetails95:ring95(256),slowSpans95:ring95(256),segments:channel885(128),frames:ring95(12288),
   visits:new Set(),seq:0,segment:null,down:null,last:null,watched:new Set(),frame:0,until:0,prev:null,end:null};
 }
 let sample885=session885();
@@ -27,7 +27,11 @@ function segment885(reason){
 }
 function detail885(scope,name,extra={}){
  if(!live885()||!deep885(scope))return;
- const row={at:now885(),scope,name,op:diagActive57?.r.id??null,segment:sample885.segment?.id,...extra};sample885.details.add(row);if(Number.isFinite(row.durationMs)&&row.durationMs>=24)sample885.slowDetails95.add(row);
+ const row={at:now885(),scope,name,op:diagActive57?.r.id??null,segment:sample885.segment?.id,...extra};sample885.details.add(row);
+ // Preserve focus boundaries separately when high-frequency probes roll over.
+ if((name==='ime118'&&['focus','quiet'].includes(row.stage))||
+    (name==='editor-locate117'&&!['write','external-pan','viewport'].includes(row.stage)))sample885.focus125.add(row);
+ if(Number.isFinite(row.durationMs)&&row.durationMs>=24)sample885.slowDetails95.add(row);
 }
 function probeScope885(n){
  if(/backup|write|save|flush|finishRecord/i.test(n))return 'save';
@@ -143,6 +147,8 @@ function observeIme118(){
   const caret=area&&active.isContentEditable?caret115(active):
    area&&stage==='quiet'&&active.tagName==='TEXTAREA'&&rect.height>area.bottom-area.top?caret115(active):null;
   detail885('editor','ime118',{stage,serial,
+   mode125:['smart','center','top','bottom','off'].includes(state.settings.editorLocateA2)?state.settings.editorLocateA2:null,
+   rich125:!!active.isContentEditable,
    usableTop:round(area?.top),usableBottom:round(area?.bottom),
    rowVisible:area?rect.top>=area.top-1&&rect.bottom<=area.bottom+1:null,
    caretVisible:caret?caret.top>=area.top-1&&caret.bottom<=area.bottom+1:null,off:state.settings.editorLocateA2==='off',
@@ -170,7 +176,9 @@ function observeIme118(){
    const metrics={bridgeMs:round(performance.now()-start)};
    for(const key of ['parentBottomPx','parentHeightPx','webScrollPx','webHeightPx','decorHeightPx','ime','imeBottomPx','softInputMode','webY','decorY','density','top','bottom'])
     if(Number.isFinite(r?.[key])||typeof r?.[key]==='boolean')metrics[key]=r[key];
-   detail885('editor','ime118',{stage,serial,...metrics});
+   detail885('editor','ime118',{stage,serial,
+   mode125:['smart','center','top','bottom','off'].includes(state.settings.editorLocateA2)?state.settings.editorLocateA2:null,
+   rich125:!!active.isContentEditable,...metrics});
   }).catch(()=>{}).finally(()=>{
    pending=false;
    const q=deferred;deferred=null;
@@ -253,7 +261,7 @@ diagReport57=function(){
  r.capabilities.animationEnd='CSS shell and owned WAAPI route finish; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};
- for(const k of ['gestures','segments','frames','details','slowDetails95','slowSpans95']){
+ for(const k of ['gestures','segments','frames','details','focus125','slowDetails95','slowSpans95']){
   const c=s[k],data=c.data.slice();if(k==='slowSpans95')data.sort((a,b)=>a.at-b.at);r[k]=data;r.buffers[k]=range885(data,c.limit,c.dropped);
  }
  r.policy={slowRetention95:'Independent rings; duplicates of slow probes/spans >=24ms, includes omitted slow spans. Not a complete call tree.',moves:'count and optional maximum dispatch delay only',frames:'active windows only; >24ms fixed threshold, not display FPS',spanLimit:diagSpanLimit57,cacheLimit:32,analysis:'retained data only'};
