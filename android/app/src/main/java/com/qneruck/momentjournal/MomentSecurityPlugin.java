@@ -113,6 +113,7 @@ public class MomentSecurityPlugin extends Plugin {
             out.put("parentBottomPx",parent.getPaddingBottom());
             out.put("parentHeightPx",parent.getHeight());
         }
+        if (web instanceof ImeWebView125) ((ImeWebView125)web).addWindowEvidence(out);
         out.put("webScrollPx",web.getScrollY());
         out.put("webHeightPx",web.getHeight()); out.put("decorHeightPx",decor.getHeight());
         out.put("webY",w[1]); out.put("decorY",d[1]); out.put("barsTop",i.top);
@@ -134,6 +135,19 @@ public class MomentSecurityPlugin extends Plugin {
             lastBottom=bottom;
             notifyListeners("safeInsets",r);
         }
+    }
+    // Focus state only. This method does not accept dimensions or issue layout requests.
+    @PluginMethod public void editorIme125(PluginCall call) {
+        final Activity act = getActivity();
+        final boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
+        if (act == null) { call.resolve(); return; }
+        act.runOnUiThread(() -> {
+            if (!act.isDestroyed() && !act.isFinishing() && getBridge() != null) {
+                WebView web = getBridge().getWebView();
+                if (web instanceof ImeWebView125) ((ImeWebView125)web).editorFocus(active);
+            }
+            call.resolve();
+        });
     }
     @PluginMethod public void safeInsets(PluginCall call){
         Activity act=getActivity();

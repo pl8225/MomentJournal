@@ -149,6 +149,10 @@ function observeIme118(){
   detail885('editor','ime118',{stage,serial,
    mode125:['smart','center','top','bottom','off'].includes(state.settings.editorLocateA2)?state.settings.editorLocateA2:null,
    rich125:!!active.isContentEditable,
+   imeB_root:document.scrollingElement===document.documentElement?1:0,
+   imeB_caretTop:round(caret?.top),imeB_caretBottom:round(caret?.bottom),
+   imeB_neighbor:state.settings.editorNeighborA6?1:0,imeB_smooth:state.settings.editorSmoothA2?1:0,
+   imeB_gap:round(state.settings.editorGapA2),imeB_zoom:round(state.settings.uiZoom),
    usableTop:round(area?.top),usableBottom:round(area?.bottom),
    rowVisible:area?rect.top>=area.top-1&&rect.bottom<=area.bottom+1:null,
    caretVisible:caret?caret.top>=area.top-1&&caret.bottom<=area.bottom+1:null,off:state.settings.editorLocateA2==='off',
@@ -176,6 +180,9 @@ function observeIme118(){
    const metrics={bridgeMs:round(performance.now()-start)};
    for(const key of ['parentBottomPx','parentHeightPx','webScrollPx','webHeightPx','decorHeightPx','ime','imeBottomPx','softInputMode','webY','decorY','density','top','bottom'])
     if(Number.isFinite(r?.[key])||typeof r?.[key]==='boolean')metrics[key]=r[key];
+   for(const key of ['api','arm','seq','hits','rects','in','out','pad','height','dispatchAge','sizeAge','scrollAge','rectAge']){
+    const name='imeB_'+key;if(Number.isFinite(r?.[name]))metrics[name]=r[name];
+   }
    detail885('editor','ime118',{stage,serial,...metrics});
   }).catch(()=>{}).finally(()=>{
    pending=false;
@@ -205,12 +212,28 @@ function observeIme118(){
   node?.addEventListener(type,fn,true);undo.push(()=>node?.removeEventListener(type,fn,true));
  }
  listen(app,'focusin',focus);listen(app,'focusout',end);
+ // No text, pointer positions, selection offsets, labels or raw stacks.
+ for(const type of ['compositionstart','compositionend','scrollend','pointercancel','wheel']){
+  listen(document,type,e=>{
+   if(!field()||type==='scrollend'&&e.target!==document)return;
+   detail885('editor','ime118',{stage:type,serial,y:round(scrollY)});
+  });
+ }
+ const prop=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');
+ if(prop?.configurable&&prop.set){
+  const set=function(value){
+   if(this===document.scrollingElement&&field())detail885('editor','ime118',{stage:'scrollTop',serial,y:round(scrollY)});
+   return Reflect.apply(prop.set,this,[value]);
+  };
+  Object.defineProperty(Element.prototype,'scrollTop',{...prop,set});
+  undo.push(()=>{if(Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop')?.set===set)Object.defineProperty(Element.prototype,'scrollTop',prop)});
+ }
  listen(window,'pagehide',end);listen(document,'visibilitychange',end);
  for(const surface of [window,v])for(const type of ['resize','scroll'])listen(surface,type,queue);
- for(const [host,key] of [[window,'scrollTo'],[window,'scrollBy'],[Element.prototype,'scrollIntoView']]){
+ for(const [host,key] of [[window,'scrollTo'],[window,'scrollBy'],[Element.prototype,'scrollIntoView'],[window,'scroll'],[Element.prototype,'scroll'],[Element.prototype,'scrollBy'],[Element.prototype,'scrollTo']]){
   const original=host[key];if(typeof original!=='function')continue;
   const wrapped=function(...args){
-   const track=field();
+   const track=(host===window||key==='scrollIntoView'||this===document.scrollingElement)&&field();
    if(track){
     const task=editorPosition115.writer;
     // The locator has one call site per interpolation. Keep all samples
@@ -218,7 +241,7 @@ function observeIme118(){
     const stack=task&&task===stackTask?undefined:(new Error().stack||'').split('\n').slice(2,8)
      .map(line=>line.match(/:(\d+):(\d+)\)?$/)?.slice(1).map(Number)).filter(Boolean);
     if(task)stackTask=task;
-    detail885('editor','ime118',{stage:key,serial,task,stack,y:round(scrollY)});
+    detail885('editor','ime118',{stage:key==='scroll'?'scroll-call':key,serial,task,stack,y:round(scrollY)});
    }
    const result=Reflect.apply(original,this,args);
    if(track)queue({type:'scroll'});
@@ -256,6 +279,7 @@ function range885(data,limit,dropped){
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
  r.schema='moment-journal.performance.v2';r.build='V125';r.clock='performance.now relative ms';
+ r.capabilities.editorWindow='V125-IME-B';
  r.capabilities.animationEnd='CSS shell and owned WAAPI route finish; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};

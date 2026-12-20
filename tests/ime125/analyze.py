@@ -19,7 +19,7 @@ for j,r in enumerate(focus):
  loc=[x for x in a if x['name']=='editor-locate117']
  job=next((x['task'] for x in loc if x['stage']=='start' and abs(delta(x))<5),None)
  loc=[x for x in loc if x['task']==job]
- frames=[x for x in ime if 'rowTop'in x];calls=[x for x in ime if x['stage'] in ['scrollTo','scrollBy','scrollIntoView']]
+ frames=[x for x in ime if 'rowTop'in x];calls=[x for x in ime if x['stage'] in ['scrollTo','scrollBy','scrollIntoView','scroll-call','scrollTop']]
  writes=[x for x in loc if x['stage']=='write']
  # Stop at the next input or first IME close; retain later samples separately.
  limit=min([end]+[g['start'] for g in d['gestures'] if t<g['start']<end])
