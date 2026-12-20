@@ -358,7 +358,26 @@ public class MomentDataPlugin extends Plugin {
             db.execSQL("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY NOT NULL)");}catch(Exception e){db.close();db=null;throw e;}
         }
         private byte[] enc(String name,String value)throws Exception{
-            byte[] plain=value.getBytes(StandardCharsets.UTF_8);if(plain.length>STORE_LIMIT)throw new IOException("Data too large");Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key);c.updateAAD(name.getBytes(StandardCharsets.UTF_8));byte[] iv=c.getIV(),body=c.doFinal(plain);if(iv.length!=12)throw new IOException("Invalid IV");byte[] out=new byte[iv.length+body.length];System.arraycopy(iv,0,out,0,iv.length);System.arraycopy(body,0,out,iv.length,body.length);return out;
+            byte[] plain=value.getBytes(StandardCharsets.UTF_8);
+            if(plain.length>STORE_LIMIT)throw new IOException("Data too large");
+            Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE,key);
+            c.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+            byte[] iv=c.getIV();
+            if(iv==null||iv.length!=12)throw new IOException("Invalid IV");
+            // The existing envelope is IV + ciphertext + 128-bit tag. For large
+            // journals, avoid a second full-sized result and copy in this layer.
+            if("momentJournal.v1".equals(name)&&plain.length>=65536&&c.getOutputSize(plain.length)==plain.length+16){
+                byte[] out=new byte[iv.length+plain.length+16];
+                System.arraycopy(iv,0,out,0,iv.length);
+                int n=c.doFinal(plain,0,plain.length,out,iv.length);
+                if(n!=plain.length+16)throw new IOException("Incomplete ciphertext");
+                return out;
+            }
+            byte[] body=c.doFinal(plain);
+            byte[] out=Arrays.copyOf(iv,iv.length+body.length);
+            System.arraycopy(body,0,out,iv.length,body.length);
+            return out;
         }
         private String dec(String name,byte[] data)throws Exception{
             if(data.length<28)throw new IOException("Invalid ciphertext");Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Arrays.copyOf(data,12)));c.updateAAD(name.getBytes(StandardCharsets.UTF_8));return new String(c.doFinal(data,12,data.length-12),StandardCharsets.UTF_8);
