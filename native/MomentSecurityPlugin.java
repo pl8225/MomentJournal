@@ -108,10 +108,19 @@ public class MomentSecurityPlugin extends Plugin {
         float density=getContext().getResources().getDisplayMetrics().density;
         JSObject out=new JSObject();out.put("top",Math.round(top/density));out.put("bottom",Math.round(bottom/density));
         // Numeric diagnostic context only. Do not repaint or request a layout.
+        if(web.getParent() instanceof android.view.View){
+            android.view.View parent=(android.view.View)web.getParent();
+            out.put("parentBottomPx",parent.getPaddingBottom());
+            out.put("parentHeightPx",parent.getHeight());
+        }
+        out.put("webScrollPx",web.getScrollY());
+        out.put("webHeightPx",web.getHeight()); out.put("decorHeightPx",decor.getHeight());
         out.put("webY",w[1]); out.put("decorY",d[1]); out.put("barsTop",i.top);
         out.put("statusTop",wi.getInsets(WindowInsetsCompat.Type.statusBars()).top);
         out.put("cutoutTop",wi.getInsets(WindowInsetsCompat.Type.displayCutout()).top);
         out.put("ime",wi.isVisible(WindowInsetsCompat.Type.ime()));
+        out.put("imeBottomPx",wi.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+        out.put("softInputMode",getActivity().getWindow().getAttributes().softInputMode);
         out.put("focus",decor.hasWindowFocus()); out.put("density",density);
         out.put("statusArgb",getActivity().getWindow().getStatusBarColor());
         return out;

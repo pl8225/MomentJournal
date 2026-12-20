@@ -27,8 +27,8 @@ test('写入失败不再从 save()/flushWrite58() 逃逸，并保留 dirty 状�
 });
 
 test('回收站恢复与永久删除校验 save() 结果并能回滚', () => {
-  assert.ok(web.includes('function restoreTrash19(k){let ts=state.trash.filter'));
-  assert.ok(web.includes('if(!save()){state.entries=keep.entries;state.trash=keep.trash;state.groups=keep.groups;'));
+  assert.ok(web.includes('if(!canRestoreTrash115(ts))return;'));
+  assert.ok(web.includes('if(!save()){Object.assign(state,keep);render();trashDialog19();toast('));
   assert.ok(web.includes("if(a.startsWith('purgeyes19:')){let keep=state.trash.slice();"));
   assert.ok(web.includes('if(!save()){state.trash=keep;render();trashDialog19();toast('));
   assert.match(web, /toast\('记录已不在回收站'\)/);
@@ -106,8 +106,8 @@ test('初次或过渡中的安全区读取沿用最近已上报值', () => {
 
 test('交付配置：正式版版本号，versionCode 递增，调试开关为布尔值', () => {
   assert.equal(typeof cfg.android.webContentsDebuggingEnabled, 'boolean');
-  assert.match(pkg.version, /^1\.26\.3$/);
-  assert.match(gradle, /versionName "1\.26\.3"/);
+  assert.match(pkg.version, /^1\.26\.10$/);
+  assert.match(gradle, /versionName "1\.26\.10"/);
   const code = Number((gradle.match(/versionCode (\d+)/) || [])[1]);
   assert.ok(code >= 13, `versionCode 应 >= 13，实际 ${code}`);
 });

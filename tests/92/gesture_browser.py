@@ -17,7 +17,7 @@ with sync_playwright() as pw:
   for i in range(1,7):touch('touchMove',x+dx*i/6,y+dy*i/6);wait(18)
   touch('touchEnd');wait(80)
  def setup(route,style):
-  ev("exitRecordSelection57();Object.assign(state.settings,{homeSwipe57:true,homeSwipeDist57:45,homeSwipeDir57:'both',archiveSwipeStyle71:'"+style+"',calendarSwipeStyle71:'"+style+"',motion62:true,dragAnim32:true,scrollTopEnabled37:true});applyTheme();go('"+route+"')");wait(400)
+  ev("exitRecordSelection57();Object.assign(state.settings,{topNew20:true,homeSwipe57:true,homeSwipeDist57:45,homeSwipeDir57:'both',archiveSwipeStyle71:'"+style+"',calendarSwipeStyle71:'"+style+"',motion62:true,dragAnim32:true,scrollTopEnabled37:true});applyTheme();go('"+route+"')");wait(400)
   if route=='calendar':ev("month=new Date();selectedDate=day();renderCalendar()");wait(300)
   # Scroll a record into a stable safe area; avoid button descendants.
   loc=p.locator('.entry[data-open=r0]').first;loc.wait_for(state='visible');ev("window.scrollBy(0,app.querySelector('.entry[data-open=r0]').getBoundingClientRect().top-150)");wait(250)
@@ -28,8 +28,10 @@ with sync_playwright() as pw:
   drag(x,y,110);wait(400)
  ev("""()=>{window.calls92=[];const orig=actions;actions=function(a){calls92.push(a);return orig.apply(this,arguments)};window.drop92=false;window.addEventListener('click',e=>{if(window.drop92&&e.isTrusted&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}},true)}""")
  cases=[('home','[data-act=new]','new'),('home','[data-act=sort]','sort'),('calendar','[data-act=calsort25]','calsort25'),('calendar','[data-act=today]','today'),('calendar','[data-act=nextmonth]','nextmonth'),('calendar','.calcell:not(.sel)','date')]
+ # Selection mode hides the rail. After cancelling the last selection it must work immediately.
+ cases += [(route,'.nav:not(.nav-preview41) [data-act='+dest+']',dest) for route,dest in [('home','calendar'),('home','settings'),('calendar','home'),('calendar','settings')]]
  for route,sel,action in cases:
-  for active in [False,True]:
+  for active in ([False] if sel.startswith('.nav') else [False,True]):
    loc=setup(route,'sweep');swipe(loc)
    if not active:swipe(loc)
    assert ev('multi32')==active,(route,action,active)
@@ -40,6 +42,7 @@ with sync_playwright() as pw:
    ctl.tap();wait(200);ev('drop92=false')
    if action=='date':assert ev('selectedDate')==old,(active,old,ev('selectedDate'))
    else:assert ev(f'calls92.filter(x=>x==="{action}").length')==1,(route,action,active,ev('calls92'))
+   if sel.startswith('.nav'):assert ev('view')==action,(route,action,ev('view'))
    if ev('view')=='editor':ev("go('home')")
    if ev('overlay.children.length'):ev('closeModal()')
    print('PASS post-swipe page control (trusted touch, native click suppressed)',route,action,active,flush=True)

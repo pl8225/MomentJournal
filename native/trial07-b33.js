@@ -94,8 +94,12 @@ function paintModalSelection87(m,changedId){
  const s=modalSelectionState87(m),wasMode=m.classList.contains('selection-mode87');
  m.classList.toggle('selection-mode87',s.mode);
  const all=changedId===undefined||wasMode!==s.mode;
- for(const c of m.querySelectorAll('[data-select-item87]')){
+ // Index only while selecting in this modal. Ambiguous keys retain the scan fallback.
+ if(all)s.cards=s.mode?new Map():null;
+ const card=!all&&s.cards?.get(changedId);
+ for(const c of card&&m.contains(card)&&card.dataset.id87===changedId?[card]:m.querySelectorAll('[data-select-item87]')){
   if(!all&&c.dataset.id87!==changedId)continue;
+  if(all&&s.cards)s.cards.set(c.dataset.id87,s.cards.has(c.dataset.id87)?null:c);
   const checked=s.mode&&s.ids.has(c.dataset.id87),selected=String(checked);
   if(c.dataset.selected87!==selected)c.dataset.selected87=selected;
   let mark=c.querySelector(':scope>.modal-select-check87');

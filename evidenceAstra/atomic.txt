@@ -1,0 +1,5 @@
+PASS failed batch preserves journal and safety copy replace
+PASS failed batch preserves journal and safety copy merge
+PASS failed batch preserves journal and safety copy new
+PASS restore and preimage committed together
+PASS foreign update between initial load and CAS setup

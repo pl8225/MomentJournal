@@ -91,10 +91,15 @@ public class MomentDataPlugin extends Plugin {
         if(call==null){pickerLostA7();return;}
         if(result.getResultCode()!=Activity.RESULT_OK || result.getData()==null || result.getData().getData()==null){JSObject o=new JSObject();o.put("cancelled",true);call.resolve(o);return;}
         Uri uri=result.getData().getData();
-        try(OutputStream out=getContext().getContentResolver().openOutputStream(uri,"wt")){
-            if(out==null)throw new IOException("No output stream");
+        try {
             byte[] bytes=Boolean.TRUE.equals(call.getBoolean("base64",false))?Base64.decode(call.getString("content",""),Base64.DEFAULT):call.getString("content","").getBytes(StandardCharsets.UTF_8);
-            if(bytes.length>LIMIT)throw new IOException("File too large");out.write(bytes);out.flush();out.close();byte[] back=readFolderBytes(uri);if(back.length!=bytes.length||!Arrays.equals(bytes,back))throw new IOException("Export verification failed");
+            if(bytes.length>LIMIT)throw new IOException("File too large");
+            try(OutputStream out=getContext().getContentResolver().openOutputStream(uri,"wt")){
+                if(out==null)throw new IOException("No output stream");
+                out.write(bytes);
+                out.flush();
+            }
+            if(!matchesDocument(uri,bytes))throw new IOException("Export verification failed");
         }catch(Exception e){call.reject("File write failed",e);return;}
         JSObject o=new JSObject();o.put("cancelled",false);call.resolve(o);
     }
@@ -116,6 +121,31 @@ public class MomentDataPlugin extends Plugin {
         // Android Binder has a size limit. Larger records should use file export.
         if(text.length()>150000){call.reject("Text too long for system share; export a file instead");return;}
         getActivity().runOnUiThread(()->{try{Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text).putExtra(Intent.EXTRA_SUBJECT,call.getString("title","Moment Journal"));getActivity().startActivity(Intent.createChooser(send,null));call.resolve();}catch(Exception e){call.reject("Cannot open share sheet",e);}});
+    }
+    private android.content.SharedPreferences updatePrefsStore122(){return getContext().getSharedPreferences("mj_release_122",Context.MODE_PRIVATE);}
+    @PluginMethod public void updatePrefs122(PluginCall call){
+        android.content.SharedPreferences p=updatePrefsStore122();android.content.SharedPreferences.Editor e=p.edit();
+        Boolean enabled=call.getBoolean("enabled");String ignore=call.getString("ignore");
+        if(enabled!=null)e.putBoolean("enabled",enabled);if(ignore!=null&&versionParts122(ignore)!=null)e.putString("ignore",ignore);
+        if(!e.commit()){call.reject("Preference write failed");return;}JSObject r=new JSObject();r.put("enabled",p.getBoolean("enabled",true));call.resolve(r);
+    }
+    static int[] versionParts122(String s){if(s==null||!s.matches("[vV]?[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}"))return null;String[] a=s.replaceFirst("^[vV]","").split("\\.");return new int[]{Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2])};}
+    static int compareRelease122(String a,String b){int[] x=versionParts122(a),y=versionParts122(b);if(x==null||y==null)throw new IllegalArgumentException("Unsupported version");for(int i=0;i<3;i++)if(x[i]!=y[i])return Integer.compare(x[i],y[i]);return 0;}
+    private final java.util.concurrent.atomic.AtomicBoolean checkingRelease122=new java.util.concurrent.atomic.AtomicBoolean(false);
+    @PluginMethod public void checkRelease122(PluginCall call){
+        final boolean manual=Boolean.TRUE.equals(call.getBoolean("manual",false));final android.content.SharedPreferences p=updatePrefsStore122();long now=System.currentTimeMillis(),last=p.getLong("last",0);
+        if((!manual&&(!p.getBoolean("enabled",true)||(now>=last&&now-last<86400000L)))||!checkingRelease122.compareAndSet(false,true)){JSObject r=new JSObject();r.put("skipped",true);call.resolve(r);return;}
+        new Thread(()->{java.net.HttpURLConnection c=null;try{
+            p.edit().putLong("last",System.currentTimeMillis()).apply();
+            c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/pl8225/MomentJournal/releases/latest").openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","MomentJournal-update");
+            if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
+            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();try(java.io.InputStream in=c.getInputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>1048576)throw new IOException("Response too large");bytes.write(buf,0,n);}}
+            org.json.JSONObject j=new org.json.JSONObject(bytes.toString("UTF-8"));String latest=j.getString("tag_name"),current=getContext().getPackageManager().getPackageInfo(getContext().getPackageName(),0).versionName;
+            if(j.optBoolean("draft")||j.optBoolean("prerelease"))throw new IOException("Not a stable release");boolean newer=compareRelease122(latest,current)>0;String ignored=p.getString("ignore","");
+            if(!manual&&versionParts122(ignored)!=null&&compareRelease122(latest,ignored)<=0){JSObject r=new JSObject();r.put("skipped",true);call.resolve(r);return;}
+            String url=j.getString("html_url");if(!url.startsWith("https://github.com/pl8225/MomentJournal/releases/tag/"))throw new IOException("Unexpected release URL");
+            JSObject r=new JSObject();r.put("newer",newer);r.put("latest",latest);r.put("current",current);r.put("url",url);String body=j.optString("body","");r.put("body",body.substring(0,Math.min(body.length(),12000)));call.resolve(r);
+        }catch(Exception e){call.reject("Release check failed",e);}finally{if(c!=null)c.disconnect();checkingRelease122.set(false);}},"mj-release-check").start();
     }
     @PluginMethod public void openExternal(PluginCall call){
         try{Uri uri=Uri.parse(call.getString("url", ""));if(!"https".equals(uri.getScheme())||!("github.com".equalsIgnoreCase(uri.getHost())||"https://x.com/pl8225_".equals(uri.toString())||"https://t.me/pl8225".equals(uri.toString())))throw new IOException("Unsupported URL");getActivity().runOnUiThread(()->{try{getActivity().startActivity(new Intent(Intent.ACTION_VIEW,uri));call.resolve();}catch(Exception e){call.reject("Cannot open link",e);}});}catch(Exception e){call.reject("Invalid URL",e);}
@@ -182,6 +212,23 @@ public class MomentDataPlugin extends Plugin {
     private boolean backupName(String name){return name!=null && name.length()<=200 && (name.startsWith("MomentJournal-backup-")||name.startsWith("MomentJournal-full-")||name.startsWith("MomentJournal-local-")||name.startsWith("时记备份-")||name.startsWith("时记加密备份-")) && name.endsWith(".json");}
     private JSONArray folderRows(Uri tree)throws Exception{JSONArray rows=new JSONArray();Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));try(Cursor c=getContext().getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){if(c==null)throw new IOException("Cannot enumerate folder");while(c.moveToNext()){if(!backupName(c.getString(1))||DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(4)))continue;if(rows.length()>=1000)throw new IOException("Too many backups");rows.put(new JSONObject().put("id",c.getString(0)).put("name",c.getString(1)).put("size",c.getLong(2)).put("at",c.getLong(3)));}}return rows;}
     private Uri folderChild(Uri tree,String id)throws Exception{JSONArray rows=folderRows(tree);for(int i=0;i<rows.length();i++)if(rows.getJSONObject(i).getString("id").equals(id))return DocumentsContract.buildDocumentUriUsingTree(tree,id);throw new IOException("Not a managed backup");}
+    // Compare the entire closed document without allocating another payload-sized buffer.
+    private boolean matchesDocument(Uri uri,byte[] expected)throws IOException {
+        try(InputStream in=getContext().getContentResolver().openInputStream(uri)){
+            return matchesBytes(in,expected);
+        }
+    }
+    private static boolean matchesBytes(InputStream in,byte[] expected)throws IOException {
+        if(in==null)return false;
+        byte[] chunk=new byte[32768];
+        for(int offset=0;offset<expected.length;){
+            int count=in.read(chunk,0,Math.min(chunk.length,expected.length-offset));
+            if(count<=0)return false;
+            for(int i=0;i<count;i++)if(chunk[i]!=expected[offset+i])return false;
+            offset+=count;
+        }
+        return in.read()==-1;
+    }
     private byte[] readFolderBytes(Uri uri)throws IOException{try(InputStream in=getContext().getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){if(in==null)throw new IOException("Cannot read document");byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>LIMIT)throw new IOException("Backup too large");out.write(b,0,n);}return out.toByteArray();}}
     private String sha(byte[] b)throws Exception{byte[] d=java.security.MessageDigest.getInstance("SHA-256").digest(b);StringBuilder s=new StringBuilder();for(byte x:d)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
     private void checkFolderPayload(byte[] bytes)throws Exception{JSONObject obj=new JSONObject(new String(bytes,StandardCharsets.UTF_8));String f=obj.optString("format");if("MomentJournalEncrypted".equals(f)){if(obj.optInt("version")!=1||!"AES-256-GCM".equals(obj.optString("cipher"))||obj.optString("data").isEmpty())throw new IOException("Not a recognized encrypted backup");}else if("MomentJournal".equals(f)){if(!"full-backup".equals(obj.optString("exportType"))||obj.optJSONObject("data")==null)throw new IOException("Not a full backup");}else if(obj.optJSONArray("entries")==null||obj.optJSONObject("settings")==null||obj.optJSONArray("trash")==null||obj.optJSONArray("hrRecords")==null||obj.optJSONArray("templates")==null||obj.optJSONArray("groups")==null||obj.optJSONObject("groupPresets")==null)throw new IOException("Not a full legacy backup");}
@@ -231,7 +278,7 @@ public class MomentDataPlugin extends Plugin {
         Set<String> previous72=new HashSet<>();JSONArray existing72=folderRows(tree);
         for(int n=0;n<existing72.length();n++)previous72.add(existing72.getJSONObject(n).getString("id"));
         String name="MomentJournal-backup-"+System.currentTimeMillis()+"-"+UUID.randomUUID().toString().substring(0,8)+(new JSONObject(content).optString("format").equals("MomentJournalEncrypted")?"-encrypted":"")+".json";Uri parent=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));Uri file=DocumentsContract.createDocument(getContext().getContentResolver(),parent,"application/json",name);if(file==null||!tree.getAuthority().equals(file.getAuthority())||previous72.contains(DocumentsContract.getDocumentId(file)))throw new IOException("Cannot create new file");
-        checkOutput72(tree,encrypted72);try{try(OutputStream out=getContext().getContentResolver().openOutputStream(file,"wt")){if(out==null)throw new IOException("Cannot open backup file");out.write(bytes);out.flush();}if(!Arrays.equals(bytes,readFolderBytes(file)))throw new IOException("Backup read-back failed");checkOutput72(tree,encrypted72);}catch(Exception e){throw new IOException("Unverified candidate retained",e);}JSObject o=new JSObject();o.put("name",name);o.put("id",DocumentsContract.getDocumentId(file));o.put("sha256",sha(bytes));o.put("treeToken",folderToken68(tree));if(Boolean.TRUE.equals(call.getBoolean("managedAutoA7",false))&&!"MomentJournalEncrypted".equals(new JSONObject(content).optString("format"))){int retain=Math.max(1,Math.min(20,call.getInt("retainPlainA7",3)));o.put("rotationWarning",!rotatePlainA7(tree,DocumentsContract.getDocumentId(file),sha(bytes),retain));}getContext().getSharedPreferences(FOLDER_PREF,Context.MODE_PRIVATE).edit().putLong("lastAt",System.currentTimeMillis()).apply();call.resolve(o);}catch(Exception e){call.reject("Folder backup failed",e);}}
+        checkOutput72(tree,encrypted72);try{try(OutputStream out=getContext().getContentResolver().openOutputStream(file,"wt")){if(out==null)throw new IOException("Cannot open backup file");out.write(bytes);out.flush();}if(!matchesDocument(file,bytes))throw new IOException("Backup read-back failed");checkOutput72(tree,encrypted72);}catch(Exception e){throw new IOException("Unverified candidate retained",e);}JSObject o=new JSObject();o.put("name",name);o.put("id",DocumentsContract.getDocumentId(file));o.put("sha256",sha(bytes));o.put("treeToken",folderToken68(tree));if(Boolean.TRUE.equals(call.getBoolean("managedAutoA7",false))&&!"MomentJournalEncrypted".equals(new JSONObject(content).optString("format"))){int retain=Math.max(1,Math.min(20,call.getInt("retainPlainA7",3)));o.put("rotationWarning",!rotatePlainA7(tree,DocumentsContract.getDocumentId(file),sha(bytes),retain));}getContext().getSharedPreferences(FOLDER_PREF,Context.MODE_PRIVATE).edit().putLong("lastAt",System.currentTimeMillis()).apply();call.resolve(o);}catch(Exception e){call.reject("Folder backup failed",e);}}
     // Restart-safe encrypted migration candidate. Deletion is never part of staging.
     @PluginMethod public synchronized void stageMigration72(PluginCall call){
         try{
@@ -313,8 +360,14 @@ public class MomentDataPlugin extends Plugin {
         // CursorWindow cannot hold very large rows; retrieve encrypted values in bounded chunks.
         private byte[] blob(String table,String col,String k)throws Exception{
             int size;try(Cursor c=db.rawQuery("SELECT length(v) FROM "+table+" WHERE "+col+"=?",new String[]{k})){if(!c.moveToFirst())return null;size=c.getInt(0);}
-            if(size<28||size>STORE_LIMIT+28)throw new IOException("Invalid blob size");byte[] out=new byte[size];
-            for(int off=0;off<size;off+=262144){try(Cursor c=db.rawQuery("SELECT substr(v,?,?) FROM "+table+" WHERE "+col+"=?",new String[]{String.valueOf(off+1),"262144",k})){if(!c.moveToFirst())throw new IOException("Missing chunk");byte[] b=c.getBlob(0);if(b.length!=Math.min(262144,size-off))throw new IOException("Incomplete blob");System.arraycopy(b,0,out,off,b.length);}}
+            return readChunks121(table,col,k,size,null);
+        }
+        private byte[] readChunks121(String table,String col,String k,int size,byte[] first)throws Exception{
+            if(size<28||size>STORE_LIMIT+28)throw new IOException("Invalid blob size");
+            if(first!=null&&first.length==size)return first;
+            byte[] out=new byte[size];
+            if(first!=null)System.arraycopy(first,0,out,0,first.length);
+            for(int off=first==null?0:first.length;off<size;off+=262144){try(Cursor c=db.rawQuery("SELECT substr(v,?,?) FROM "+table+" WHERE "+col+"=?",new String[]{String.valueOf(off+1),"262144",k})){if(!c.moveToFirst())throw new IOException("Missing chunk");byte[] b=c.getBlob(0);if(b.length!=Math.min(262144,size-off))throw new IOException("Incomplete blob");System.arraycopy(b,0,out,off,b.length);}}
             return out;
         }
         // Read a coherent native snapshot. DB values originate in JSON.stringify.
@@ -353,12 +406,27 @@ public class MomentDataPlugin extends Plugin {
             open();if(!migrated())throw new IOException("Store not ready");
             String value=get(k);if(value==null)throw new IOException("Missing record");return value;
         }
+        // Called only inside the journal transaction. Fetch the length and the
+        // first bounded chunk together, never a full unbounded CursorWindow.
+        private byte[] journalCurrent121(String k)throws Exception{
+            int size;byte[] first;
+            try(Cursor c=db.rawQuery("SELECT length(v),substr(v,1,262144) FROM kv WHERE k=?",new String[]{k})){
+                if(!c.moveToFirst())return null;
+                size=c.getInt(0);
+                first=c.getBlob(1);
+                if(first==null||first.length!=Math.min(262144,size))throw new IOException("Incomplete journal");
+            }
+            return readChunks121("kv","k",k,size,first);
+        }
         private String get(String k)throws Exception{byte[] b=blob("kv","k",k);return b==null?null:dec(k,b);}
         private byte[] put(String k,String v)throws Exception{
             byte[] encrypted=enc(k,v);
+            storeCipher121(k,encrypted);
+            return encrypted;
+        }
+        private void storeCipher121(String k,byte[] encrypted)throws IOException{
             ContentValues cv=new ContentValues();cv.put("k",k);cv.put("v",encrypted);
             if(db.insertWithOnConflict("kv",null,cv,SQLiteDatabase.CONFLICT_REPLACE)<0)throw new IOException("Database write failed");
-            return encrypted;
         }
         // Verify exact ciphertext inside the transaction without a second large
         // decrypted string or an unbounded CursorWindow allocation.
@@ -369,7 +437,9 @@ public class MomentDataPlugin extends Plugin {
                     if(!c.moveToFirst()||c.getInt(0)!=encrypted.length)throw new IOException("Missing journal");
                     byte[] chunk=c.getBlob(1);
                     if(chunk.length!=Math.min(262144,encrypted.length-off))throw new IOException("Short journal");
-                    for(int i=0;i<chunk.length;i++)if(chunk[i]!=encrypted[off+i])throw new IOException("Journal mismatch");
+                    if(chunk.length==encrypted.length){
+                        if(!Arrays.equals(chunk,encrypted))throw new IOException("Journal mismatch");
+                    }else for(int i=0;i<chunk.length;i++)if(chunk[i]!=encrypted[off+i])throw new IOException("Journal mismatch");
                 }
             }
         }
@@ -411,19 +481,48 @@ public class MomentDataPlugin extends Plugin {
         private static String journalSession68;
         private static long journalSequence68;
         @JavascriptInterface public String beginJournalSession68(){synchronized(JOURNAL_FENCE68){journalSession68=UUID.randomUUID().toString();journalSequence68=0;return ok(journalSession68);}}
-        @JavascriptInterface public synchronized String commitJournal68(String session,String sequence,String expected,String queued,String next){
+        @JavascriptInterface public String commitJournal68(String session,String sequence,String expected,String queued,String next){
+            return commit121(session,sequence,expected,queued,next,null);
+        }
+        // Same fence, validation, CAS, verification and acknowledgement. Timings
+        // are opt-in, request-local, and never expose payloads or absolute clocks.
+        @JavascriptInterface public String profileJournal121(String session,String sequence,String expected,String queued,String next){
+            long[] stamps=new long[10];stamps[0]=System.nanoTime();
+            String result=commit121(session,sequence,expected,queued,next,stamps);
+            try{
+                JSONObject reply=new JSONObject(result);JSONArray spans=new JSONArray();
+                for(int i=1;i<stamps.length;i++)spans.put(stamps[i]==0||stamps[i-1]==0?JSONObject.NULL:(Object)((stamps[i]-stamps[i-1])/1000L));
+                return reply.put("us121",spans).toString();
+            }catch(Exception ignored){return result;}
+        }
+        private synchronized String commit121(String session,String sequence,String expected,String queued,String next,long[] t){
             final String k="momentJournal.v1";
             synchronized(JOURNAL_FENCE68){try{
+                if(t!=null)t[1]=System.nanoTime();
                 long seq=Long.parseLong(sequence);
                 if(session==null||!session.equals(journalSession68)||seq<=journalSequence68)return ok("stale");
                 journalSequence68=seq;
                 open();if(!migrated()||next==null)return fail();validate(k,next);
+                if(t!=null)t[2]=System.nanoTime();
                 db.beginTransaction();try{
-                    String current=get(k);
+                    if(t!=null)t[3]=System.nanoTime();
+                    byte[] disk=journalCurrent121(k);
+                    if(t!=null)t[4]=System.nanoTime();
+                    String current=disk==null?null:dec(k,disk);
                     if(!Objects.equals(current,expected)&&(queued==null||!Objects.equals(current,queued)))return ok("conflict");
-                    if(!next.equals(current))verifyJournal72(k,put(k,next));
+                    boolean changed=!next.equals(current);
+                    if(t!=null)t[5]=System.nanoTime();
+                    if(changed){
+                        byte[] encrypted=enc(k,next);
+                        if(t!=null)t[6]=System.nanoTime();
+                        storeCipher121(k,encrypted);
+                        if(t!=null)t[7]=System.nanoTime();
+                        verifyJournal72(k,encrypted);
+                    }else if(t!=null)t[6]=t[7]=t[5];
+                    if(t!=null)t[8]=System.nanoTime();
                     db.setTransactionSuccessful();
                 }finally{db.endTransaction();}
+                if(t!=null)t[9]=System.nanoTime();
                 return ok("committed");
             }catch(Exception e){return fail();}}
         }

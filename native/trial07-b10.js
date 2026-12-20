@@ -35,21 +35,10 @@ ${glassRoot62}[data-settings-detail-sticky-trial06=on] #app .settings-shell>.set
    Leave the original archive measurements and all other cards intact. */
 ${motionScope62} #app :is(.entry,.recent-card35).swipe-paint64{content-visibility:visible!important;contain:none!important;isolation:isolate;will-change:auto!important}
 ${motionScope62} #app :is(.entry,.recent-card35).swipe-paint64 :is(.entry-preview35,.large-preview-tail-b6,.summary-meta,.entryhead){contain:none!important;will-change:auto!important;content-visibility:visible!important}
-/* Editor entrance is paint-only: never transform the fixed-shield ancestor. */
-@keyframes mjEditorEnter64{from{opacity:.78}to{opacity:1}}
-${motionScope62}[data-page-anim32=on] #app>.editor-shell[data-enter64]{animation:mjEditorEnter64 var(--m62-route) backwards!important}
 ${motionScope62} #overlay .modalback[data-close64]::before{animation:none!important;opacity:0;transition:opacity 140ms ease-out}
 ${motionScope62} #overlay .modalback[data-close64]>.modal{animation:none!important;pointer-events:none!important}
 `;
 document.head.append(style64);
-const open64Base=openEntry;
-openEntry=function(...args){
- const was=view, result=open64Base(...args);
- if(was!=='editor'&&view==='editor'&&motionEnabled62()&&state.settings.pageAnim32){
-  const shell=app.querySelector(':scope>.editor-shell');if(shell){shell.dataset.enter64='';const done=()=>{shell.removeAttribute('data-enter64')};shell.addEventListener('animationend',done,{once:true});setTimeout(done,timing62('route').duration+80)}
- }
- return result;
-};
 /* Dropdown exit: use actual placement, cancel entrance before exit, and never
    retain an old dropdown when a new surface is mounted or lock is entered. */
 let closingSelect64=null;
@@ -63,7 +52,7 @@ closeSelect=function(){
  const c=getComputedStyle(menu),from={opacity:c.opacity,transform:c.transform};
  menu.dataset.exit64='';menu.inert=true;menu.style.pointerEvents='none';closingSelect64=menu;
  const a=menu.animate([from,{opacity:0,transform:`translateY(${menu.dataset.anchorUpB5==='true'?6:-6}px) scale(.98)`}],{duration:Math.min(180,timing62('dialog').duration),easing:'ease-in',fill:'forwards'});
- a.onfinish=a.oncancel=()=>{if(closingSelect64===menu)closingSelect64=null;menu.remove()};
+ watch116(a);a.onfinish=a.oncancel=()=>{if(closingSelect64===menu)closingSelect64=null;menu.remove()};
 };
 const openSelect64Base=openSelect;
 openSelect=function(sel,trigger){if(motionEnabled62()&&popup?.trigger!==trigger){clearSelectExit64();if(popup){closeSelect();clearSelectExit64()}}return openSelect64Base(sel,trigger)};
@@ -75,19 +64,22 @@ let dismiss64=null;
 function finishDismiss64(){const d=dismiss64;if(!d)return;dismiss64=null;d.a.cancel();if(d.back.isConnected&&overlay.firstElementChild===d.back){d.back.removeAttribute('data-close64');d.back.inert=false;d.back.style.pointerEvents=d.pointer;actions('close')}}
 function cancelDismiss64(){const d=dismiss64;if(!d)return;dismiss64=null;d.a.cancel();if(d.back.isConnected){d.back.removeAttribute('data-close64');d.back.inert=false;d.back.style.pointerEvents=d.pointer}}
 const modal64Base=modal;
-modal=function(...args){cancelDismiss64();clearSelectExit64();return modal64Base(...args)};
+modal=function(...args){releaseSheet118?.();cancelDismiss64();clearSelectExit64();return modal64Base(...args)};
 const closeModal64Base=closeModal;
-closeModal=function(...args){cancelDismiss64();clearSelectExit64();return closeModal64Base(...args)};
+closeModal=function(...args){releaseSheet118?.();cancelDismiss64();clearSelectExit64();return closeModal64Base(...args)};
 function requestDismiss65(){
  if(dismiss64){finishDismiss64();return true}
  if(!motionEnabled62()||startupLocked39||document.hidden||popup||dateLayerA4||mj23Operation||mj22Busy)return false;
  const back=overlay.firstElementChild,panel=back?.querySelector(':scope>.modal');
  if(!panel||panel.querySelector('input[type=password],#pass21,#confirm21,[data-act^="clear"]'))return false;
  const c=getComputedStyle(panel),from={opacity:c.opacity,transform:c.transform};
+ releaseSheet118?.();
  back.dataset.close64='';const pointer=back.style.pointerEvents;back.inert=true;back.style.pointerEvents='none';
  const end=back.classList.contains('modal-sheet54')?'translateY(42px)':'translateY(8px) scale(.98)';
  const a=panel.animate([from,{opacity:0,transform:end}],{duration:Math.min(170,timing62('dialog').duration),easing:'ease-in',fill:'forwards'});
- dismiss64={back,a,pointer};a.onfinish=finishDismiss64;return true;
+ dismiss64={back,a:watch116(a),pointer};
+ a.onfinish=()=>{if(dismiss64?.a===a)finishDismiss64()};
+ a.oncancel=()=>{if(dismiss64?.a===a)cancelDismiss64()};return true;
 }
 window.addEventListener('click',ev=>{
  const back=overlay.firstElementChild;if(!(ev.target instanceof Element)||!back?.contains(ev.target))return;
@@ -98,7 +90,7 @@ window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&requestDismiss65())
 window.addEventListener('pointerdown',()=>{if(dismiss64)finishDismiss64()},true);
 window.addEventListener('pagehide',()=>{cancelDismiss64();clearSelectExit64()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDismiss64();clearSelectExit64()}});
-const lock64Base=lockStartup39;lockStartup39=function(...args){cancelDismiss64();clearSelectExit64();return lock64Base(...args)};
+const lock64Base=lockStartup39;lockStartup39=function(...args){releaseSheet118?.();cancelDismiss64();clearSelectExit64();return lock64Base(...args)};
 /* The local manual backup uses the same already-authorized, nonextractable
    session key as automatic backup. No reusable biometric token is issued.
    A missing session, old-password backup or changed policy must fail closed. */

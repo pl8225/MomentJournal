@@ -1,5 +1,5 @@
 // V115. Geometry in CSS viewport pixels. One owner per user intent.
-let locateGeneration104=0;
+let locateGeneration104=0,appending117=false;
 const editorClipBounds105=new WeakMap();
 function target115(mode,top,bottom,rect,gap,lead){
  const span=bottom-top, h=rect.bottom-rect.top;
@@ -18,13 +18,24 @@ function settled115(t,now,sz){
  t.samples++;
  // Never commit a scroll to an intermediate keyboard size. A real small
  // viewport still settles, even if Android never emits a second resize.
- const hold=sz.height<t.reference*.5?125:48;
+ if(t.confirming)return t.samples>=2;
+ // Shorten the quiet interval only after a sustained, decelerating pan.
+ // A single early resize or a stalled middle frame is not a landing.
+ const hold=splitViewport120(t.reference,sz)?250:sz.height<t.reference*.5?125:
+  t.shrunk&&t.kind==='focus'?(t.landed?42:t.openAtStart?48:96):48;
  return now>=t.earliest && t.samples>=3 && now-t.still>=hold;
 }
 function viewport115(){
  const v=window.visualViewport,offset=v?.offsetTop||0;
  const height=Math.min(innerHeight-offset,v?.height||innerHeight);
- return {height,offset,key:[height,offset,innerWidth,innerHeight,scrollY].map(Math.round).join('/')};
+ return {height,offset,layout:innerHeight,key:[height,offset,innerWidth,innerHeight,scrollY].map(Math.round).join('/')};
+}
+// A resizing WebView can briefly subtract the same inset twice. Compare
+// independent layout/visual sizes, not a presumed keyboard height. A lasting
+// split is a valid small viewport, handled by the normal stability gate.
+function splitViewport120(reference,sz){
+ const inset=reference-sz.layout;
+ return inset>reference*.1&&Math.abs(sz.layout-sz.offset-sz.height-inset)<=2;
 }
 function safeArea115(row,sz,z){
  const shell=row.closest('.editor-shell'),box=row.getBoundingClientRect();
@@ -90,10 +101,11 @@ function scrollPlan115(t,area,z){
   if(point)rect=point;
   else if(rect.bottom-rect.top>span)rect=t.field.getBoundingClientRect();
   if(t.kind==='input'){
-   mode='smart';const pad=Math.min(10*z,Math.max(0,(span-(rect.bottom-rect.top))/2));
-   area={top:area.top+pad,bottom:area.bottom-pad};
+   mode='smart';
   }
  }
+ // A neighbor or gap may influence a necessary move, never initiate one.
+ if(mode==='smart'&&rect.top>=area.top-1&&rect.bottom<=area.bottom+1)return 0;
  if(mode==='top'||mode==='smart')lead=s.editorTopGapA6*z;
  if(mode==='smart'&&s.editorNeighborA6&&t.kind==='focus'){
   const prev=t.row.previousElementSibling;
@@ -105,94 +117,239 @@ function scrollPlan115(t,area,z){
  return target115(mode,area.top,area.bottom,rect,gap,lead);
 }
 const editorPosition115=(()=>{
- let job=null,watch=null,frame=0,contact=null,dragged=false,base=viewport115().height,composing=false;
+ let job=null,watch=null,frame=0,contact=null,dragged=false,base=viewport115().height,baseWidth=innerWidth,composing=false;
+ // A fixed bottom dock lives inside the already resized layout viewport.
+ // Do not apply the provisional duplicate visual inset a second time.
+ let splitSince=null,dockTimer=0;
+ function dockInset(){
+  const sz=viewport115(),now=performance.now();
+  if(innerWidth===baseWidth&&splitViewport120(base,sz)){
+   splitSince??=now;
+   if(now-splitSince<250){
+    if(!dockTimer)dockTimer=setTimeout(()=>{
+     dockTimer=0;
+     if(view==='editor'&&!document.hidden&&!startupLocked39)scheduleDock46();
+    },Math.ceil(250-(now-splitSince)));
+    return 0;
+   }
+  }else resetSplit();
+  return Math.max(0,sz.layout-sz.height-sz.offset);
+ }
+ function resetSplit(){splitSince=null;if(dockTimer)clearTimeout(dockTimer);dockTimer=0}
  const isField=e=>e?.matches?.('.journal-line textarea[data-index],.journal-line [contenteditable=true][data-index]');
  const live=t=>job===t&&view==='editor'&&!document.hidden&&!startupLocked39&&t.row.isConnected&&state.settings.editorLocateA2!=='off'&&
   (t.kind==='append'||(t.field===document.activeElement&&t.field.isConnected));
- const log=(t,stage,data={})=>{if(typeof detail885==='function')detail885('editor','editor-locate115',{stage,task:t.serial,kind:t.kind,...data})};
+ const log=(t,stage,data={})=>{if(typeof detail885==='function')detail885('editor','editor-locate117',{stage,task:t.serial,kind:t.kind,...data})};
  function stop(reason='cancel'){
   if(reason!=='finish')watch=null;
   if(frame)cancelAnimationFrame(frame);frame=0;
   if(job)log(job,reason,{durationMs:Math.round(performance.now()-job.start),placementMoves:job.moves,appReversals:job.reversals});
   job=null;
  }
- function queue(t){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(job!==t)return;if(!live(t)){stop();return}tick(t,performance.now())})}
+ function queue(t){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(job!==t)return;if(!live(t)){stop('inactive');return}tick(t,performance.now())})}
+ // A request owns its geometry until focus, manual intent or viewport changes.
+ // External scroll is observed, never counted as an application placement.
+ let writer121=null;
+ function write(t,to){
+  writer121=t.serial;
+  try{window.scrollTo({top:to,behavior:'instant'})}finally{writer121=null}
+  t.last=scrollY;
+  log(t,'write',{targetY:Math.round(to),actualY:Math.round(t.last)});
+ }
+ function place(t,to,smooth,area,sz,now){
+  const from=scrollY,delta=to-from,dir=Math.sign(delta);
+  if(t.direction&&dir!==t.direction)t.reversals++;
+  t.direction=dir;t.moves++;
+  log(t,'move',{delta:Math.round(delta),height:Math.round(sz.height),smooth});
+  if(smooth)t.motion={from,to,at:now,duration:Math.min(230,115+Math.abs(delta)*.23),
+   top:area.top,bottom:area.bottom,anchor:area.box.top+from,height:area.box.bottom-area.box.top};
+  else write(t,to);
+ }
  function tick(t,now){
-  if(now-t.start>1250){stop('finish');return}
-  const sz=viewport115();
-  if(t.motion){
-   const m=t.motion;
-   if(Math.abs(scrollY-m.last)>3){stop();return}
-   const u=Math.min(1,(now-m.at)/m.duration);
-   m.last=m.from+(m.to-m.from)*(1-(1-u)**3);
-   window.scrollTo({top:m.last,behavior:'instant'});
-   if(u>=1){t.motion=null;t.check=true;t.key=null}
-   queue(t);return;
+  if(now-t.start>1500){stop('timeout');return}
+  const sz=viewport115(),z=Number(state.settings.uiZoom)/100||1;
+  const external=Math.abs(scrollY-t.last)>2;
+  const split=splitViewport120(t.reference,sz);
+  const changed=sz.height!==t.h||sz.offset!==t.offset||innerWidth!==t.width||sz.layout!==t.layout;
+  if(split)t.awaitPan=true;
+  if(changed||external){
+   t.confirming=false;
+   if(changed){t.panRun=0;t.openAtStart=false;t.landed=false}
+   if(external){
+    const dy=scrollY-t.last;
+    t.panRun=dy*t.previousPan>0?t.panRun+1:1;
+    t.landed=t.panRun>=3&&Math.abs(dy)<=10&&Math.abs(dy)<Math.abs(t.previousPan);
+    t.previousPan=dy;
+   }
   }
-  if(!settled115(t,now,sz)){queue(t);return}
-  const z=Number(state.settings.uiZoom)/100||1;
+  if(changed||external){
+   if(t.shrunk&&sz.height>=t.reference*.96&&t.kind!=='append'){stop('keyboard-close');return}
+   // Do not compare an intermediate visual height with a subsequent real
+   // viewport. That would turn the opening animation into a false close.
+   if(!split&&sz.height!==t.reliable){
+    t.closing=sz.height>t.reliable+1&&t.shrunk&&t.reliable>=t.reference*.5;
+    t.reliable=sz.height;
+   }
+   t.layout=sz.layout;
+   if(external)t.awaitPan=true;
+   t.h=sz.height;t.offset=sz.offset;t.width=innerWidth;
+   if(sz.height<t.reference*.9){t.shrunk=true;t.earliest=0}
+   t.last=scrollY;t.motion=null;t.key=null;t.inspect=true;
+   log(t,external?'external-pan':'viewport',{height:Math.round(sz.height),
+    phase:split?'split':t.closing?'closing':t.shrunk?'opening':'full',y:Math.round(scrollY)});
+  }
+  const settled=settled115(t,now,sz);
+  if(settled&&!t.ready){t.ready=true;log(t,'stable',{waitMs:Math.round(now-t.start),height:Math.round(sz.height)})}
+  if(!settled&&(split||(!t.inspect&&!t.motion))){queue(t);return}
+  t.inspect=false;
   syncDock46Now();
   const area=safeArea115(t.row,sz,z);
-  if(!area){stop('finish');return}
-  // Verify only true clipping, never center a second time for subpixel drift.
-  const delta=scrollPlan115(t.check&&t.field?{...t,kind:'input'}:t,area,z);
-  const root=document.scrollingElement,from=scrollY,to=Math.max(0,Math.min(root.scrollHeight-root.clientHeight,from+delta));
-  const distance=to-from;
-  if(!Number.isFinite(distance)||Math.abs(distance)<(t.check?12:2)||t.moves>=2){stop('finish');return}
-  const dir=Math.sign(distance);if(t.direction&&t.direction!==dir)t.reversals++;
-  t.direction=dir;t.moves++;
-  const smooth=t.moves===1&&t.kind!=='input'&&state.settings.editorSmoothA2&&motion20();
-  log(t,'move',{delta:Math.round(distance),height:Math.round(sz.height),smooth});
-  if(smooth)t.motion={from,to,last:from,at:now,duration:Math.min(230,115+Math.abs(distance)*.23)};
-  else{window.scrollTo({top:to,behavior:'instant'});t.check=true;t.key=null}
-  queue(t);
+  if(!area){queue(t);return}
+  const {top,bottom,box}=area;
+  const root=document.scrollingElement,from=scrollY;
+  const clamp=y=>Math.max(0,Math.min(root.scrollHeight-root.clientHeight,y));
+  if(t.motion){
+   const m=t.motion;
+   // A pin transition or reflow can change geometry without any resize event.
+   if(Math.abs(top-m.top)>2||Math.abs(bottom-m.bottom)>2||
+     Math.abs(box.top+from-m.anchor)>2||Math.abs(box.bottom-box.top-m.height)>2){
+    t.motion=null;t.key=null;t.inspect=true;log(t,'reflow');queue(t);return;
+   }
+   const u=Math.min(1,(now-m.at)/m.duration);
+   const next=clamp(m.from+(m.to-m.from)*(1-(1-u)**3));
+   if(Math.abs(next-from)>=.5||(u===1&&next!==from))write(t,next);
+   if(u>=1){
+    t.motion=null;
+    // The next frame must remeasure the final row. Do not count our own
+    // interpolation as a new IME resize or wait through a second pan gate.
+    t.confirming=true;t.key=viewport115().key;t.samples=1;
+   }
+   queue(t);return;
+  }
+  const smart=state.settings.editorLocateA2==='smart'||t.kind==='input';
+  if(!settled){
+   // No predicted keyboard height. Rescue an actually clipped row/caret only;
+   // never use a transient collapsed viewport as a centering target.
+   if(!t.closing&&t.field&&sz.height>=t.reference*.5&&(smart||t.shrunk||external||sz.offset)){
+    const r=box.bottom-box.top>bottom-top?caret115(t.field):box;
+    if(r){
+     const hidden=r.bottom<=top||r.top>=bottom;
+     const delta=r.top<top-1?r.top-top:r.bottom>bottom+1?r.bottom-bottom:0;
+     // A lower-edge rescue races WebView's continuing visibility pan.
+     // Yield that edge until stable; keep immediate rescue above the sticky
+     // header and normal smart placement on an unambiguous resize.
+     const yieldLower=t.kind==='focus'&&t.shrunk&&delta>0&&t.awaitPan;
+     // Until the first resize, a partially visible row at the top is
+     // still readable. A fully hidden row never waits for keyboard startup.
+     const beforeResize=t.kind==='focus'&&!t.shrunk&&!external&&!hidden&&delta<0;
+     if(!beforeResize&&!yieldLower&&delta&&(smart||hidden&&external)&&(!t.rescued||external||hidden)&&t.moves<4){
+      const to=clamp(from+(smart&&delta<0&&state.settings.editorNeighborA6?scrollPlan115(t,area,z):delta));
+      if(Math.abs(to-from)>1){place(t,to,false,area,sz,now);t.rescued=true;t.key=null}
+     }
+    }
+   }
+   queue(t);return;
+  }
+  if(t.closing){stop('keyboard-growth');return}
+  if(t.kind==='focus'&&t.moves&&!smart&&box.bottom-box.top>bottom-top){
+   const point=caret115(t.field);
+   if(point&&point.top>=top&&point.bottom<=bottom){stop('finish');return}
+  }
+  const delta=scrollPlan115(t,area,z),to=clamp(from+delta);
+  if(!Number.isFinite(to)||Math.abs(to-from)<1.5||t.moves>=4){
+   if(t.kind==='focus')watch={field:t.field,h:sz.height,offset:sz.offset,until:t.until??t.start+1100};
+   stop('finish');return;
+  }
+  const smooth=!t.moves&&t.kind!=='input'&&state.settings.editorSmoothA2&&motion20();
+  place(t,to,smooth,area,sz,now);t.key=null;queue(t);
  }
  function begin(kind,field,row){
   if(view!=='editor'||!row||!row.isConnected||document.hidden||startupLocked39||state.settings.editorLocateA2==='off')return;
-  if(job?.field===field&&field&&(kind==='input'&&['focus','input'].includes(job.kind)||kind==='focus'&&job.kind==='focus'&&performance.now()-job.start<260))return;
-  stop();const now=performance.now(),h=viewport115().height;
-  const wait=kind==='focus'&&h>=base*.9?215:kind==='append'?75:0;
-  if(kind==='focus'&&h>=base*.9)watch={field,h,until:now+850};
-  const t=job={kind,field,row,start:now,serial:++locateGeneration104,reference:Math.max(base,h),earliest:now+wait,moves:0,reversals:0};
+  if(job?.field===field&&field){
+   if(kind==='input'){
+    // Preserve pending focus intent, but never restart an unchanged trajectory per keystroke.
+    job.inspect=true;return;
+   }
+   if(kind==='focus'&&job.kind==='focus')return;
+  }
+  stop('superseded');
+  const now=performance.now(),sz=viewport115(),h=sz.height;
+  const shrunk=h<base*.9;
+  const touch=window.matchMedia?.('(pointer:coarse)').matches;
+  const wait=kind==='focus'&&!shrunk?(touch?420:215):kind==='append'?75:0;
+  const t=job={kind,field,row,start:now,serial:++locateGeneration104,reference:Math.max(base,h),
+   openAtStart:shrunk&&!splitViewport120(base,sz),layout:sz.layout,reliable:splitViewport120(base,sz)?base:h,awaitPan:splitViewport120(base,sz),
+   earliest:now+wait,moves:0,reversals:0,h,offset:sz.offset,width:innerWidth,last:scrollY,shrunk,inspect:true};
   log(t,kind==='append'?'append':'start');queue(t);
  }
  function resize(){
   const sz=viewport115(),field=document.activeElement;
-  if(!isField(field)&&!job){base=sz.height;return}
-  if(!job){
-   if(watch&&performance.now()<watch.until&&watch.field===field&&sz.height<watch.h*.85){
-    watch=null;begin('focus',field,field.closest('.journal-line'));
+  // A keyboard may resize the window before focusin or between two rows.
+  if(!splitViewport120(base,sz)||innerWidth!==baseWidth)resetSplit();
+  if(innerWidth!==baseWidth){baseWidth=innerWidth;base=sz.height;if(job){job.reference=base;job.shrunk=false;job.reliable=base;job.closing=false;job.earliest=0}}
+  else base=Math.max(base,sz.height);
+  if(!isField(field)&&!job)return;
+  if(job){
+   const t=job;
+   t.inspect=true;
+   // A pan can be delivered with resize before even the first rAF. Hand the
+   // existing focus job one early inspection, never spawn a second writer.
+   if(!t.panChecked&&t.kind==='focus'&&!contact&&!dragged&&live(t)&&
+      scrollY>t.last+2&&sz.height<t.h&&!splitViewport120(t.reference,sz)){
+    t.panChecked=true;
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;tick(t,performance.now());return;
    }
-   return;
+   queue(t);return;
   }
-  const t=job;
-  if(t.kind!=='append'&&t.shrunk&&sz.height>=t.reference*.96){stop('keyboard-close');return}
-  if(sz.height<t.reference*.9){watch=null;t.shrunk=true;t.earliest=0}
-  t.key=null;t.motion=null;t.check=t.moves>0;queue(t);
+  if(!watch)return;
+  if(performance.now()>=watch.until||watch.field!==field||sz.height>watch.h+2){watch=null;return}
+  if(sz.height<watch.h-2||sz.offset!==watch.offset){
+   const until=watch.until;
+   begin('focus',field,field.closest('.journal-line'));
+   if(job)job.until=until;
+  }
  }
  function edit(e){if(isField(e.target)&&!composing&&!e.isComposing)begin('input',e.target,e.target.closest('.journal-line'))}
  app.addEventListener('focusin',e=>{if(isField(e.target)&&!dragged)begin('focus',e.target,e.target.closest('.journal-line'))});
- app.addEventListener('focusout',e=>{if(job?.field===e.target||watch?.field===e.target)stop();composing=false});
+ app.addEventListener('focusout',e=>{if(job?.field===e.target||watch?.field===e.target)stop('blur');composing=false});
  app.addEventListener('click',e=>{const f=e.target.closest?.('[data-index]');if(!dragged&&f===document.activeElement&&isField(f))begin('focus',f,f.closest('.journal-line'))},true);
  app.addEventListener('input',edit);
+ document.addEventListener('selectionchange',()=>{
+  const f=job?.field||watch?.field;
+  if(!f||composing||f!==document.activeElement)return;
+  const range=f.isContentEditable?getSelection():null;
+  if(range?.isCollapsed===false&&f.contains(range.anchorNode)&&f.contains(range.focusNode)||
+     f.tagName==='TEXTAREA'&&f.selectionStart!==f.selectionEnd)stop('selection');
+ });
  app.addEventListener('compositionstart',()=>{composing=true});
  app.addEventListener('compositionend',e=>{composing=false;edit(e)});
- window.addEventListener('pointerdown',e=>{stop();dragged=false;contact={x:e.clientX,y:e.clientY}},true);
- window.addEventListener('pointermove',e=>{if(contact&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>6){dragged=true;contact=null;stop()}},{passive:true,capture:true});
+ window.addEventListener('pointerdown',e=>{stop('pointer');dragged=false;contact={x:e.clientX,y:e.clientY}},true);
+ window.addEventListener('pointermove',e=>{if(contact&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>6){dragged=true;contact=null;stop('drag')}},{passive:true,capture:true});
  window.addEventListener('pointerup',()=>{contact=null},true);
- window.addEventListener('pointercancel',()=>{contact=null;dragged=true;stop()},true);
- window.addEventListener('wheel',()=>stop(),{capture:true,passive:true});
+ window.addEventListener('pointercancel',()=>{contact=null;dragged=true;stop('cancel-pointer')},true);
+ window.addEventListener('touchmove',()=>{if(job||watch)stop('touch')},{capture:true,passive:true});
+ window.addEventListener('wheel',()=>stop('wheel'),{capture:true,passive:true});
  window.addEventListener('resize',resize,{passive:true});
  window.visualViewport?.addEventListener('resize',resize,{passive:true});
- window.addEventListener('pagehide',()=>stop());
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {stop,append:row=>begin('append',null,row)};
+ window.visualViewport?.addEventListener('scroll',resize,{passive:true});
+ window.addEventListener('pagehide',()=>{resetSplit();stop('pagehide')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSplit();stop('hidden')}});
+ return {stop,dockInset,get writer(){return writer121},get active(){return !!job},append:row=>begin('append',null,row)};
 })();
 function newRowAnchor104(){editorPosition115.stop();return {y:scrollY}}
 function newRowLocate104(origin,index){
  const row=app.querySelector('.editor-shell .journal-line[data-line="'+index+'"]');
  if(!row||view!=='editor')return;
- if(origin&&Math.abs(scrollY-origin.y)>1)window.scrollTo({top:origin.y,behavior:'instant'});
- if(state.settings.editorLocateA2!=='off'&&motion20()&&state.settings.editorSmoothA2&&row.animate)row.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:165,easing:'ease-out'});
+ if(state.settings.editorLocateA2==='off')return;
+ if(motion20()&&state.settings.editorSmoothA2&&row.animate){
+  const frames=[{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}];
+  if(state.settings.motion62){
+   // Opacity only: translated rows feed transient geometry back to scrollPlan115.
+   const a=watch116(row.animate([{opacity:.32},{opacity:1}],timing62('row')));
+   a.id='append118';
+  }
+  else row.animate(frames,{duration:165,easing:'ease-out'});
+ }
  editorPosition115.append(row);
 }

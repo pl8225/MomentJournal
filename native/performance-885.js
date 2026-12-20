@@ -120,12 +120,116 @@ function routeAnimation885(e){
  if(r.css.length<16)r.css.push({type:e.type,at:now885(),part:e.target.matches('.nav-slide43')?'rail':'page'});
  else r.omittedCss=(r.omittedCss||0)+1;
 }
+// Only deep/editor-targeted sessions. Coordinates are CSS px except explicit
+// Android Px values. Never export an argument, selector, URL or raw stack.
+let stopIme118=null;
+function observeIme118(){
+ let frame=0,timer=0,serial=0,closed=false;
+ let samples=0,lastSample=-Infinity,pending=false,deferred=null,stackTask=null;
+ const undo=[],v=window.visualViewport;
+ const live=()=>!closed&&live885()&&deep885('editor')&&view==='editor'&&!overlay.childElementCount;
+ const field=()=>live()&&document.activeElement?.closest('.journal-line');
+ const round=x=>Number.isFinite(x)?Math.round(x):null;
+ function read(stage){
+  const row=field();if(!row)return;
+  const rect=row.getBoundingClientRect(),shell=row.closest('.editor-shell');
+  if(!shell)return;
+  const bar=shell.querySelector('.editbar')?.getBoundingClientRect();
+  const dock=shell.querySelector('.dock46,.v12-toolbar')?.getBoundingClientRect();
+  const area=safeArea115(row,viewport115(),Number(state.settings.uiZoom)/100||1);
+  const active=document.activeElement;
+  // A textarea mirror is only appropriate at rest. Do not create probes
+  // while typing or move the selection to read it.
+  const caret=area&&active.isContentEditable?caret115(active):
+   area&&stage==='quiet'&&active.tagName==='TEXTAREA'&&rect.height>area.bottom-area.top?caret115(active):null;
+  detail885('editor','ime118',{stage,serial,
+   usableTop:round(area?.top),usableBottom:round(area?.bottom),
+   rowVisible:area?rect.top>=area.top-1&&rect.bottom<=area.bottom+1:null,
+   caretVisible:caret?caret.top>=area.top-1&&caret.bottom<=area.bottom+1:null,off:state.settings.editorLocateA2==='off',
+   y:round(scrollY),inner:innerHeight,vh:round(v?.height),offset:round(v?.offsetTop),
+   rowTop:round(rect.top),rowBottom:round(rect.bottom),shellTop:round(shell.getBoundingClientRect().top),
+   header:round(bar?.bottom),dockTop:round(dock?.top),dockBottom:round(dock?.bottom),
+   rootAnchor:getComputedStyle(document.scrollingElement).overflowAnchor==='none'?0:1});
+ }
+ function nativeWindow(stage){
+  const session=sample885,token=serial;
+  if(!field()||!window.MJSecurityNative?.safeInsets)return;
+  const start=performance.now(),progress=stage==='insets-sample';
+  if(pending){
+   if(!progress||!deferred)deferred={stage,token,session};
+   return;
+  }
+  if(progress){
+   // Event-driven snapshots only. Bound bridge traffic and discard late replies.
+   if(samples>=12||start-lastSample<40)return;
+   lastSample=start;samples++;
+  }
+  pending=true;
+  Promise.resolve().then(()=>field()&&session===sample885&&token===serial?window.MJSecurityNative.safeInsets():null).then(r=>{
+   if(!field()||session!==sample885||token!==serial)return;
+   const metrics={bridgeMs:round(performance.now()-start)};
+   for(const key of ['parentBottomPx','parentHeightPx','webScrollPx','webHeightPx','decorHeightPx','ime','imeBottomPx','softInputMode','webY','decorY','density','top','bottom'])
+    if(Number.isFinite(r?.[key])||typeof r?.[key]==='boolean')metrics[key]=r[key];
+   detail885('editor','ime118',{stage,serial,...metrics});
+  }).catch(()=>{}).finally(()=>{
+   pending=false;
+   const q=deferred;deferred=null;
+   if(q&&q.session===sample885&&q.token===serial)nativeWindow(q.stage);
+  });
+ }
+ function queue(e){
+  if(!field())return;
+  if(!frame)frame=requestAnimationFrame(()=>{
+   frame=0;read(e.type==='scroll'?'scroll':'layout');
+   if(e.type!=='focus')nativeWindow('insets-sample');
+  });
+  clearTimeout(timer);timer=setTimeout(()=>{read('quiet');nativeWindow('insets-end')},135);
+ }
+ function end(){
+  serial++;samples=0;deferred=null;stackTask=null;lastSample=-Infinity;clearTimeout(timer);cancelAnimationFrame(frame);frame=0;observer?.disconnect();
+ }
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>queue({type:'layout'})):null;
+ function focus(){
+  end();const row=field();if(!row)return;
+  read('focus');nativeWindow('insets-start');queue({type:'focus'});
+  observer?.observe(row);
+  for(const node of app.querySelectorAll('.editbar,.dock46,.v12-toolbar'))observer?.observe(node);
+ }
+ function listen(node,type,fn){
+  node?.addEventListener(type,fn,true);undo.push(()=>node?.removeEventListener(type,fn,true));
+ }
+ listen(app,'focusin',focus);listen(app,'focusout',end);
+ listen(window,'pagehide',end);listen(document,'visibilitychange',end);
+ for(const surface of [window,v])for(const type of ['resize','scroll'])listen(surface,type,queue);
+ for(const [host,key] of [[window,'scrollTo'],[window,'scrollBy'],[Element.prototype,'scrollIntoView']]){
+  const original=host[key];if(typeof original!=='function')continue;
+  const wrapped=function(...args){
+   const track=field();
+   if(track){
+    const task=editorPosition115.writer;
+    // The locator has one call site per interpolation. Keep all samples
+    // but walk its stack only once. Unknown writers still get full probes.
+    const stack=task&&task===stackTask?undefined:(new Error().stack||'').split('\n').slice(2,8)
+     .map(line=>line.match(/:(\d+):(\d+)\)?$/)?.slice(1).map(Number)).filter(Boolean);
+    if(task)stackTask=task;
+    detail885('editor','ime118',{stage:key,serial,task,stack,y:round(scrollY)});
+   }
+   const result=Reflect.apply(original,this,args);
+   if(track)queue({type:'scroll'});
+   return result;
+  };
+  host[key]=wrapped;undo.push(()=>{if(host[key]===wrapped)host[key]=original});
+ }
+ focus();
+ return ()=>{closed=true;end();for(const f of undo)f()};
+}
 function listeners885(on){
- if(enabled885('layout')){
+ stopIme118?.();stopIme118=on&&deep885('editor')?observeIme118():null;
+ if(!on||enabled885('layout')){
   for(const k of ['animationstart','animationend','animationcancel','transitionrun','transitioncancel','transitionend'])
    app[on?'addEventListener':'removeEventListener'](k,routeAnimation885,true);
  }
- if(!enabled885('touch'))return;
+ if(on&&!enabled885('touch'))return;
  for(const k of ['pointerdown','pointermove','pointerup','pointercancel'])window[on?'addEventListener':'removeEventListener'](k,pointer885,{capture:true,passive:true});
 }
 const setBase885=diagSet57,clearBase885=diagClear57,reportBase885=diagReport57;
@@ -145,8 +249,8 @@ function range885(data,limit,dropped){
 }
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
- r.schema='moment-journal.performance.v2';r.build='V115-B16';r.clock='performance.now relative ms';
- r.capabilities.animationEnd='CSS shell events; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
+ r.schema='moment-journal.performance.v2';r.build='V122';r.clock='performance.now relative ms';
+ r.capabilities.animationEnd='CSS shell and owned WAAPI route finish; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};
  for(const k of ['gestures','segments','frames','details','slowDetails95','slowSpans95']){

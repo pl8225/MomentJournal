@@ -1,0 +1,4 @@
+PASS normal anchor error px 0.046875
+PASS compact anchor error px 3.78125
+PASS large anchor error px 0.3125
+PASS grid anchor error px 0.0625

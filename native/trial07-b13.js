@@ -72,18 +72,42 @@ slideNav56=function(old,b){
  const n=nav55,style=state.settings.setNav43,line=style==='underline';
  if(!n?.isConnected||!old||!b||!n.clientHeight||!motion56())return;
  const duration=Math.min(540,Math.max(160,duration57()*(motionEnabled62()?1.8:1.25)));
- if(style==='minimal'){navAnim56?.cancel();navAnim56=b.animate([{opacity:.7},{opacity:1}],{duration,easing:'ease-out'});return}
+ if(style==='minimal'){
+  navAnim56?.cancel();n.querySelectorAll('.nav-indicator56').forEach(x=>x.remove());
+  n.classList.remove('moving56','moving65','line56');
+  const a=navAnim56=b.animate([{opacity:.7},{opacity:1}],{duration,easing:'ease-out'});
+  if(motionEnabled62())watch116(a);
+  a.onfinish=a.oncancel=()=>{if(navAnim56===a)navAnim56=null};return;
+ }
  const z=state.settings.uiZoom/100||1,nr=n.getBoundingClientRect(),prior=n.querySelector('.nav-indicator56[data-motion65]');
  const rect=r=>({left:(r.left-nr.left)/z+n.scrollLeft-n.clientLeft,top:(r.top-nr.top)/z+n.scrollTop-n.clientTop,width:r.width/z,height:r.height/z});
  const frame=el=>{const r=rect(el.getBoundingClientRect());return {left:r.left+(line?10:0),top:r.top+(line?r.height-3:0),width:Math.max(1,r.width-(line?20:0)),height:line?2:r.height}};
- const from=prior?rect(prior.getBoundingClientRect()):frame(old),to=frame(b),cs=getComputedStyle(b);
+ const flight=motionEnabled62()&&prior&&motionSample116(n,'topRail116');
+ const from=flight?.value??(prior?rect(prior.getBoundingClientRect()):frame(old)),to=frame(b),cs=getComputedStyle(b);
  const last=navAnim56;navAnim56=null;last?.cancel();n.querySelectorAll('.nav-indicator56').forEach(x=>x.remove());n.classList.remove('moving56','moving65','line56');
  if(!to.width||!to.height||!from.width||!from.height)return;
  const layer=document.createElement('span');layer.className='nav-indicator56';layer.dataset.motion65='';layer.setAttribute('aria-hidden','true');
  Object.assign(layer.style,{position:'absolute',pointerEvents:'none',zIndex:'0',left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px',boxSizing:'border-box',transformOrigin:'0 0',borderRadius:line?'3px':cs.borderRadius,background:line?'var(--sn-active)':'var(--sn-soft)',border:!line&&state.settings.setNavBorder43?'1px solid var(--sn-active)':'0'});
  n.append(layer);n.classList.add('moving56','moving65');n.classList.toggle('line56',line);
- const a=layer.animate([{transform:`translate3d(${from.left-to.left}px,${from.top-to.top}px,0) scale(${from.width/to.width},${from.height/to.height})`},{transform:'translate3d(0,0,0) scale(1,1)'}],{duration,easing:'cubic-bezier(.28,.72,.24,1)',fill:'both'});navAnim56=a;
- const clean=()=>{layer.remove();if(navAnim56===a){n.classList.remove('moving56','moving65','line56');navAnim56=null}};a.onfinish=a.oncancel=clean;
+ const a=motionEnabled62()?playPath116(n,'topRail116',from,to,flight?.velocity,'rail',r=>({
+  transform:'translate3d('+(r.left-to.left)+'px,'+(r.top-to.top)+'px,0) scale('+Math.max(.01,r.width/to.width)+','+Math.max(.01,r.height/to.height)+')'
+ }),layer):layer.animate([{transform:`translate3d(${from.left-to.left}px,${from.top-to.top}px,0) scale(${from.width/to.width},${from.height/to.height})`},{transform:'translate3d(0,0,0) scale(1,1)'}],{duration,easing:'cubic-bezier(.28,.72,.24,1)',fill:'both'});navAnim56=a;
+ // The animation promise resolves before the queued finish event. On an
+ // idle compositor a callback can lag the logical end by several frames.
+ let timer=0,disposed=false;
+ const clean=()=>{
+  if(disposed)return;
+  disposed=true;clearTimeout(timer);layer.remove();
+  if(navAnim56===a){n.classList.remove('moving56','moving65','line56');navAnim56=null}
+ };
+ a.finished.then(clean,clean);
+ // A backgrounded or idle timeline may not dispatch either event promptly.
+ // Finish only the original unpaused flight at its requested wall deadline.
+ timer=setTimeout(()=>{
+  if(navAnim56!==a||a.playState==='idle')return clean();
+  if(a.playState==='paused'||a.playbackRate!==1)return;
+  a.finish();clean();
+ },Math.ceil(a.effect.getTiming().duration));
 };
 const navCss86=document.createElement('style');navCss86.textContent=`:root #app .settings-nav.moving65>button{transition-property:color!important;box-shadow:none!important}:root #app .settings-nav.moving65:not(.line56)>button.on{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}:root #app .settings-nav.moving65:not(.line56)>button.on::before,:root #app .settings-nav.moving65:not(.line56)>button.on::after{visibility:hidden!important}:root #app .settings-nav>.nav-indicator56{pointer-events:none!important}`;document.head.append(navCss86);
 /* VIS-06/07: 12 theme aliases plus the existing six; follow mode is explicitly

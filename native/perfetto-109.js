@@ -7,6 +7,21 @@ const perfettoSpan109=new Set(['editorRows','editorMount','editorSplit','editorS
 // Use two midpoint uncertainty intervals to constrain a stable monotonic offset.
 // This is still an estimate; callback time is not display presentation time.
 function perfettoClock110(a,b){const base=Number(a?.monoNs);if(!Number.isFinite(base)||!Number.isFinite(a?.jsMs)||!Number.isFinite(a?.rttMs)||a.rttMs<0)return null;let lo=a.jsMs-a.rttMs/2,hi=a.jsMs+a.rttMs/2,method='start-midpoint';if(b&&Number.isFinite(Number(b.monoNs))&&Number(b.monoNs)>=base&&Number.isFinite(b.jsMs)&&Number.isFinite(b.rttMs)&&b.rttMs>=0){const center=b.jsMs-(Number(b.monoNs)-base)/1e6,l=center-b.rttMs/2,h=center+b.rttMs/2;if(Math.max(lo,l)<=Math.min(hi,h)){lo=Math.max(lo,l);hi=Math.min(hi,h);method='intersected-anchor-bounds'}}return {base,jsMs:(lo+hi)/2,uncertaintyMs:(hi-lo)/2,method}}
+function nativeQuality115(sessions,evicted=0){
+ const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+ const q={evictedSessions:count(evicted),timedOutSessions:0,bufferDrops:0,callbackDrops:0,rows:0,validTotal:0,validGpu:0};
+ for(const {stop} of sessions){
+  if(!stop)continue;
+  q.timedOutSessions+=Number(stop.timedOut===true);
+  q.bufferDrops+=count(stop.dropped);q.callbackDrops+=count(stop.callbackDrops);
+  for(const f of stop.frames||[]){
+   q.rows++;
+   if(Number.isFinite(f.totalNs)&&f.totalNs>=0)q.validTotal++;
+   if(Number.isFinite(f.gpuNs)&&f.gpuNs>=0)q.validGpu++;
+  }
+ }
+ return q;
+}
 function perfettoTimeline109(report,nativeSessions=[]){
  const traceEvents=[],limit=60000;let omitted=0;
  const tracks={1:'Operations (JS)',2:'Long tasks (JS)',3:'Active rAF intervals (not display FPS)',4:'Interaction lifecycle (JS)',5:'Editor positioning (JS)',6:'Sampling segments',7:'Background work (JS)',8:'Native correlation anchors',9:'App window frame metrics (callback time)',10:'Other probes (JS)'};
@@ -22,15 +37,26 @@ function perfettoTimeline109(report,nativeSessions=[]){
  for(const r of report.longTasks||[])slice(2,'Long task',r.start,r.durationMs);
  for(const r of report.frames||[])count(3,'rAF interval ms',r.at,r.interval);
  for(const r of report.lifecycle96?.rows||[])slice(4,perfettoLife109.has(r.kind)?r.kind:'interaction',r.start,r.durationMs);
- for(const r of report.details||[]){const editor=r.name==='editor-locate115'||r.name==='editor-locate106',tid=editor?5:10;const scope=perfettoScopes109.has(r.scope)?r.scope:'other';if(editor){const allowed=['guard','move','finish','start','check','cancel','summary','verify','settle','placement','observe','keyboard-close','append'];const name='editor locate '+(allowed.includes(r.stage)?r.stage:'event');instant(tid,name,r.at);for(const k of ['hiddenPx','occludedMs','guardMoves','placementMoves','observedReversals','appReversals','maxHiddenPx','observedFullMs','fullEpisodes','durationMs'])count(tid,k,r.at,r[k]);}else if(valid(r.durationMs)&&r.durationMs>0)slice(tid,scope+' probe',r.at,r.durationMs);else instant(tid,scope+' probe',r.at);}
+ for(const r of report.details||[]){const editor=/^editor-locate11[567]$/.test(r.name)||r.name==='editor-locate106',tid=editor?5:10;const scope=perfettoScopes109.has(r.scope)?r.scope:'other';if(editor){const allowed=['guard','move','finish','start','check','cancel','summary','verify','settle','placement','observe','keyboard-close','append'];const name='editor locate '+(allowed.includes(r.stage)?r.stage:'event');instant(tid,name,r.at);for(const k of ['hiddenPx','occludedMs','guardMoves','placementMoves','observedReversals','appReversals','maxHiddenPx','observedFullMs','fullEpisodes','durationMs'])count(tid,k,r.at,r[k]);}else if(valid(r.durationMs)&&r.durationMs>0)slice(tid,scope+' probe',r.at,r.durationMs);else instant(tid,scope+' probe',r.at);}
  for(const r of report.segments||[])slice(6,'Sampling segment',r.start,r.end-r.start);
  for(const r of report.backgroundWork||[])slice(7,perfettoSpan109.has(r.name)?r.name:'background work',r.start,r.durationMs);
  for(const session of nativeSessions){const a=session.start,b=session.stop;for(const point of [a,b])if(point){instant(8,/^MJ109\.[a-f0-9]{16}\.(start|stop)$/.test(point.marker)?point.marker:'Native clock anchor',point.jsMs);count(8,'Bridge roundtrip ms',point.jsMs,point.rttMs)}if(!a||!b)continue;const clock=perfettoClock110(a,b);if(!clock)continue;for(const f of b.frames||[]){const t=clock.jsMs+(Number(f.observedMonoNs)-clock.base)/1e6;if(!valid(t))continue;for(const [key,name] of [['totalNs','Total'],['layoutNs','Layout'],['drawNs','Draw'],['syncNs','Sync'],['swapNs','Swap'],['gpuNs','GPU']])if(Number.isFinite(f[key])&&f[key]>=0)count(9,name+' duration ms',t,f[key]/1e6);}}
- return {traceEvents,displayTimeUnit:'ms',metadata:{format:'Chrome Trace Event JSON; Perfetto-compatible',build:'V115-B16',clock:'relative JS performance.now; native callback time estimated using bounded bridge anchors, not display presentation',omittedEvents:omitted,nativeClockEstimates:nativeSessions.map(s=>perfettoClock110(s.start,s.stop)).filter(Boolean).map(({jsMs,uncertaintyMs,method})=>({jsMs,uncertaintyMs,method})),nativeAnchors:nativeSessions.flatMap(s=>[s.start,s.stop].filter(Boolean).map(a=>({marker:a.marker,bootNs:a.bootNs,monoNs:a.monoNs,jsMs:a.jsMs,rttMs:a.rttMs,traceEnabled:a.traceEnabled}))),sourceBufferDrops:Object.fromEntries(Object.entries(report.buffers||{}).filter(([,v])=>Number.isFinite(v.dropped)).map(([k,v])=>[k,v.dropped]))}};
+ return {traceEvents,displayTimeUnit:'ms',metadata:{format:'Chrome Trace Event JSON; Perfetto-compatible',build:'V122',clock:'relative JS performance.now; native callback time estimated using bounded bridge anchors, not display presentation',omittedEvents:omitted,nativeQuality:nativeQuality115(nativeSessions,report.perfetto109?.droppedSessions),nativeClockEstimates:nativeSessions.map(s=>perfettoClock110(s.start,s.stop)).filter(Boolean).map(({jsMs,uncertaintyMs,method})=>({jsMs,uncertaintyMs,method})),nativeAnchors:nativeSessions.flatMap(s=>[s.start,s.stop].filter(Boolean).map(a=>({marker:a.marker,bootNs:a.bootNs,monoNs:a.monoNs,jsMs:a.jsMs,rttMs:a.rttMs,traceEnabled:a.traceEnabled}))),sourceBufferDrops:Object.fromEntries(Object.entries(report.buffers||{}).filter(([,v])=>Number.isFinite(v.dropped)).map(([k,v])=>[k,v.dropped]))}};
 }
 // Native window metrics: explicit, session-only. Serialize bridge commands and fence stale completions.
 let perfettoSummaryCache109=null;
-function perfettoSummary109(){const key=perfettoResults109.at(-1);if(perfettoSummaryCache109?.key===key&&perfettoSummaryCache109?.length===perfettoResults109.length)return perfettoSummaryCache109;const frames=perfettoResults109.flatMap(s=>s.stop.frames),times=frames.map(f=>f.totalNs/1e6).filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b);return perfettoSummaryCache109={key,length:perfettoResults109.length,count:frames.length,p95:times.length?times[Math.ceil(times.length*.95)-1]:null,drops:perfettoResults109.reduce((n,s)=>n+s.stop.dropped+s.stop.callbackDrops,0)}}
+function perfettoSummary109(){
+ const key=perfettoResults109.at(-1);
+ if(perfettoSummaryCache109?.key===key&&perfettoSummaryCache109?.length===perfettoResults109.length)return perfettoSummaryCache109;
+ const q=nativeQuality115(perfettoResults109,perfettoDropped109);
+ const frames=perfettoResults109.flatMap(s=>s.stop.frames);
+ const p95=field=>{
+  const xs=frames.map(f=>f[field]).filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b);
+  return xs.length?xs[Math.ceil(xs.length*.95)-1]/1e6:null;
+ };
+ return perfettoSummaryCache109={key,length:perfettoResults109.length,count:q.rows,p95:p95('totalNs'),gpu:p95('gpuNs'),
+  drops:q.bufferDrops+q.callbackDrops,partial:!!(q.evictedSessions||q.timedOutSessions||q.bufferDrops||q.callbackDrops||q.rows!==q.validTotal)};
+}
 let perfettoEnabled109=false,perfettoGeneration109=0,perfettoQueue109=Promise.resolve(),perfettoActive109=null,perfettoResults109=[],perfettoStatus109='idle',perfettoDropped109=0;
 function perfettoBridge109(){return window.MJPerfettoNative||null}
 function perfettoEnqueue109(fn){perfettoQueue109=perfettoQueue109.then(fn,fn).catch(()=>{});return perfettoQueue109}
