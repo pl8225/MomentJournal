@@ -1,5 +1,6 @@
 /* Condensed, source-grounded historical release notes; independent candidate line. */
 const changelog81=[
+ ["V123","1.0",{"zh-CN":["更新检查测试版；调整备注样式和采样箭头。"],"zh-TW":["更新檢查測試版；調整備註樣式與取樣箭頭。"],"en":["Update-check test build; note styles and sampling arrow."],"ja":["更新確認テスト版。メモ表示と矢印を調整。"]}],
  ["V122","1.26.10",{"zh-CN":["统一更新日志和性能采样箭头，优化备注胶囊与采样选项圆角。","新增 GitHub 版本检查与更新提醒。"],"zh-TW":["統一更新日誌與效能取樣箭頭，改善備註膠囊與選項圓角。","新增 GitHub 版本檢查與更新提醒。"],"en":["Refined disclosure arrows, note chips and sampling controls.","Added GitHub release checks and update reminders."],"ja":["展開矢印、メモチップ、計測項目の角丸を改善。","GitHub の更新確認と通知を追加。"]}],
  ["V121","1.26.9",{"zh-CN":["改进键盘展开时的定位响应、编辑进出动画和页面渲染。"],"zh-TW":["改善鍵盤展開時的定位反應、進出編輯器的動畫與頁面繪製。"],"en":["Improved keyboard positioning, transitions into and out of the editor, and page rendering."],"ja":["キーボード表示時の位置調整、編集画面への出入りのアニメーション、ページの描画を改善しました。"]}],
  ["V120","1.26.8",{"zh-CN":["减少输入法展开时编辑行重复定位。改善工具栏横滑响应和中篇记录打开速度。"],"zh-TW":["減少鍵盤展開時編輯列重複定位。改善工具列的滑動反應與中篇記錄開啟速度。"],"en":["Reduced competing scroll adjustments as the keyboard opens. Improved toolbar swipes and opening medium-length entries."],"ja":["キーボード表示時の編集行の重複した位置調整を抑えました。ツールバーの横スクロールと中程度の長さの記録の表示を改善しました。"]}],

@@ -18,12 +18,12 @@ test('V111 rendering preference defaults smart, validates enum, restores only th
  assert.match(v,/if\(!save\(\)\)\{state\.settings\.virtualMode100=old;select.value=old;toast/);
 });
 test('V111 new release identity and original-signed artifact align',()=>{
- const wf=read('.github/workflows/android.yml'),sh=read('scripts/build-gh-v122.sh'),g=read('android/app/build.gradle');
- assert.match(wf,/tags: \['v1\.26\.10'\]/);
- assert.match(wf,/name: MomentJournal-1\.26\.10-original-signed/);
- assert.match(g,/versionCode 122/);assert.match(g,/versionName "1\.26\.10"/);
- assert.match(sh,/versionCode='122' versionName='1\.26\.10'/);
+ const wf=read('.github/workflows/android.yml'),sh=read('scripts/build-gh-v123.sh'),g=read('android/app/build.gradle');
+ assert.match(wf,/tags: \['test-v123'\]/);
+ assert.match(wf,/name: MomentJournal-1\.0-original-signed/);
+ assert.match(g,/versionCode 123/);assert.match(g,/versionName "1\.0"/);
+ assert.match(sh,/versionCode='123' versionName='1\.0'/);
  assert.match(sh,/d74868f7242a1fdb915eb672bd4fc196bbf9f73cd49ad73fdbfdeb57d90c6023/);
 });
 
-test('V111 layout and probe guards retain fallback and reject virtual DOM in legacy cache',()=>{const v=read('native/virtual-98.js'),l=read('native/lifecycle-96.js');assert.match(v,/virtualHasDOM101\(recordList95\(\)\)/);assert.match(v,/gridHeightTrial01!=='row'/);assert.match(v,/virtualLogical101/);assert.match(l,/lifeScrollBatch101/);assert.match(l,/scrollSampling101/);assert.match(read('native/performance-885.js'),/r\.build='V122'/);});
+test('V111 layout and probe guards retain fallback and reject virtual DOM in legacy cache',()=>{const v=read('native/virtual-98.js'),l=read('native/lifecycle-96.js');assert.match(v,/virtualHasDOM101\(recordList95\(\)\)/);assert.match(v,/gridHeightTrial01!=='row'/);assert.match(v,/virtualLogical101/);assert.match(l,/lifeScrollBatch101/);assert.match(l,/scrollSampling101/);assert.match(read('native/performance-885.js'),/r\.build='V123'/);});
