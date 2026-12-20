@@ -3,11 +3,27 @@ const style122=document.createElement('style');style122.textContent=`
 :root :is(#app,#overlay) .changes78 details>summary::before,:root :is(#app,#overlay) .changes78 details>summary::after{content:none!important;display:none!important}
 :root :is(#app,#overlay) .changes78 details>summary::marker{content:''}
 :root :is(#app,#overlay) .changes78 details>summary::-webkit-details-marker{display:none!important}
-:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context>.symptom-btn32{background:transparent!important;box-shadow:none!important;border-color:var(--border)!important;color:var(--muted)!important;font-size:var(--ctxNoteFontA6,13px)!important;height:var(--ctxNoteHeightA6,34px)!important;min-height:var(--ctxNoteHeightA6,34px)!important;max-width:100%;box-sizing:border-box;padding-block:0!important;padding-inline:var(--noteinfoPadA4)!important;border-radius:var(--noteinfoRadiusA4)!important;border-width:var(--noteinfoBorderA5)!important}
-:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context>.symptom-btn32 svg{width:var(--ctxNoteIconA6,16px)!important;height:var(--ctxNoteIconA6,16px)!important}
-.reader-note123{max-width:100%}.reader-note123>summary{display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;min-height:var(--ctxNoteHeightA6,34px);font-size:var(--ctxNoteFontA6,13px);list-style:none;cursor:pointer}.reader-note123>summary::-webkit-details-marker{display:none}.reader-note123>summary svg{width:var(--ctxNoteIconA6,16px);height:var(--ctxNoteIconA6,16px);flex:none;color:var(--accent)}.reader-note123>summary:is(.note-theme123,.note-preview123){color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}.reader-note-content123{white-space:pre-wrap;overflow-wrap:anywhere;padding-block:8px}
-.note-label123{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.note-dot123{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
-:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context>.symptom-btn32:is(.note-theme123,.note-preview123){background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important;color:var(--accent)!important}
+:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context .symptom-btn32{background:transparent!important;box-shadow:none!important;border-color:var(--border)!important;color:var(--muted)!important;font-size:var(--ctxNoteFontA6,12px)!important;height:var(--ctxNoteHeightA6,26px)!important;min-height:var(--ctxNoteHeightA6,26px)!important;max-width:100%;box-sizing:border-box;padding-block:0!important;padding-inline:var(--noteinfoPadA4)!important;border-radius:var(--noteinfoRadiusA4)!important;border-width:var(--noteinfoBorderA5)!important}
+:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context .symptom-btn32 svg{width:var(--ctxNoteIconA6,15px)!important;height:var(--ctxNoteIconA6,15px)!important}
+.reader-note123{min-width:0;max-width:100%}.reader-note123>summary{display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;min-height:var(--ctxNoteHeightA6,26px);font-size:var(--ctxNoteFontA6,12px);list-style:none;cursor:pointer}.reader-note123>summary::-webkit-details-marker{display:none}.reader-note123>summary svg{width:var(--ctxNoteIconA6,15px);height:var(--ctxNoteIconA6,15px);flex:none;color:var(--accent)}.reader-note123>summary:is(.note-theme123,.note-preview123){color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}.reader-note-content123{white-space:pre-wrap;overflow-wrap:anywhere;padding-block:8px}
+
+:root :is(#app,#overlay) .symptom-btn32 .note-label123{padding:0;background:none;border:0;box-shadow:none;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:root :is(#app,#overlay) .symptom-btn32>.note-dot123{display:inline-block;width:6px;height:6px;border:0;box-shadow:none;padding:0;border-radius:50%;background:var(--accent);flex:none}
+:root:not([data-ctx-note-a3=row]) #app .compact-context .symptom-btn32[data-align125]{display:flex!important;width:fit-content;max-width:100%;flex:0 0 auto;align-self:center!important;margin-block:var(--ctxGapA3,6px) 0!important}
+:root:not([data-ctx-note-a3=row]) #app .compact-context .symptom-btn32[data-align125=inline]{margin-block:0!important}
+:root #app .compact-context .symptom-btn32[data-align125=right],.reader-note123[data-align125=right]>summary{margin-left:auto}
+:root #app .compact-context .symptom-btn32[data-align125=left],.reader-note123[data-align125=left]>summary{margin-right:auto}
+:root[data-ctx-note-line-a6=true] :is(#app,#overlay) :is(.symptom-btn32,.reader-note123):is([data-align125=left],[data-align125=right]){position:relative}
+:root[data-ctx-note-line-a6=true] #app .compact-context:has(>.symptom-btn32:is([data-align125=left],[data-align125=right]))>.symptom-btn32::before,
+:root[data-ctx-note-line-a6=true] .reader-note123:is([data-align125=left],[data-align125=right])::before{content:"";display:block;position:absolute;height:1px;width:100%;top:calc(-.5 * var(--ctxGapA3,6px));background:var(--border);pointer-events:none;left:0}
+.reader-note123:not([open])[data-align125=auto]{display:inline-block;vertical-align:middle}
+.reader-note123:is([data-align125=left],[data-align125=right],[open]){display:block;width:100%;margin-top:var(--ctxGapA3,6px)}
+.reader-note123[data-align125=row]>summary{width:100%;justify-content:flex-start}
+:root #overlay .reader-note123>summary.symptom-btn32{display:flex!important;width:fit-content;max-width:100%;box-sizing:border-box;min-height:var(--ctxNoteHeightA6,26px)!important;padding:0 var(--noteinfoPadA4,8px)!important;font-size:var(--ctxNoteFontA6,12px)!important;border-radius:var(--noteinfoRadiusA4,14px)!important;border-width:var(--noteinfoBorderA5,1px)!important;margin-top:0!important}
+:root #overlay .reader-note123>summary.symptom-btn32>svg{width:var(--ctxNoteIconA6,15px)!important;height:var(--ctxNoteIconA6,15px)!important}
+:root #overlay .reader-note123>summary.symptom-btn32:is(.note-theme123,.note-preview123){color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important}
+:root #overlay .reader-note123[data-align125=row]>summary.symptom-btn32{width:100%}
+:root:not([data-ctx-note-a3=row]) :is(.editor-shell,.a6-preview,.a3-preview) .compact-context .symptom-btn32:is(.note-theme123,.note-preview123){background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important;color:var(--accent)!important}
 :root .compact-context .symptom-btn32.note-filled122>svg:first-child{color:var(--accent)!important}
 #app .perf110 .perf-export110>summary{display:flex!important;justify-content:center;align-items:center;gap:8px}
 #app .perf110 .perf-export110>summary::after{content:none!important;display:none!important}
@@ -167,6 +183,21 @@ const unlockUpdateBase122=finishUnlock252;finishUnlock252=function(...args){cons
 
 function noteStyle123(){const v=state.settings.ctxNoteFilled123;return ['theme','preview','dot'].includes(v)?v:'theme'}
 function noteMarkup123(value){const text=String(value||'').trim(),style=noteStyle123(),preview=!!text&&style==='preview'&&state.settings.ctxNoteA3!=='row';return icon('file')+`<span class="note-label123" data-user-text>${esc(preview?text.split(/\r?\n/)[0]:tr('记录备注'))}</span>`+(text&&style==='dot'?'<span class="note-dot123" aria-hidden="true"></span>':'')}
-const noteEditor123=editor;editor=function(...args){const r=noteEditor123(...args),b=app.querySelector('.symptom-btn32'),e=current();if(b&&e){b.classList.toggle('note-filled122',!!String(e.symptom32||'').trim());if(String(e.symptom32||'').trim())b.classList.add('note-'+noteStyle123()+'123')}return r};
+const noteEditor123=editor;editor=function(...args){const r=noteEditor123(...args),b=app.querySelector('.symptom-btn32'),e=current();if(b&&e){b.classList.toggle('note-filled122',!!String(e.symptom32||'').trim());if(String(e.symptom32||'').trim())b.classList.add('note-'+noteStyle123()+'123');arrangeNote125(b.closest('.compact-context'))}return r};
 
-const readerNote123=readerMeta77;readerMeta77=function(entry){const base=readerNote123(entry);if(!String(entry.symptom32||'').trim())return base;const old='<div class="reader-other77"><span>'+esc(tr('备注'))+' · <span data-user-text>'+esc(entry.symptom32)+'</span></span></div>';const note=`<details class="reader-note123"><summary class="chip symptom-btn32 note-filled122 note-${noteStyle123()}123">${noteMarkup123(entry.symptom32)}</summary><div data-user-text class="reader-note-content123">${esc(entry.symptom32)}</div></details>`;return base.endsWith(old)?base.slice(0,-old.length)+note:base};
+// Keep a single live button, including during the legacy disclosure swap.
+function arrangeNote125(section){
+ const note=section?.querySelector('.symptom-btn32');
+ if(!note||state.settings.ctxNoteA3==='row')return;
+ const position=state.settings.ctxNotePosition125||'auto';
+ const summary=section.querySelector(':scope>.context-summary');
+ const host=position==='auto'&&!section.querySelector(':scope>.context-detail')?
+  (summary?.querySelector('.context-chip58')?summary:section.querySelector(':scope>.subchips')):null;
+ note.dataset.align125=host?'inline':position;
+ if(note.parentElement!==(host||section))(host||section).append(note)
+}
+function readerChip125(entry){
+ if(!String(entry.symptom32||'').trim())return '';
+ const pos=state.settings.ctxNoteA3==='row'?'row':state.settings.ctxNotePosition125||'auto';
+ return `<details class="reader-note123" data-align125="${esc(pos)}"><summary class="chip symptom-btn32 note-filled122 note-${noteStyle123()}123">${noteMarkup123(entry.symptom32)}</summary><div data-user-text class="reader-note-content123">${esc(entry.symptom32)}</div></details>`
+}

@@ -36,7 +36,7 @@ style65.textContent+=`${motionScope62} #app .grid-section-trial01[data-height-tr
 // Preview samples with inline pills: remove the anonymous inline baseline mismatch,
 // keeping the existing nodes, font, height, icons and row mode.
 const drawContext65Base=drawContextA6;
-drawContextA6=function(el){drawContext65Base(el);if(state.settings.ctxNoteA3==='row')return;const c=el.querySelector('.compact-context'),s=c?.querySelector(':scope>.subchips'),n=c?.querySelector(':scope>.symptom-btn32');if(s&&n&&!state.settings.ctxStartA5&&(s.nextElementSibling===n||s.nextElementSibling?.matches('.context-summary:empty'))){const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:var(--ctxGapA3,6px);margin-top:var(--ctxGapA3,6px)';s.before(wrap);s.style.cssText+=';margin:0;flex:0 1 auto;min-width:0;width:auto';wrap.append(s,n)}};
+drawContextA6=function(el){drawContext65Base(el);arrangeNote125(el.querySelector(".compact-context"))};
 const stickyDetail65Base=syncSettingsDetailB4;
 syncSettingsDetailB4=function(){const r=stickyDetail65Base();if(view==='settings'&&sh55?.isConnected){const n=sh55.querySelector(':scope>.settings-nav');if(n){if(hiddenSettingsRail121(n)){n.classList.remove('stuck42');setVar52(sh55,'--settings-cover65','0px');return r}
   const z=state.settings.uiZoom/100||1,c=getComputedStyle(n);

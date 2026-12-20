@@ -136,7 +136,7 @@ function readerMeta77(entry){
  const other=(label,value,glyph='')=>'<div class="reader-other77">'+(glyph?icon(glyph):'')+'<span>'+esc(tr(label))+' · <span data-user-text>'+esc(value)+'</span></span></div>';
  const tags=entry.tags?.length?other('标签',entry.tags.join(' · ')):'';
  const ctx=Object.entries(entry.context||{}).filter(([k,x])=>['food','sleep','place'].includes(k)&&x&&!state.settings.hiddenContext?.includes(k)).map(([k,x])=>other(({food:'进食',sleep:'睡眠',place:'地点'})[k],x)).join('');
- return (entry.date?'<span data-user-text>'+esc(entry.date)+'</span>':'')+((group||substances)?'<div class="reader-meta-flow79" data-style79="'+state.settings.readerMetaStyle79+'">'+group+substances+'</div>':'')+tags+ctx+(entry.symptom32?other('备注',entry.symptom32):'');
+ return (entry.date?'<span data-user-text>'+esc(entry.date)+'</span>':'')+((group||substances)?'<div class="reader-meta-flow79" data-style79="'+state.settings.readerMetaStyle79+'">'+group+substances+'</div>':'')+tags+ctx+readerChip125(entry);
 }
 read75=function(e=current(),list=null){
  if(!e||startupLocked39||!state.entries.includes(e)||view!=='editor')return;
