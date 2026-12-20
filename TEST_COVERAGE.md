@@ -28,3 +28,5 @@
 ## V121 · 1.26.9
 
 tests/121 新增 IME 数值夹具及 dock、transition、sqlite、preference、route、masonry、load、edit、rail、observe。两轮原始日志与历史反例见 V121_Evidence.zip。冷态 100 档需独立验收。
+
+- V125 新增 tests/125 的数值 IME、更新说明与原生版本门禁、备注布局、拖动把手像素对照和大记录 JCE/CAS 测试。npm test 运行数值回放，tests/preflight/run.py 使用新目录执行浏览器与宿主机检查。性能对照使用 tests/121 下的 editor、load（full）、rail，传入已构建的 V124 根目录。CDP 事件间隔是请求节奏，不代表物理刷新率。

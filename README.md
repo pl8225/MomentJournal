@@ -87,3 +87,5 @@ python tests/preflight/run.py output/preflight-01
 各组完成后更新 summary.json，非零退出表示失败。重跑单组可查看 tests/preflight/run.py 的命令清单。模拟桥覆盖保存、恢复与授权流程，不能代替 Android 存储、硬件指纹及进程中断测试。
 
 原签名环境使用 Build_Trial07.bat，输出在 output/trial07。普通版使用 assembleDebug，显式禁用调试，保留既有签名与包名。不要将签名材料复制到工程或源码包。发布前逐项核对 [审计记录](./RELEASE_AUDIT_115.md) 与 [设备复测步骤](./RETEST.md)。
+
+- V125 设备验收说明及按优先级排列的遗留项见 RETEST.md、V125_TASK_STATUS.md。应用的四种界面语言共用同一套更新与备注逻辑。请使用独立测试记录。构建需自行配置原签名环境，工程不含签名密钥。
