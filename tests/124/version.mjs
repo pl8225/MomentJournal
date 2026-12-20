@@ -18,10 +18,10 @@ try {
      text:first.querySelector('li').innerText,expected:changelog81[0][2][uiLocale()][0],
      currentCount:root.querySelectorAll('.current-label79').length};
    } finally {root.remove()}`);
-  assert.equal(screen.ver,'V1.27.0');
-  assert.equal(screen.code,124);
-  assert.equal(screen.release,'V124');
-  assert.equal(screen.version,'1.27.0');
+  assert.equal(screen.ver,'V1.27.1');
+  assert.equal(screen.code,125);
+  assert.equal(screen.release,'V125');
+  assert.equal(screen.version,'1.27.1');
   assert.equal(screen.open,true);
   assert.equal(screen.text,screen.expected);
   assert.equal(screen.currentCount,1);

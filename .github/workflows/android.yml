@@ -2,7 +2,7 @@ name: Android original-signed APK
 on:
   workflow_dispatch:
   push:
-    branches: ['test/v124']
+    branches: ['test/v125']
 permissions:
   contents: read
 concurrency:
@@ -35,10 +35,10 @@ jobs:
           npm run build
           npx --no-install cap sync android
           node scripts/sync-native-java.mjs
-          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V124.json
+          node scripts/verify-build-88.mjs stamp output/trial07/BUILD_INPUTS_V125.json
           npm test
           npm run build
-          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V124.json
+          node scripts/verify-build-88.mjs seal output/trial07/BUILD_INPUTS_V125.json
           npx --no-install cap sync android
       - name: Check deep returns in Chrome (synthetic records, mock storage)
         timeout-minutes: 3
@@ -52,16 +52,16 @@ jobs:
       - name: Original signing, APK build and verification
         env:
           MJ_DEBUG_KEYSTORE_B64: ${{ secrets.MJ_ORIGINAL_DEBUG_KEYSTORE_B64 }}
-        run: bash scripts/build-gh-v124.sh
+        run: bash scripts/build-gh-v125.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MomentJournal-1.27.0-original-signed
+          name: MomentJournal-1.27.1-original-signed
           path: |
-            output/trial07/MomentJournal-1.27.0-V124.apk
-            output/trial07/BUILD_INPUTS_V124.json
-            output/trial07/BUILD_GATE_V124.json
-            output/trial07/APK_INFO_V124.txt
-            output/trial07/SIGNER_V124.txt
+            output/trial07/MomentJournal-1.27.1-V125.apk
+            output/trial07/BUILD_INPUTS_V125.json
+            output/trial07/BUILD_GATE_V125.json
+            output/trial07/APK_INFO_V125.txt
+            output/trial07/SIGNER_V125.txt
             output/trial07/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

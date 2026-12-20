@@ -1,5 +1,6 @@
 /* Condensed, source-grounded historical release notes; independent candidate line. */
 const changelog81=[
+ ["V125","1.27.1",{"zh-CN":["改进键盘展开时的定位和进出编辑动画。","更新提示更易阅读。修复备注圆点和文字显示，新增备注排列选项。"],"zh-TW":["改善鍵盤展開時的定位和進出編輯動畫。","更新提示更易閱讀。修正備註圓點和文字顯示，新增備註排列選項。"],"en":["Improved positioning as the keyboard opens and transitions into and out of editing.","Clearer update notes. Fixed note chip labels and dots and added alignment options."],"ja":["キーボード表示時の行位置と編集画面の切り替えを改善しました。","更新内容を読みやすくし、メモの文字と丸印の表示を修正しました。配置も選べます。"]}],
  ["V124","1.27.0",{"zh-CN":["恢复正式版本编号。测试版中忽略的更新不再影响正式版提醒。"],"zh-TW":["恢復正式版本編號。測試版中略過的更新不再影響正式版提醒。"],"en":["Restored regular version numbering. Updates ignored in the test build no longer affect release notifications."],"ja":["通常のバージョン番号に戻しました。テスト版で見送った更新は正式版の通知に影響しません。"]}],
  ["V123","1.0",{"zh-CN":["更新检查测试版；调整备注样式和采样箭头。"],"zh-TW":["更新檢查測試版；調整備註樣式與取樣箭頭。"],"en":["Update-check test build; note styles and sampling arrow."],"ja":["更新確認テスト版。メモ表示と矢印を調整。"]}],
  ["V122","1.26.10",{"zh-CN":["统一更新日志和性能采样箭头，优化备注胶囊与采样选项圆角。","新增 GitHub 版本检查与更新提醒。"],"zh-TW":["統一更新日誌與效能取樣箭頭，改善備註膠囊與選項圓角。","新增 GitHub 版本檢查與更新提醒。"],"en":["Refined disclosure arrows, note chips and sampling controls.","Added GitHub release checks and update reminders."],"ja":["展開矢印、メモチップ、計測項目の角丸を改善。","GitHub の更新確認と通知を追加。"]}],

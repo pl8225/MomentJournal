@@ -249,7 +249,7 @@ function range885(data,limit,dropped){
 }
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
- r.schema='moment-journal.performance.v2';r.build='V124';r.clock='performance.now relative ms';
+ r.schema='moment-journal.performance.v2';r.build='V125';r.clock='performance.now relative ms';
  r.capabilities.animationEnd='CSS shell and owned WAAPI route finish; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;
  r.buffers={operations:range885(r.operations,diagLimit57,diagDropped57),longTasks:range885(r.longTasks,diagTaskLimit57,diagTasksDropped57),background:range885(r.backgroundWork,diagWorkLimit58,diagWorkDropped58),events:range885(diag88Events,diag88EventsLimit,diag88Dropped)};
