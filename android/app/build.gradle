@@ -17,7 +17,7 @@ android {
         applicationId "com.qneruck.momentjournal"
         minSdkVersion ((vaultAuthLab83 || vaultLab72) ? 30 : rootProject.ext.minSdkVersion)
         targetSdkVersion rootProject.ext.targetSdkVersion
- versionCode 132
+ versionCode 133
  versionName "1.28.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

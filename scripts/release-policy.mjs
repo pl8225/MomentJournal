@@ -14,7 +14,7 @@ export function verifyOriginal(badging,signers){
  const matches=signers.split(/\r?\n/).filter(x=>/^Signer #\d+ certificate SHA-256 digest:/.test(x));
  if(matches.length!==1||matches[0]!=='Signer #1 certificate SHA-256 digest: '+expected)
   throw Error('Expected one original signing certificate');
- if(!/^package: name='com\.qneruck\.momentjournal' versionCode='132' versionName='1\.28\.0'/m.test(badging)
+ if(!/^package: name='com\.qneruck\.momentjournal' versionCode='133' versionName='1\.28\.0'/m.test(badging)
    ||/^application-debuggable\b/m.test(badging))throw Error('Unexpected package identity or debuggable build');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

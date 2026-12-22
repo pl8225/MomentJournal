@@ -1,5 +1,6 @@
 /* Condensed, source-grounded historical release notes; independent candidate line. */
 const changelog81=[
+ ["V133","1.28.0",{"zh-CN":["导出完整备份时，文件保存并校验后才会提示成功。","取消保存会保留备份窗口；写入失败时可直接重试。"],"zh-TW":["匯出完整備份時，檔案儲存並驗證後才會提示成功。","取消儲存會保留備份視窗；寫入失敗時可直接重試。"],"en":["Full backups now report success only after the file has been saved and verified.","Cancelling leaves the backup dialog open. If saving fails, you can retry."],"ja":["完全バックアップは、ファイルの保存と検証が終わってから完了を表示します。","保存をキャンセルしても画面は閉じません。書き込みに失敗した場合は再試行できます。"]}],
  ["V132","1.28.0",{"zh-CN":["修正编辑时保存提示让顶部栏和工具栏跳动的问题。"],"zh-TW":["修正編輯時儲存提示造成頂部列和工具列跳動的問題。"],"en":["Keep the editor header and toolbar steady during autosave."],"ja":["自動保存中に編集画面のヘッダーとツールバーが跳ねる問題を修正。"]}],
  ["V131","1.28.0",{"zh-CN":["改进心率采集和存档通信异常的恢复，避免重复或错误归档。","修正体征拖动、输入菜单避让、正文查找和心情热图的边界问题。"],"zh-TW":["改善心率採集和存檔通訊异常的恢復，避免重複或錯誤歸檔。","修正體徵拖動、輸入選單避讓、正文查找及心情熱圖的邊界問題。"],"en":["Improve recovery from heart recording and archive communication errors.","Fix edge cases in vital range gestures, input dialogs, editor find and mood heatmaps."],"ja":["心拍記録と保存時の通信エラーからの復旧を改善しました。","バイタル範囲操作、入力メニュー、本文検索、気分ヒートマップの境界条件を修正しました。"]}],
  ["V130","1.28.0",{"zh-CN":["心率采集写入加密检查点，异常退出后恢复到心率档案。"],"zh-TW":["心率採集寫入加密檢查點，異常退出後恢復至心率檔案。"],"en":["Checkpoint heart recordings in encrypted storage and recover interrupted sessions."],"ja":["心拍記録を暗号化保存し、中断した記録を復元します。"]}],
