@@ -69,7 +69,7 @@ function diff75(a,b){
 function versionView75(i){
  const e=state.entries.find(x=>x.id===historyEntry33),v=e?.versions32?.[i];if(!v)return;
  const old=v.data,now=snapshot32(e);
- const meta=[['title','标题'],['titleStyle50','标题样式'],['group','物质分组'],['substances','物质'],['vitals','测量'],['usages','使用记录']];
+ const meta=[['title','标题'],['titleStyle50','标题样式'],['group','物质分组'],['substances','物质'],['vitals','测量'],['usages','使用记录'],['moods128','心情']];
  const changed=meta.filter(([k])=>JSON.stringify(old[k])!==JSON.stringify(now[k]));
  const button=(k,t)=>'<button class="secondary compact" type="button" data-history75="'+k+'">'+esc(tr(t))+'</button>';
  openModal32('历史版本','<small>'+esc(formatModified18(v.at))+'</small><h3 data-user-text>'+esc(old.title||'—')+'</h3>'+

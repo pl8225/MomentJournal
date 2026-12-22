@@ -42,9 +42,9 @@ const styleB12=document.createElement('style');styleB12.id='trial06-b12';styleB1
 :root #app .backup-overview-b12 .b12-status{white-space:pre-wrap;overflow-wrap:anywhere}
 `;document.head.append(styleB12);
 // Account for document CSS zoom and the actual visual viewport without changing modal placement.
-function sizeModalB12(){const m=overlay.querySelector('.modal:has(#mj22ExportGo),.modal:has(#context58)');if(!m)return;const z=Number(state.settings.uiZoom)/100||1;const height=Math.min(innerHeight,visualViewport?.height||innerHeight);m.style.setProperty('--b12-modal-max',Math.max(80,Math.min(height*.85,height-24)/z)+'px');}
+function sizeModalB12(g){const m=overlay.querySelector('.modal:has(#mj22ExportGo),.modal:has(#context58)');if(!m)return;const z=Number(state.settings.uiZoom)/100||1;const height=(g||modalIme129.geometry()).height;m.style.setProperty('--b12-modal-max',Math.max(80,Math.min(height*.85,height-24)/z)+'px');}
 const modalBeforeB12=modal;modal=function(...args){const r=modalBeforeB12(...args);sizeModalB12();return r};
-window.addEventListener('resize',sizeModalB12,{passive:true});window.visualViewport?.addEventListener('resize',sizeModalB12,{passive:true});
+// V129: modalIme129 dispatches normalized geometry.
 // Export controls are inserted before select enhancement and actual event binding is preserved.
 const oldExportDialogB12=mj22ExportDialog;
 mj22ExportDialog=function(...args){let r=oldExportDialogB12(...args),form=overlay.querySelector('.mj22-form'),footer=form?.querySelector(':scope>.modalrow');if(!form||!footer)return r;

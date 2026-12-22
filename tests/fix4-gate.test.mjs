@@ -50,14 +50,14 @@ test('构建链在打包前同步权威 Java', () => {
 
 test('版本入口一致：package.json / Gradle / 构建脚本 / 可见版本', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.match(pkg.version, /^1\.27\.1$/);
+  assert.match(pkg.version, /^1\.28\.0$/);
   const ver = pkg.version;
   const gradle = read('android/app/build.gradle');
   assert.ok(gradle.includes('versionName "' + ver + '"'), 'Gradle versionName 应与 package.json 一致');
   assert.ok(Number((gradle.match(/versionCode (\d+)/) || [])[1]) >= 15);
-  assert.ok(read('Build_APK.bat').includes('MomentJournal-' + ver + '-V125.apk'), 'Build_APK 输出名应跟随版本');
+  assert.ok(read('Build_APK.bat').includes('MomentJournal-' + ver + '-V132.apk'), 'Build_APK 输出名应跟随版本');
   assert.ok(gradle.includes('mjPerfTest") ? "-codex-perf46-local" : ""'));
-  assert.ok(read('native/trial07-b28.js').includes('V1.27.1'));
-  assert.ok(read('scripts/prepare-1260.mjs').includes('Prepared 1.27.1 Android payload (V125)'));
+  assert.ok(read('native/trial07-b28.js').includes('V1.28.0'));
+  assert.ok(read('scripts/prepare-1260.mjs').includes('Prepared 1.28.0 Android payload (V132)'));
   assert.match(read('scripts/prepare-1260.mjs'), /V1\.26\.0 Android Alpha 7 Fix \d/);
 });

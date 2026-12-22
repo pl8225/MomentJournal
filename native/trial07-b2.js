@@ -49,7 +49,7 @@ function refreshRecent885(shell){
  }
  return true;
 }
-function routeKeyT7B2(kind,editor=false){return JSON.stringify([geometryThemeT7(),...(railScope885?.size.slice(0,2)||[innerWidth,innerHeight]),day(),kind==='home'?[filter,groupFilter,groupMode,query,adv32,scope44,editor?null:recent35]:[day(month),selectedDate,calendarInfoB8]])}
+function routeKeyT7B2(kind,editor=false){return JSON.stringify([geometryThemeT7(),...(railScope885?.size.slice(0,2)||[innerWidth,innerHeight]),day(),moodMode128(),state.settings.homeMood128,state.settings.cardMood128,kind==='home'?[filter,groupFilter,groupMode,query,adv32,scope44,editor?null:recent35]:[day(month),selectedDate,calendarInfoB8]])}
 // B4: distinguish each eligibility guard; stable folded pins are part of the
 // existing route key (settings + filters), not a reason to discard a whole shell.
 function routeBlocksT7B2(kind){

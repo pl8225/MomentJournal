@@ -25,7 +25,7 @@ with sync_playwright() as pw:
   ev("overlay.querySelector('[data-act=toc75]').click()");wait(120)
   ck('toc '+mode,"overlay.querySelectorAll('.toc75').length===2&&!!overlay.querySelector('.toc75[aria-current=true]')")
   ev("overlay.querySelector('.toc75').click()");wait(150)
-  ck('jump '+mode,"Math.abs(field75(10).getBoundingClientRect().top-innerHeight/2)<180&&!app.querySelector('.matches75')&&current().body===raw75")
+  ck('jump '+mode,"Math.abs(field75(10).getBoundingClientRect().top-innerHeight/2)<180&&app.querySelector('.matches75')&&current().body===raw75")
   ev("returnFromCardB10()");wait(440)
   ck('return '+mode,"view==='home'&&query==='alpha'")
  ck('hide empty contents',"headings75({body:'no heading'}).length===0")

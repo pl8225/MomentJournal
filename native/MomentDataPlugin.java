@@ -334,7 +334,8 @@ public class MomentDataPlugin extends Plugin {
 
     public static final class Store {
         private static final String ALIAS="MomentJournal.store.v253";
-        private static final Set<String> KEYS=new HashSet<>(Arrays.asList("momentJournal.v1","momentJournal.transferSecurity.v1","momentJournal.auto32","momentJournal.recent35","mj18.ble","mj17.liveHR","momentJournal.backupOptions253"));
+        private static final String HEART_DRAFT_130="momentJournal.heartDraft130";
+        private static final Set<String> KEYS=new HashSet<>(Arrays.asList("momentJournal.v1","momentJournal.transferSecurity.v1","momentJournal.auto32","momentJournal.recent35","mj18.ble","mj17.liveHR","momentJournal.backupOptions253",HEART_DRAFT_130));
         private static final Set<String> EXTRA=new HashSet<>(Arrays.asList("momentJournal.settingsPosition42","momentJournal.toolbar49","momentJournal.settingsQuick55","momentJournal.folds58","momentJournal.positions58","momentJournal.export22","momentJournal.beforeImport22"));
         private static boolean extra(String k){return EXTRA.contains(k)||k.matches("momentJournal\\.backupHistory25\\.(auto|safe)\\.[0-9]+\\.[a-f0-9]{12}");}
         private static void validate(String k,String value)throws Exception{if("momentJournal.export22".equals(k)){if(!Arrays.asList("md","json","csv","xlsx","html","pdf").contains(value))throw new IOException("Invalid format");}else new JSONTokener(value).nextValue();}
@@ -566,9 +567,9 @@ public class MomentDataPlugin extends Plugin {
                 Set<String> seen=new HashSet<>();
                 for(int i=0;i<rows.length();i++){
                     JSONObject r=rows.getJSONObject(i);String k=r.getString("key");check(k);
-                    if(!seen.add(k)||!r.has("expected")||!r.has("next")||r.isNull("next"))throw new IOException("Invalid transaction field");
-                    if((!r.isNull("expected")&&!(r.get("expected") instanceof String))||!(r.get("next") instanceof String))throw new IOException("Invalid transaction value");
-                    validate(k,r.getString("next"));
+                    if(!seen.add(k)||!r.has("expected")||!r.has("next")||(r.isNull("next")&&!HEART_DRAFT_130.equals(k)))throw new IOException("Invalid transaction field");
+                    if((!r.isNull("expected")&&!(r.get("expected") instanceof String))||(!r.isNull("next")&&!(r.get("next") instanceof String)))throw new IOException("Invalid transaction value");
+                    if(!r.isNull("next"))validate(k,r.getString("next"));
                 }
                 db.beginTransaction();try{
                     if(meta.has("securityExpected85")){
@@ -581,8 +582,14 @@ public class MomentDataPlugin extends Plugin {
                         if(!Objects.equals(expected,get(k)))throw new IOException("Transaction conflict");
                     }
                     for(int i=0;i<rows.length();i++){
-                        JSONObject r=rows.getJSONObject(i);String k=r.getString("key"),v=r.getString("next");
-                        if(r.isNull("expected")||!v.equals(r.getString("expected"))){put(k,v);if(!v.equals(get(k)))throw new IOException("Transaction verification failed");}
+                        JSONObject r=rows.getJSONObject(i);String k=r.getString("key");
+                        if(r.isNull("next")){
+                            db.delete("kv","k=?",new String[]{k});
+                            if(get(k)!=null)throw new IOException("Draft deletion verification failed");
+                        }else{
+                            String v=r.getString("next");
+                            if(r.isNull("expected")||!v.equals(r.getString("expected"))){put(k,v);if(!v.equals(get(k)))throw new IOException("Transaction verification failed");}
+                        }
                     }
                     db.setTransactionSuccessful();
                 }finally{db.endTransaction();}

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import {chromium} from 'playwright-core';
 export const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
-export async function start(root='.'){
- const page=await browser.newPage({viewport:{width:361,height:754},deviceScaleFactor:3.5,isMobile:true,hasTouch:true,locale:'zh-CN'});
+export async function start(root='.',scale=3.5){
+ const page=await browser.newPage({viewport:{width:361,height:754},deviceScaleFactor:scale,isMobile:true,hasTouch:true,locale:'zh-CN'});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const run=code=>page.evaluate('(()=>{'+code+'})()'),wait=n=>page.waitForTimeout(n);
  await page.setContent(fs.readFileSync(root+'/www/index.html','utf8').replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi,'').replace(/<script src="js\/[^"]+"><\/script>/g,''));
