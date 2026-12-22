@@ -278,7 +278,7 @@ function range885(data,limit,dropped){
 }
 diagReport57=function(){
  const r=reportBase885(),s=sample885;
- r.schema='moment-journal.performance.v2';r.build='V134';r.clock='performance.now relative ms';
+ r.schema='moment-journal.performance.v2';r.build='V135';r.clock='performance.now relative ms';
  r.capabilities.editorWindow='V125-IME-D';
  r.capabilities.animationEnd='CSS shell and owned WAAPI route finish; swipe WAAPI finish/cancel/detach/timeout; missing end unknown';
  r.sessionDurationMs=s.end??r.sessionDurationMs;

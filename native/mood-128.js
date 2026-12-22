@@ -1,6 +1,16 @@
 /* V128: calendar views share one route and the same selected day. */
 paths.mood128='<circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/>';
 words75([['心情','Mood','心情','気分'],['记心情','Log mood','記心情','気分を記録'],['心情日历','Mood calendar','心情日曆','気分カレンダー'],['本月心情','Mood logs this month','本月心情','今月の気分記録'],['日均分','Daily mean','日均分','日平均点'],['早午晚','Morning / noon / evening','早午晚','朝・昼・晩'],['表情','Faces','表情','表情'],['热力图','Heatmap','熱力圖','ヒートマップ']]);
+// Presentation strings only. Never translate user-authored mood tags or journal text.
+words75([
+ ['这一天还没到','This day hasn’t arrived yet.','這一天還沒到','この日はまだ先です'],
+ ['这一天还没有心情记录','No moods logged for this day.','這一天還沒有心情記錄','この日の気分はまだ記録されていません'],
+ ['这一天没有关联日记','No journal entries linked to this day.','這一天沒有關聯日記','この日にリンクした日記はありません'],
+ ['心情视图','Mood view','心情檢視','気分の表示'],
+ ['三段从左到右分别对应上午、下午和晚上。','The three segments show morning, afternoon and evening, from left to right.','三段從左到右分別對應上午、下午和晚上。','左から順に午前・午後・夜を表します。'],
+ ['日期下的表情表示当天评分。','A face under the date shows the day’s score.','日期下顯示當天評分對應的表情。','日付の下の表情でその日のスコアを示します。'],
+ ['颜色越深，当天评分越高；数字表示当天评分。','A deeper theme color means a higher daily score. The number is the day’s score.','主題色越深，當日評分越高。數字為當日評分。','テーマ色が濃いほどその日のスコアが高く、数字は当日のスコアを示します。']
+]);
 function calendarIcon129(name){return icon(name)}
 function historyTop128(){
  return state.settings.historyPosition128==='toolbar'||state.settings.historyPosition128==='hidden'?'<span class="eyebrow">记录</span>':'<span class="undo128">'+['undo','redo'].map(k=>'<button class="iconbtn" type="button" data-act="'+k+'" aria-label="'+esc(tr(toolDefs[k][1]))+'">'+icon(k)+'</button>').join('')+'</span>'
@@ -128,7 +138,7 @@ function moodUI128(source,editingId){
  function mount(host){
   const s=host.attachShadow({mode:'open'});
   s.innerHTML='<style>'+sheetCSS+'</style><div id="inside"></div>';
-  s.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();if(Date.now()>=block)act(b.dataset)});
+  s.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();act(b.dataset)});
   return s.getElementById('inside')
  }
  const el=k=>modal?.querySelector('#'+k)||root?.querySelector('#'+k);
@@ -147,24 +157,27 @@ function moodUI128(source,editingId){
   if(source==='calendar')for(const x of state.moods128||[])add(x,null);
   for(const j of owner?[owner]:source==='calendar'?state.entries:[])for(const x of j.moods128||[])add(x,j)
  }
- let block=0;
+ const sheetBox=()=>overlay.querySelector('#mhost128')?.closest('.modal');
+ const composingFields=new WeakSet();
+ let blockDayClick=0,deleteReturn=null;
  function openSheet(title,content){
   if(!modal?.isConnected){
    openModal32(title,'<div id="mhost128"></div>');
    const host=overlay.querySelector('#mhost128');host.closest('.modal').classList.add('m128box');
    modal=mount(host)
   }
-  const box=overlay.querySelector('#mhost128').closest('.modal');
+  const box=sheetBox();
   box.querySelector('h2').textContent=title;box.setAttribute('aria-label',title);
   modal.innerHTML='<div class="sheetBody">'+content+'</div>';box.scrollTop=0
  }
- function close(){closeModal();modal=null;draft=null}
+ function close(){closeModal();modal=null;draft=null;deleteReturn=null}
 
 const two=x=>String(x).padStart(2,'0');
 const fmt=(y,m,d)=>y+'-'+two(m)+'-'+two(d);
 const asDate=k=>new Date(k+'T12:00:00');
-const pretty=k=>{let d=asDate(k);return (d.getMonth()+1)+'月'+d.getDate()+'日'};
-const week=k=>'星期'+'日一二三四五六'[asDate(k).getDay()];
+let dayLabel,weekdayLabel;
+const pretty=k=>(dayLabel??=new Intl.DateTimeFormat(uiLocale(),{month:'long',day:'numeric'})).format(asDate(k));
+const week=k=>(weekdayLabel??=new Intl.DateTimeFormat(uiLocale(),{weekday:'long'})).format(asDate(k));
 const grades=['很差','偏低','一般','不错','很好'];
 const grade=moodGrade129;
 const period=t=>+t.slice(0,2)<12?0:+t.slice(0,2)<18?1:2;
@@ -190,7 +203,7 @@ const color=moodTone129;
  let mode=state.settings.moodStyle128||'stripe',mood=true,light=document.documentElement.dataset.theme==='light',draft=null;
  function dailyOf(k){return summaries.get(k)}
  function summaryValue(k){return dailyOf(k)?.score??stats(onDay(k)).avg}
-const options={stripe:['早午晚','三段从左到右分别对应上午、下午和晚上。'],face:['表情','日期下显示当天平均分对应的表情。'],heat:['热力图','主题色越浓，均分越高。数字为当日均分。']};
+const options={stripe:['早午晚','三段从左到右分别对应上午、下午和晚上。'],face:['表情','日期下的表情表示当天评分。'],heat:['热力图','颜色越深，当天评分越高；数字表示当天评分。']};
 const btn=(a,label,cls='chip',attr='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" '+attr+'>'+label+'</button>';
 const ico=(a,k,title)=>btn(a,icon(k),'icon','aria-label="'+title+'"');
 function bar(rs){
@@ -230,10 +243,17 @@ function draw(){
  let main='<div class="between sectionhead"><div><h2>'+pretty(sel)+' <small>'+week(sel)+'</small></h2>'+(mood&&s.n?'<small>'+sub+'</small>':'')+'</div>'+(mood?(isFuture?'':btn('add',icon('plus')+(sel===today?'记心情':'补记心情'),'chip add')):btn('mood','查看心情','chip accent'))+'</div>';
  let content=mood?group.map(r=>btn('edit','<span class="badge" style="--tone:'+color(grade(r.score))+'">'+icon(grade(r.score))+'</span><span class="fill"><span class="between"><span class="name">'+(esc(r.tags.join('、'))||grades[grade(r.score)])+(r.score==null?'':' <span style="color:'+color(grade(r.score))+'"> '+r.score+'</span>')+'</span><time>'+r.time+'</time></span>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+(r.energy||r.entry||r.activities?.length?'<small>'+[esc((r.activities||[]).join('、')),r.energy?'精力'+esc(r.energy):'',r.entry?'《'+r.entry+'》':''].filter(Boolean).join(' · ')+'</small>':'')+'</span>'+icon('next'),'entry','data-id="'+r.id+'"')).join('') : '';
  if(!isFuture)main+=btn('daily',daily?'一天小结 · '+esc([daily.tags.join('、'),daily.score==null?'':daily.score+' 分'].filter(Boolean).join(' '))+icon('next'):'给这一天写个小结'+icon('plus'),'daily');
- el('detail').innerHTML=main+'<div class="card saved">'+(content||'<div class="empty">'+(mood?isFuture?'这一天还没到':'这一天还没有心情记录':'这一天没有关联日记')+'</div>')+'</div>'+(mood?'<div class="between" style="margin:12px 1px">'+btn('month','本月回顾 '+icon('next'),'tool accent')+btn('help','怎么看日历？','muted')+'</div>':'');
+ el('detail').innerHTML=main+'<div class="card saved">'+(content||'<div class="empty">'+esc(tr(mood?isFuture?'这一天还没到':'这一天还没有心情记录':'这一天没有关联日记'))+'</div>')+'</div>'+(mood?'<div class="between" style="margin:12px 1px">'+btn('month','本月回顾 '+icon('next'),'tool accent')+btn('help','怎么看日历？','muted')+'</div>':'');
+}
+function syncOptions(){
+ modal.querySelectorAll('button[data-a=pref],button[data-a=hist]').forEach(b=>{
+  const {a,key}=b.dataset;
+  const on=a==='hist'?(state.settings.historyPosition128||'top')===key:key==='homeMood128'?state.settings[key]!==false:state.settings[key]===true;
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+ })
 }
 function showOptions(){
- openSheet('日历显示','<h3>心情视图</h3>'+Object.entries(options).map(([k,v])=>btn('mode','<span>'+v[0]+'<small>'+v[1]+'</small></span>'+icon('check'),'between opt '+(mode===k?'on':''),'data-mode="'+k+'"')).join('')+'<h3>显示与编辑</h3>'+[['homeMood128','档案页快捷记录',state.settings.homeMood128!==false],['cardMood128','档案卡片显示心情次数',state.settings.cardMood128===true]].map(([k,t,on])=>btn('pref','<span>'+t+'</span>'+icon('check'),'between opt '+(on?'on':''),'data-key="'+k+'"')).join('')+'<h3>撤销与重做</h3><div class="row wrap">'+[['top','顶部'],['toolbar','工具栏'],['hidden','隐藏']].map(([k,t])=>btn('hist',t,'chip '+((state.settings.historyPosition128||'top')===k?'on':''),'data-key="'+k+'"')).join('')+'<p>跟随时记主题。再点一次底部当前页，可切换记录与心情。</p>'+btn('close','完成','primary wide'))
+ openSheet('日历显示','<h3>'+esc(tr('心情视图'))+'</h3>'+Object.entries(options).map(([k,v])=>btn('mode','<span>'+esc(tr(v[0]))+'<small>'+esc(tr(v[1]))+'</small></span>'+icon('check'),'between opt '+(mode===k?'on':''),'data-mode="'+k+'" aria-pressed="'+(mode===k)+'"')).join('')+'<h3>显示与编辑</h3>'+[['homeMood128','档案页快捷记录',state.settings.homeMood128!==false],['cardMood128','档案卡片显示心情次数',state.settings.cardMood128===true]].map(([k,t,on])=>btn('pref','<span>'+t+'</span>'+icon('check'),'between opt '+(on?'on':''),'data-key="'+k+'"')).join('')+'<h3>撤销与重做</h3><div class="row wrap">'+[['top','顶部'],['toolbar','工具栏'],['hidden','隐藏']].map(([k,t])=>btn('hist',t,'chip '+((state.settings.historyPosition128||'top')===k?'on':''),'data-key="'+k+'"')).join('')+'<p>跟随时记主题。再点一次底部当前页，可切换记录与心情。</p>'+btn('close','完成','primary wide'));syncOptions()
 }
 function report(year=false){
  const prefix=sel.slice(0,year?4:7),all=rows.filter(x=>x.date.startsWith(prefix)),a=[...new Set(all.map(x=>x.date))].sort(),values=a.map(summaryValue).filter(Number.isFinite);
@@ -252,11 +272,56 @@ function form(r,daily=false){
  draft=r?{...r,tags:r.tags.slice()}:{date:sel,daily,line:initialLine,activities:[],time:sel===today?two(now.getHours())+':'+two(now.getMinutes()):'12:00',tags:[],score:null,energy:'',note:'',entry:''};
  const linked=refs.get(draft.id)?.owner||owner;const text=draft.daily?'一天小结':draft.id!=null?'编辑心情':sel===today?'记心情':'补记心情';
  const rel=linked?'<select id="rel" aria-label="关联记录行" style="margin-top:10px"><option value="">关联整篇</option>'+lineText(linked).map((t,i)=>'<option value="'+i+'" '+(i===draft.line?'selected':'')+'>第 '+(i+1)+' 行 · '+esc(t.slice(0,20))+'</option>').join('')+'</select>':'';
- openSheet(text,rel+'<div class="row" style="margin-top:8px"><input aria-label="记录日期" id="date" class="fill" type="date" min="1900-01-01" max="'+today+'" value="'+draft.date+'"><input aria-label="记录时间" id="time" type="time" value="'+draft.time+'"></div>'+((r?.entry&&source==='calendar')?btn('excerpt',icon('book')+r.entry+icon('next'),'tool accent','style="margin-top:10px" data-id="'+r.id+'"'):'')+'<div class="between" style="margin:15px 0 8px"><b>当时感觉怎么样？</b>'+btn('clear','未评分','accent','id="score"')+'</div><div class="row">'+grades.map((t,i)=>btn('rate',icon(i)+t,'pick','data-n="'+i+'" style="--tone:'+color(i)+'"')).join('')+'</div><input type="range" id="range" aria-label="心情评分" min="0" max="10" step="0.5" value="'+(draft.score??5)+'"><div class="between muted"><span>0</span><span>可只选感受，不打分</span><span>10</span></div><h3>感受 <small>可多选</small></h3><div class="row wrap">'+picks([...new Set([...words,...draft.tags])],'word')+'</div><div class="row" style="margin-top:8px"><input id="other" maxlength="28" placeholder="自定义感受" class="fill">'+btn('custom','加入')+'</div><details '+(draft.note||draft.energy||draft.activities?.length?'open':'')+' style="margin:14px 0"><summary class="accent">精力、活动与随记</summary><h3>活动</h3><div class="row wrap">'+picks(['学习','工作','运动','音乐','散步','休息','社交','独处'],'activity')+'</div><h3>精力</h3><div class="row wrap" style="margin:10px 0">'+picks(energies,'energy')+'</div><textarea id="note" aria-label="心情随记" maxlength="360" rows="2" placeholder="当时发生了什么？">'+esc(draft.note)+'</textarea></details><div class="row">'+(draft.id!=null?btn('delete','删除','danger'):'')+btn('save','保存心情','primary','id="save"')+'</div><small id="error"></small>');
+ openSheet(text,rel+'<div class="row" style="margin-top:8px"><input aria-label="记录日期" id="date" class="fill" type="date" min="1900-01-01" max="'+today+'" value="'+draft.date+'"><input aria-label="记录时间" id="time" type="time" value="'+draft.time+'"></div>'+((r?.entry&&source==='calendar')?btn('excerpt',icon('book')+r.entry+icon('next'),'tool accent','style="margin-top:10px" data-id="'+r.id+'"'):'')+'<div class="between" style="margin:15px 0 8px"><b>当时感觉怎么样？</b>'+btn('clear','未评分','accent','id="score"')+'</div><div class="row">'+grades.map((t,i)=>btn('rate',icon(i)+t,'pick','data-n="'+i+'" style="--tone:'+color(i)+'"')).join('')+'</div><input type="range" id="range" aria-label="心情评分" min="0" max="10" step="0.5" value="'+(draft.score??5)+'"><div class="between muted"><span>0</span><span>可只选感受，不打分</span><span>10</span></div><h3>感受 <small>可多选</small></h3><div class="row wrap" id="moodWords128">'+picks([...new Set([...words,...draft.tags])],'word')+'</div><div class="row" style="margin-top:8px"><input id="other" maxlength="28" placeholder="自定义感受" class="fill">'+btn('custom','加入')+'</div><details '+(draft.note||draft.energy||draft.activities?.length?'open':'')+' style="margin:14px 0"><summary class="accent">精力、活动与随记</summary><h3>活动</h3><div class="row wrap">'+picks(['学习','工作','运动','音乐','散步','休息','社交','独处'],'activity')+'</div><h3>精力</h3><div class="row wrap" style="margin:10px 0">'+picks(energies,'energy')+'</div><textarea id="note" aria-label="心情随记" maxlength="360" rows="2" placeholder="当时发生了什么？">'+esc(draft.note)+'</textarea></details><div class="row">'+(draft.id!=null?btn('delete','删除','danger'):'')+btn('save','保存心情','primary','id="save"')+'</div><small id="error"></small>');
  if(draft.daily){el('time').hidden=true;el('date').disabled=true}
  if(el('rel'))el('rel').onchange=e=>{draft.orphan=false;draft.line=e.target.value===''?null:Number(e.target.value)};
- el('range').oninput=e=>{draft.score=Number(e.target.value);sync()};
- for(let k of ['date','time','note'])el(k).oninput=e=>{draft[k]=e.target.value;sync()};sync()
+ // A range starts at visual 5 even when the journal has no rating yet. A tap
+ // on that same step produces no input/change (and touch may omit click).
+ const range=el('range');let midpointTap=null;
+ range.oninput=()=>{midpointTap=null;draft.score=Number(range.value);sync()};
+ range.onpointerdown=e=>{
+  midpointTap=null;if(draft.score!=null||!e.isPrimary||e.button!==0)return;
+  const box=range.getBoundingClientRect();
+  if(Math.abs(e.clientX-(box.left+box.width/2))<=box.width*.025)midpointTap={id:e.pointerId,x:e.clientX,y:e.clientY}
+ };
+ range.onpointermove=e=>{if(midpointTap?.id===e.pointerId&&Math.hypot(e.clientX-midpointTap.x,e.clientY-midpointTap.y)>8)midpointTap=null};
+ range.onpointercancel=range.onlostpointercapture=()=>{midpointTap=null};
+ range.onpointerup=e=>{
+  const t=midpointTap;midpointTap=null;
+  if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<=8&&draft.score==null&&Number(range.value)===5){draft.score=5;sync()}
+ };
+ for(let k of ['date','time','note'])el(k).oninput=e=>{draft[k]=e.target.value;sync()};
+ const other=el('other');
+ for(const field of [other,el('note')]){
+  field.addEventListener('compositionstart',()=>composingFields.add(field));
+  field.addEventListener('compositionend',()=>composingFields.delete(field));
+  field.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&(e.isComposing||e.keyCode===229||composingFields.has(field)))e.stopPropagation()
+  })
+ }
+ modal.querySelector('button[data-a=custom]').addEventListener('pointerdown',e=>{
+  // Keep the active input and IME open for an ordinary tap. Let the
+  // platform finish active composition instead of hijacking that gesture.
+  if(e.isPrimary&&e.button===0&&other.getRootNode().activeElement===other&&!composingFields.has(other))e.preventDefault()
+ });
+ sync()
+}
+function addCustom(){
+ const other=el('other'),wordsBox=el('moodWords128');
+ if(!other||!wordsBox||composingFields.has(other))return;
+ const t=other.value.trim();
+ if(!t||draft.tags.includes(t)||draft.tags.length>=16)return;
+ const box=sheetBox(),top=other.getBoundingClientRect().top;
+ draft.tags.push(t);
+ wordsBox.innerHTML=picks([...new Set([...words,...draft.tags])],'word');
+ other.value='';sync();
+ // Only the chip list grew or shrank. Keep the existing input at the same
+ // screen position even when a new chip wraps; don't reopen the sheet.
+ const delta=other.getBoundingClientRect().top-top;
+ if(box&&Math.abs(delta)>1&&box.offsetHeight){
+  const z=box.getBoundingClientRect().height/box.offsetHeight||1;
+  box.scrollTop+=delta/z
+ }
 }
 function valid(d){return !!(d.date&&d.date<=today&&d.date>='1900-01-01'&&d.time&&(d.tags.length||d.score!=null))}
 function sync(){
@@ -300,8 +365,8 @@ function act(d){
  case 'month':case 'year':return report(d.a==='year');
  case 'options':return showOptions();
  case 'mode':mode=d.mode;state.settings.moodStyle128=mode;save();close();break;
- case 'pref':state.settings[d.key]=d.key==='homeMood128'?state.settings[d.key]===false:!state.settings[d.key];save();return showOptions();
- case 'hist':state.settings.historyPosition128=d.key;save();return showOptions();
+ case 'pref':state.settings[d.key]=d.key==='homeMood128'?state.settings[d.key]===false:!state.settings[d.key];save();return syncOptions();
+ case 'hist':state.settings.historyPosition128=d.key;save();return syncOptions();
  case 'help':return openSheet('心情日历怎么看？','<h3>早午晚</h3><p>从左到右是 0–12 时、12–18 时、18–24 时。同一时段多次评分取平均。灰色短线表示未记，空心短线表示只记了感受。只有小结时显示一张表情。</p><h3>表情与热力图</h3><p>优先显示一天小结的评分，否则取当天已评分心情的平均值。省略号表示只记了感受。0 分正常参与计算。</p><p>今天有小点，选中的日期有描边。左右滑动日期区切月。点一条心情可以修改、删除或打开关联日记。</p>'+btn('close','知道了','primary wide'));
  case 'excerpt':{const j=refs.get(d.id)?.owner;if(!j)return;close();const y=scrollY;openEntry(j.id);cardOriginB10={route:'calendar',id:j.id,y,offset:null};return}
  case 'close':return close();
@@ -310,13 +375,26 @@ function act(d){
  case 'edit':return form(r);
  case 'rate':draft.score=[1,3.5,5,7,9][+d.n];return sync();
  case 'clear':draft.score=null;return sync();
- case 'custom':{const t=el('other').value.trim();if(!t||draft.tags.includes(t)||draft.tags.length>=16)return;draft.tags.push(t);return form(draft)}
+ case 'custom':return addCustom();
  case 'word':draft.tags=draft.tags.includes(d.value)?draft.tags.filter(t=>t!==d.value):draft.tags.concat(d.value).slice(0,16);return sync();
  case 'activity':{const a=draft.activities||[];draft.activities=a.includes(d.value)?a.filter(t=>t!==d.value):a.concat(d.value);return sync()}
  case 'energy':draft.energy=draft.energy===d.value?'':d.value;return sync();
- case 'save':if(valid(draft))commit(false);return;
- case 'delete':return openSheet('删除这次心情？','<p>只删除本条，保留正文和其他记录。</p><div class="row">'+btn('cancelDelete','取消','chip')+btn('yes','确认删除','danger')+'</div>');
- case 'cancelDelete':return form(draft);
+ case 'save':if(valid(draft)&&!composingFields.has(el('note')))commit(false);return;
+ case 'delete':{
+  const trigger=modal.querySelector('button[data-a=delete]');
+  deleteReturn={scroll:sheetBox().scrollTop,expanded:modal.querySelector('details').open,focus:trigger===trigger.getRootNode().activeElement};
+  return openSheet('删除这次心情？','<p>只删除本条，保留正文和其他记录。</p><div class="row">'+btn('cancelDelete','取消','chip')+btn('yes','确认删除','danger')+'</div>')
+ }
+ case 'cancelDelete':{
+  const prev=deleteReturn;deleteReturn=null;
+  form(draft);
+  if(prev){
+   modal.querySelector('details').open=prev.expanded;
+   if(prev.focus)modal.querySelector('button[data-a=delete]').focus({preventScroll:true});
+   sheetBox().scrollTop=prev.scroll
+  }
+  return
+ }
  case 'yes':return commit(true);
  default:return
  }
@@ -326,12 +404,29 @@ index();
 if(source!=='calendar'){form(rows.find(x=>refs.get(x.id).item.id===editingId));return}
 root=mount(document.getElementById('mcal128'));
 root.innerHTML='<main><section id="detail" aria-live="polite"></section></main>';
-const moodAction=e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();if(Date.now()>=block)act(b.dataset)};
+const moodAction=e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();
+ if(b.dataset.a==='day'&&e.detail!==0&&Date.now()<blockDayClick)return;
+ act(b.dataset)
+};
 app.querySelector('.mcal128>.top')?.addEventListener('click',moodAction);
 calPanel.addEventListener('click',moodAction);
 draw();
 let swipe=null;
-calPanel.addEventListener('touchstart',e=>{swipe=e.touches.length===1&&e.target.closest('.calendar')?e.touches[0]:null},{passive:true});
-calPanel.addEventListener('touchend',e=>{if(!swipe)return;const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY;swipe=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){block=Date.now()+220;act({a:dx<0?'next':'prev'})}},{passive:true});
+calPanel.addEventListener('pointerdown',e=>{
+  if(e.isPrimary&&e.target.closest('button[data-a=day]'))blockDayClick=0
+ },{passive:true});
+ calPanel.addEventListener('touchstart',e=>{
+  swipe=e.touches.length===1&&e.target.closest('.calendar')?e.touches[0]:null;
+  if(swipe)blockDayClick=0
+ },{passive:true});
+ calPanel.addEventListener('touchend',e=>{
+  if(!swipe)return;
+  const start=swipe;swipe=null;
+  const end=Array.from(e.changedTouches).find(t=>t.identifier===start.identifier);
+  if(!end||e.touches.length)return;
+  const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){blockDayClick=Date.now()+220;act({a:dx<0?'next':'prev'})}
+ },{passive:true});
 calPanel.addEventListener('touchcancel',()=>swipe=null);
 }

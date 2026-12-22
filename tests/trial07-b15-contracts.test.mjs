@@ -37,10 +37,10 @@ test('V88 B34 version metadata and build output agree', () => {
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.ok(gradle.includes(`versionName "${pkg.version}"`));
-  assert.match(gradle, /versionCode 134/);
+  assert.match(gradle, /versionCode 135/);
   assert.match(gradle, /mjPerfTest.*: ""\)\)/);
   assert.ok(build.includes("versionName='" + pkg.version + "'"));
-  assert.match(build, /versionCode 134/);
-  assert.match(build, /MomentJournal-1\.28\.0-V134\.apk/);
-  assert.match(wrapper, /MomentJournal-1\.28\.0-V134\.apk/);
+  assert.match(build, /versionCode 135/);
+  assert.match(build, /MomentJournal-1\.28\.0-V135\.apk/);
+  assert.match(wrapper, /MomentJournal-1\.28\.0-V135\.apk/);
 });

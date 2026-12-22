@@ -24,6 +24,12 @@ test('B31 staged recovery uses current session and policy inside transaction',()
  assert.match(body,/journalSession68\.equals[\s\S]+beginTransaction\(\)[\s\S]+securityExpected85[\s\S]+Transaction conflict[\s\S]+put\(k,v\)[\s\S]+setTransactionSuccessful\(\)/);
  assert.ok(source('native/web-final.html').includes('atomicWrite68(rows,expected);state=next'));
 });
-test('local build checks the actual manifest version number',()=>{
- assert.ok(source('Build_Trial07.bat').includes("versionCode='134'"));
+test('local build validates the expected Android identity in actual APK badging',()=>{
+ const gradle=source('android/app/build.gradle'), batch=source('Build_Trial07.bat');
+ const code=gradle.match(/\bversionCode\s+(\d+)/)?.[1], name=gradle.match(/\bversionName\s+"([^"]+)"/)?.[1];
+ assert.deepEqual([code,name],['135','1.28.0']);
+ for(const expected of ["versionCode='"+code+"'","versionName='"+name+"'"]){
+  const line=batch.split(/\r?\n/).find(line=>line.includes('findstr /C:"'+expected+'"'));
+  assert.ok(line?.includes('_badging.txt"') && line.endsWith('|| goto fail'));
+ }
 });

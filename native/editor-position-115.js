@@ -427,6 +427,47 @@ const editorPosition115=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden){editorInsets(false);resetSplit();stop('hidden')}else if(isField(document.activeElement))editorInsets(true)});
  return {stop,dockInset,get writer(){return writer121},get active(){return !!job},append:row=>begin('append',null,row)};
 })();
+// Keep a continuous text-input session only when the add button was reached
+// from a body editor. Pointer down never inserts: a scroll/cancel stays inert.
+const bodyField134='.line-editor textarea.line-input[data-index],.line-editor .rich-edit28[contenteditable=true][data-index]';
+app.addEventListener('pointerdown',ev=>{
+ if(ev.isPrimary!==false&&ev.button===0&&ev.target.closest?.('button.add-line[data-act="newline"]')&&
+    document.activeElement?.matches(bodyField134))ev.preventDefault();
+},true);
+function appendFocusedRow134(entry){
+ const old=document.activeElement;
+ if(view!=='editor'||rowMode34||!old?.matches(bodyField134+',button.add-line[data-act="newline"]:focus-visible'))return false;
+ const body=old.closest('.line-editor'),button=body?.querySelector(':scope > button.add-line[data-act="newline"]');
+ if(!button)return false;
+ const index=lineText(entry).length;
+ // Insert through the normal renderer. Keep the old field mounted while focus
+ // transfers so the IME's final composition/input still belongs to its old row.
+ button.insertAdjacentHTML('beforebegin',rowHtml(entry,'',index));
+ const row=button.previousElementSibling,field=row.querySelector('[data-index]');
+ localize(row);
+ if(field.tagName==='TEXTAREA'&&!body.hasAttribute('data-natural119'))resizeLine(field);
+ field.focus({preventScroll:true}); // synchronously inside the trusted click
+ const lines=lineText(entry);lines.push('');setBodyLines(lines);
+ if(field.isContentEditable)richSetCaret28(field,'',0);else field.setSelectionRange(0,0);
+ markLine(index,0,0);
+ // A formerly out-of-range annotation may now belong to this new row.
+ if(entry.vitals.some(v=>v.line===index)||(entry.usages||[]).some(u=>u.line===index)){
+  const moved=new Set([...entry.vitals.filter(v=>v.line===index).map(v=>'relink23:vital:'+v.id),
+   ...(entry.usages||[]).filter(u=>u.line===index).map(u=>'relink23:usage:'+u.id)]);
+  for(const wrapper of app.querySelectorAll('.unlinked .unlinked-item23')){
+   if(!moved.has(wrapper.querySelector('.relink23')?.dataset.act))continue;
+   const section=wrapper.closest('.unlinked');wrapper.remove();
+   if(!section.querySelector('.unlinked-item23'))section.remove();
+  }
+ }
+ if(motion20()&&state.settings.editorSmoothA2&&row.animate){
+  // Opacity only: a transform would feed transient geometry into the one
+  // existing focus-placement owner. Do not also start append-placement.
+  const anim=row.animate([{opacity:.45},{opacity:1}],state.settings.motion62?timing62('row'):{duration:145,easing:'ease-out'});
+  if(state.settings.motion62)watch116(anim).id='append134';
+ }
+ return true;
+}
 function newRowAnchor104(){editorPosition115.stop();return {y:scrollY}}
 function newRowLocate104(origin,index){
  const row=app.querySelector('.editor-shell .journal-line[data-line="'+index+'"]');
