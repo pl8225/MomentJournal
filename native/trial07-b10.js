@@ -86,7 +86,7 @@ window.addEventListener('click',ev=>{
  if(!ev.target.closest('[data-act=close]')&&ev.target!==back)return;
  if(requestDismiss65()){ev.preventDefault();ev.stopImmediatePropagation()}
 },true);
-window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&requestDismiss65()){ev.preventDefault();ev.stopImmediatePropagation()}},true);
+window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.isComposing&&ev.keyCode!==229&&requestDismiss65()){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 window.addEventListener('pointerdown',()=>{if(dismiss64)finishDismiss64()},true);
 window.addEventListener('pagehide',()=>{cancelDismiss64();clearSelectExit64()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDismiss64();clearSelectExit64()}});

@@ -24,10 +24,10 @@ const modalIme129=(()=>{
  style.textContent=`
  :root #overlay .modalback[data-ime129]{inset:auto!important;left:var(--ime-x129)!important;top:var(--ime-y129)!important;width:var(--ime-w129)!important;height:var(--ime-h129)!important}
  :root #overlay .modalback[data-ime129=center]{align-items:flex-start!important;padding-top:var(--ime-pad129)!important}
- :root #overlay .modalback[data-ime129]>.modal{max-height:var(--ime-max129)!important}
+ :root #overlay .modalback[data-ime129]>.modal{max-height:min(var(--ime-max129),var(--ime-base129,100%))!important}
  `;
  document.head.append(style);
- const keys=['x','y','w','h','pad','max'];
+ const keys=['x','y','w','h','pad','max','base'];
  const active=()=>{let f=document.activeElement;while(f?.shadowRoot?.activeElement)f=f.shadowRoot.activeElement;return f};
  const eligible=f=>f?.matches?.('input:not([type=hidden]):not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=file]):not([readonly]),textarea:not([readonly]),[contenteditable=true]');
  function containsDeep(parent,el){for(let n=el;n;){if(parent.contains(n))return true;const root=n.getRootNode?.();n=root?.host||null;}return false;}
@@ -48,9 +48,10 @@ const modalIme129=(()=>{
   if(!m||!eligible(el)||!containsDeep(m,el))return;
   if(session?.back!==b)clear();
   if(!session){
-   const rect=m.getBoundingClientRect(),z=Number(getComputedStyle(document.documentElement).zoom)||1;
-   const cap=parseFloat(getComputedStyle(m).maxHeight);
-   session={back:b,modal:m,anchor:rect.top,estimatedHeight:rect.height,baseCap:Number.isFinite(cap)?cap*z:Infinity,focused:el,last:null};
+   const rect=m.getBoundingClientRect(),cap=getComputedStyle(m).maxHeight;
+   // Computed max-height can still be a percentage or a CSS math expression.
+   // Preserve its unit and let layout resolve it against the managed backdrop.
+   session={back:b,modal:m,anchor:rect.top,estimatedHeight:rect.height,baseCap:CSS.supports('max-height','min(100px,'+cap+')')?cap:'100%',focused:el,last:null};
   }else if(session.focused!==el){session.focused=el;session.last=null}
   pending();
  }
@@ -86,11 +87,12 @@ const modalIme129=(()=>{
   if(s.modal.classList.contains('sheet-drag57'))return;
   const z=Number(getComputedStyle(document.documentElement).zoom)||1,pad=12*z;
   const place=modalPlacement129(s.anchor,g.top,g.top+g.height,s.estimatedHeight,pad);
-  const cap=Math.max(1,Math.min(place.maxHeight,s.baseCap));
+  const cap=place.maxHeight;
   const sheet=s.back.classList.contains('modal-sheet54');
   const k=[g.left,g.top,g.width,g.height,place.paddingTop,cap].map(n=>Math.round(n*10)/10).join('/');
   if(s.last===k&&s.focused===f)return;
   s.last=k;s.focused=f;
+  s.back.style.setProperty('--ime-base129',s.baseCap);
   s.back.setAttribute('data-ime129',sheet?'sheet':'center');
   for(const [key,n] of Object.entries({x:g.left,y:g.top,w:g.width,h:g.height,pad:place.paddingTop,max:cap}))s.back.style.setProperty('--ime-'+key+'129',n/z+'px');
   reveal(s,g);

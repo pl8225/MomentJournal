@@ -19,8 +19,8 @@ try {
      currentCount:root.querySelectorAll('.current-label79').length};
    } finally {root.remove()}`);
   assert.equal(screen.ver,'V1.28.0');
-  assert.equal(screen.code,133);
-  assert.equal(screen.release,'V133');
+  assert.equal(screen.code,134);
+  assert.equal(screen.release,'V134');
   assert.equal(screen.version,'1.28.0');
   assert.equal(screen.open,true);
   assert.equal(screen.text,screen.expected);
