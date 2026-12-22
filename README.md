@@ -1,51 +1,56 @@
 <h1 align="center">时记 · Moment Journal</h1>
 
-<p align="center">一款将日记保存在本机的 Android 应用</p>
+<p align="center"><strong>一款把日记留在本机的 Android 应用。</strong><br>记下一行，也可以把这一天慢慢写完。</p>
+
+<p align="center"><a href="https://github.com/pl8225/MomentJournal/releases">下载与版本</a> · <a href="#界面预览">界面预览</a> · <a href="https://github.com/pl8225/MomentJournal/issues">反馈问题</a></p>
+
+## 界面预览
 
 <p align="center">
-  <a href="https://github.com/pl8225/MomentJournal/releases">版本下载</a> ·
-  <a href="./CHANGELOG.md">更新日志</a> ·
-  <a href="./SUPPORT.md">支持时记</a> ·
-  <a href="./DATA_FORMAT.md">数据格式</a> ·
-  <a href="https://github.com/pl8225/MomentJournal/issues">问题反馈</a>
+  <a href="./docs/screenshots/archive-b135-android.png"><img src="./docs/screenshots/archive-b135-android.png" width="31%" alt="档案：查看演示分组里的日记"></a>
+  <a href="./docs/screenshots/editor-b135-android.png"><img src="./docs/screenshots/editor-b135-android.png" width="31%" alt="编辑：逐行记录周末的日常与心情"></a>
+  <a href="./docs/screenshots/calendar-b135-android.png"><img src="./docs/screenshots/calendar-b135-android.png" width="31%" alt="日历：查看 12 月 20 日的演示日记"></a>
 </p>
 
-构建产物为 `MomentJournal-1.27.1-V125.apk`。GitHub Actions 在 `test/v125` 分支推送或手动触发时生成 `MomentJournal-1.27.1-original-signed`。测试标签为 `test-v125`，正式发布预留标签为 `v1.27.1`。创建标签不会触发重复构建。详见[发布说明草稿](./RELEASE_V125.md)。
+<p align="center"><em>档案 · 逐行编辑 · 日历</em></p>
 
-## 在一天里，随时写下几行
+以上三图截自时记 1.28.0 测试候选（Build 135）的 Android 应用，运行于 MuMu 模拟器。日记、心情与体征均为虚构演示数据。点图可看原图。
 
-早上记下昨晚的睡眠，午后补一句灵感，晚上再写一篇长日记。时记让每一行都可以单独编辑，也可以把相关记录连起来，日后按日期、分组或关键词找回。
+<details>
+<summary>记心情、换主题，以及时记以前的样子</summary>
 
-| 想做什么 | 在时记里 |
-| --- | --- |
-| 写日记 | 用富文本或 Markdown 写作，给重点加上格式，把相关记录关联起来。 |
-| 回看过去 | 从日历跳到某一天，在档案中按分组查找，收藏或置顶常看的记录。 |
-| 记录身体状态 | 在文字旁记下睡眠、进食、心率和血氧，也可以连接兼容的蓝牙心率设备。 |
-| 调整阅读体验 | 自定义主题色、字号与界面缩放，按设备表现调整玻璃效果和动画。 |
-| 保护和找回记录 | 按需启用应用锁、生物识别和存储加密。误改时查看历史版本，误删时检查回收站。 |
+<p align="center">
+  <a href="./docs/screenshots/mood-b135-android.png"><img src="./docs/screenshots/mood-b135-android.png" width="31%" alt="心情：查看演示记录里的评分与感受"></a>
+  <a href="./docs/screenshots/themes.webp"><img src="./docs/screenshots/themes.webp" width="31%" alt="历史版本：主题与配色"></a>
+  <a href="./docs/screenshots/settings.webp"><img src="./docs/screenshots/settings.webp" width="31%" alt="历史版本：设置分类"></a>
+</p>
+
+左图截自同一 Build 135 Android 模拟器。中、右两图来自[旧版界面图集](https://github.com/pl8225/MomentJournal/tree/94493b432df196f13500cd5ff5cbf210e501ccba/docs/screenshots)，保留当时的主题和设置界面，不代表当前版本。
+
+</details>
+
+## 记录与回看
+
+- **随时添一行。** 早上记个想法，晚上接着写。每行都能单独编辑，也可以用富文本或 Markdown 整理成长文。
+- **留下文字之外的线索。** 在记录旁补上睡眠、进食或测量数值；兼容的蓝牙设备还可以记录心率。1.28.0 测试版加入了心情记录，可以只选一个感受，也可以给当时的心情打个分。
+- **换个入口找回来。** 记得日子就翻日历，只记得几个字就搜索。常翻的记录可以收藏或置顶，相关的几篇也可以关联起来。
+- **按自己的习惯读写。** 主题、字号、玻璃效果和动画可以分别调整。
 
 ## 安装与更新
 
-正式版 APK 在 [GitHub Releases](https://github.com/pl8225/MomentJournal/releases) 发布。**当前源码版本为 1.27.1（V125，versionCode 125），尚未完成设备验收。** 变更见[更新日志](./CHANGELOG.md)。
+- **想日常使用：** 到 [Releases](https://github.com/pl8225/MomentJournal/releases) 找未标为 Pre-release 且附带 APK 的正式发布。下载 `.apk` 安装；GitHub 自动提供的 Source code ZIP 不能安装。
+- **想体验新功能：** 1.28.0 仍是测试候选。请核对对应的 Build 编号和测试说明；测试标签不等于正式版，也不保证附带 APK。建议先用演示记录试用。
 
-- **首次安装**　从发布页下载 APK。页面上的 Source code 压缩包供开发使用，无法直接安装。
-- **覆盖升级**　先将独立备份保存到应用之外，再安装应用 ID 和签名一致的新版本。若提示签名冲突，请保留旧应用，先确认安装包来源。
-- **更换设备**　先在新设备上恢复备份，核对重要记录后再清理旧设备。使用加密备份时，请另行保管密码。
+覆盖升级前，把备份保存到应用之外。如果 Android 提示签名冲突，不要为安装新版而卸载旧应用。换机时，先在新设备恢复并核对记录，再清理旧设备。
 
-## 反馈问题
+## 数据与隐私
 
-请在 [Issues](https://github.com/pl8225/MomentJournal/issues) 写明应用版本、Android 和 WebView 版本、复现步骤，以及预期和实际结果。
-
-如果遇到卡顿，可以用「性能采样」记录一次操作。分享前请检查截图、日志和追踪文件，隐去个人信息。请勿上传日记原文、完整备份或签名文件。
+日记保存在设备上。可按需启用应用锁、生物识别和存储加密；应用锁不等于已开启存储或备份加密。加密备份的密码请单独保管。误删先看回收站，误改可查历史版本。有关导入、导出和备份，见[数据格式说明](./DATA_FORMAT.md)。
 
 <details>
 <summary><strong>开发与构建</strong></summary>
 
-界面由 HTML、CSS 和 JavaScript 实现，通过 Capacitor 8 和 Android WebView 运行。原生层使用 Java、SQLite 和 Android Keystore。
-
-建议使用 Node.js 22、JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。工程配置为 minSdk 24、targetSdk 36。
-
-在仓库根目录执行以下命令，安装依赖、运行测试并同步 Android 工程。
+时记使用 Capacitor 8 和 Android WebView 呈现界面，原生层使用 Java、SQLite 与 Android Keystore。需要 Node.js 22、JDK 21 和 Android SDK 36。
 
 ```sh
 npm ci
@@ -54,38 +59,14 @@ npm run build
 npx --no-install cap sync android
 ```
 
-用 Android Studio 打开 `android/`，或进入该目录执行 `./gradlew assembleDebug`。Windows 使用 `gradlew.bat assembleDebug`。本地调试签名通常无法覆盖官方签名版本。
+用 Android Studio 打开 `android/` 构建调试包。只想查看界面，可运行 `npm run preview`。生物识别、蓝牙和 Android 文件选择器需在 Android 环境中验证；本机调试签名通常不能覆盖原签名安装包。
 
-只预览界面时，运行 `npm run preview`，打开 `http://127.0.0.1:8765`。原生存储、生物识别和蓝牙功能需要在 Android 环境下验证。
-
-| 入口 | 用途 |
-| --- | --- |
-| [native](./native/) · [android](./android/) | 界面、业务逻辑、原生桥接和 Android 工程 |
-| [scripts](./scripts/) · [tests](./tests/) | 构建脚本和自动化测试 |
-| [Android 工作流](./.github/workflows/android.yml) · [发布检查清单](./RELEASE_CHECKLIST_V111.md) | 构建流程和真机验收 |
-| [历史文档](./docs/history/) | 过往方案、测试记录和版本任务，供追溯时查阅 |
-
-性能采样支持导出 Perfetto 兼容时间线。分析系统调度和其他进程时，需要另行采集系统追踪。
+[界面与业务](./native/) · [Android 工程](./android/) · [自动化测试](./tests/)
 
 </details>
 
----
+## 反馈与支持
 
-由 [pl8225](https://github.com/pl8225) 开发。项目尚未指定开源许可证，第三方依赖及资源遵循各自的许可条款。
+在 [Issues](https://github.com/pl8225/MomentJournal/issues) 附上应用版本和 Build、Android 与 WebView 版本，以及能重复出现问题的操作。如果是卡顿，可以用应用内的「性能采样」记录那一次操作。请使用演示数据，不要贴出私人日记、完整备份或密码。
 
-## 发布前验证
-
-请使用合成数据及空的测试输出目录。需要 JDK 21、Node 22、Python 3 和 Python Playwright，环境变量 CHROMIUM_PATH 指向本机 Chromium 内核浏览器。无需连接手机。
-
-```sh
-npm ci
-npm run build
-npm test
-python tests/preflight/run.py output/preflight-01
-```
-
-各组完成后更新 summary.json，非零退出表示失败。重跑单组可查看 tests/preflight/run.py 的命令清单。模拟桥覆盖保存、恢复与授权流程，不能代替 Android 存储、硬件指纹及进程中断测试。
-
-原签名环境使用 Build_Trial07.bat，输出在 output/trial07。普通版使用 assembleDebug，显式禁用调试，保留既有签名与包名。不要将签名材料复制到工程或源码包。发布前逐项核对 [审计记录](./RELEASE_AUDIT_115.md) 与 [设备复测步骤](./RETEST.md)。
-
-- V125 设备验收说明及按优先级排列的遗留项见 RETEST.md、V125_TASK_STATUS.md。应用的四种界面语言共用同一套更新与备注逻辑。请使用独立测试记录。构建需自行配置原签名环境，工程不含签名密钥。
+由 [pl8225](https://github.com/pl8225) 开发。[支持时记](./SUPPORT.md) 完全自愿，不影响任何功能的使用。
